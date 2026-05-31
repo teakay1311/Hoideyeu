@@ -1,0 +1,460 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+import React, { useEffect, useState } from 'react';
+import { 
+  ArrowLeft, 
+  Moon, 
+  Sun, 
+  Volume2, 
+  VolumeX, 
+  Bell, 
+  Globe, 
+  ShieldCheck, 
+  Trash2, 
+  FileText, 
+  ChevronRight, 
+  AlertTriangle,
+  Smartphone,
+  Vibrate,
+  Database
+} from 'lucide-react';
+import { UserSettings, UserProfile } from '../types';
+import { audioSynth } from '../utils/audio';
+import { TRANSLATIONS } from '../utils/language';
+
+interface SettingsScreenProps {
+  settings: UserSettings;
+  profile: UserProfile;
+  onUpdateSettings: (settings: UserSettings) => void;
+  onEditProfile: () => void;
+  onResetData: () => void;
+  onBack: () => void;
+}
+
+export default function SettingsScreen({
+  settings,
+  profile,
+  onUpdateSettings,
+  onEditProfile,
+  onResetData,
+  onBack,
+}: SettingsScreenProps) {
+  const [activeAccordion, setActiveAccordion] = useState<'none' | 'terms' | 'privacy'>('none');
+  const [notificationPermission, setNotificationPermission] = useState<NotificationPermission>('default');
+
+  const lang = settings.language;
+  const t = (key: keyof typeof TRANSLATIONS['vi']) => {
+    return TRANSLATIONS[lang][key] || TRANSLATIONS['vi'][key];
+  };
+
+  const notificationSupported = typeof window !== 'undefined' && 'Notification' in window;
+
+  useEffect(() => {
+    if (notificationSupported) {
+      setNotificationPermission(Notification.permission);
+    }
+  }, [notificationSupported, settings.notificationEnabled]);
+
+  const handleToggleTheme = (themeValue: UserSettings['theme']) => {
+    audioSynth.playPop();
+    const newSettings = { ...settings, theme: themeValue };
+    onUpdateSettings(newSettings);
+  };
+
+  const handleToggleSound = () => {
+    const nextEnabled = !settings.soundEnabled;
+    audioSynth.setMute(!nextEnabled);
+    if (nextEnabled) {
+      audioSynth.playSuccess();
+    }
+    onUpdateSettings({ ...settings, soundEnabled: nextEnabled });
+  };
+
+  const handleToggleVibration = () => {
+    audioSynth.playPop();
+    const nextEnabled = !settings.vibrationEnabled;
+    if (nextEnabled && navigator.vibrate) {
+      navigator.vibrate([100]);
+    }
+    onUpdateSettings({ ...settings, vibrationEnabled: nextEnabled });
+  };
+
+  const handleToggleNotifications = async () => {
+    audioSynth.playPop();
+    if (settings.notificationEnabled) {
+      onUpdateSettings({ ...settings, notificationEnabled: false });
+      return;
+    }
+
+    if (!notificationSupported) {
+      alert(lang === 'en' ? 'This browser does not support notifications.' : 'Trình duyệt này không hỗ trợ thông báo.');
+      onUpdateSettings({ ...settings, notificationEnabled: false });
+      return;
+    }
+
+    let permission = Notification.permission;
+    if (permission === 'default') {
+      permission = await Notification.requestPermission();
+    }
+
+    setNotificationPermission(permission);
+    if (permission === 'granted') {
+      onUpdateSettings({ ...settings, notificationEnabled: true });
+    } else {
+      alert(
+        permission === 'denied'
+          ? (lang === 'en'
+            ? 'Notifications are blocked. Enable them in your browser settings to use reminders.'
+            : 'Thông báo đang bị chặn. Hãy bật lại trong cài đặt trình duyệt để dùng nhắc nhở.')
+          : (lang === 'en'
+            ? 'Notification permission was not granted.'
+            : 'Bạn chưa cấp quyền thông báo.')
+      );
+      onUpdateSettings({ ...settings, notificationEnabled: false });
+    }
+  };
+
+  const handleChangeReminderTime = (timeStr: string) => {
+    onUpdateSettings({ ...settings, dailyReminderTime: timeStr });
+  };
+
+  return (
+    <div id="settings-screen" className="space-y-6 pb-20 lg:pb-10 select-none animate-fade-in">
+      {/* Header bar */}
+      <div className="flex items-center gap-3">
+        <button
+          onClick={() => {
+            audioSynth.playPop();
+            onBack();
+          }}
+          className="p-2 border border-zinc-100 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800 rounded-full text-zinc-650 dark:text-zinc-400 cursor-pointer"
+        >
+          <ArrowLeft className="w-5 h-5" />
+        </button>
+        <div>
+          <h2 className="font-serif text-xl font-bold text-zinc-900 dark:text-zinc-100">{t('settings_title')}</h2>
+          <p className="text-xs text-zinc-400 dark:text-zinc-505">{t('settings_subtitle')}</p>
+        </div>
+      </div>
+
+      {/* Account Settings profile launcher card */}
+      <div className="p-5 bg-white dark:bg-zinc-900 border border-zinc-100 dark:border-zinc-800 rounded-3xl space-y-4">
+        <h3 className="text-xs font-bold text-rose-500 uppercase tracking-wider font-sans">{t('section_account')}</h3>
+        <div className="flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <span className="text-4xl filter drop-shadow bg-rose-50 dark:bg-rose-950/20 p-2.5 rounded-2xl">
+              {profile.avatar}
+            </span>
+            <div className="space-y-1">
+              <span className="block text-sm font-bold text-zinc-800 dark:text-zinc-100 leading-none">{profile.name}</span>
+              <span className="block text-xs text-zinc-400 dark:text-zinc-500 font-mono leading-none">
+                {t('offline_mode')}
+              </span>
+            </div>
+          </div>
+          <button
+            onClick={() => {
+              audioSynth.playPop();
+              onEditProfile();
+            }}
+            className="px-3.5 py-1.5 border border-zinc-200 dark:border-zinc-800 hover:bg-rose-50 dark:hover:bg-zinc-850 hover:text-rose-500 hover:border-rose-200 text-xs font-bold text-zinc-650 dark:text-zinc-300 rounded-xl transition-all active:scale-95 cursor-pointer"
+          >
+            {t('edit_profile').replace(' ✏️', '')}
+          </button>
+        </div>
+      </div>
+
+      {/* Interface Appearance settings */}
+      <div className="p-5 bg-white dark:bg-zinc-900 border border-zinc-105 dark:border-zinc-800 rounded-3xl space-y-4">
+        <h3 className="text-xs font-bold text-rose-500 uppercase tracking-wider font-sans">{t('section_interface')}</h3>
+        <div className="grid grid-cols-3 gap-2">
+          {/* Light */}
+          <button
+            onClick={() => handleToggleTheme('light')}
+            className={`p-3 rounded-2xl border text-center flex flex-col items-center justify-center gap-1 transition-all cursor-pointer ${
+              settings.theme === 'light'
+                ? 'border-rose-400 bg-rose-50/25 text-rose-500'
+                : 'border-zinc-100 dark:border-zinc-800 text-zinc-400 hover:bg-zinc-50 dark:hover:bg-zinc-950/20'
+            }`}
+          >
+            <Sun className="w-4 h-4" />
+            <span className="text-[10px] font-bold">{t('theme_light')}</span>
+          </button>
+
+          {/* Dark */}
+          <button
+            onClick={() => handleToggleTheme('dark')}
+            className={`p-3 rounded-2xl border text-center flex flex-col items-center justify-center gap-1 transition-all cursor-pointer ${
+              settings.theme === 'dark'
+                ? 'border-purple-400 bg-purple-550/[0.04] text-purple-400'
+                : 'border-zinc-100 dark:border-zinc-800 text-zinc-400 hover:bg-zinc-50 dark:hover:bg-zinc-950/20'
+            }`}
+          >
+            <Moon className="w-4 h-4" />
+            <span className="text-[10px] font-bold">{t('theme_dark')}</span>
+          </button>
+
+          {/* System */}
+          <button
+            onClick={() => handleToggleTheme('system')}
+            className={`p-3 rounded-2xl border text-center flex flex-col items-center justify-center gap-1 transition-all cursor-pointer ${
+              settings.theme === 'system'
+                ? 'border-zinc-300 dark:border-zinc-700 text-zinc-650 dark:text-zinc-300 bg-zinc-50 dark:bg-zinc-950'
+                : 'border-zinc-100 dark:border-zinc-800 text-zinc-400 hover:bg-zinc-50 dark:hover:bg-zinc-950/20'
+            }`}
+          >
+            <Smartphone className="w-4 h-4" />
+            <span className="text-[10px] font-bold">{t('theme_system')}</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Audio and Haptic feedback */}
+      <div className="p-5 bg-white dark:bg-zinc-900 border border-zinc-105 dark:border-zinc-800 rounded-3xl space-y-4">
+        <h3 className="text-xs font-bold text-rose-500 uppercase tracking-wider font-sans">{t('section_sound')}</h3>
+        
+        {/* Sound FX */}
+        <div className="flex items-center justify-between gap-6">
+          <div className="space-y-0.5 min-w-0 flex-1">
+            <span className="block text-xs font-bold text-zinc-700 dark:text-zinc-300 flex items-center gap-1.5">
+              {settings.soundEnabled ? <Volume2 className="w-4 h-4 text-rose-500" /> : <VolumeX className="w-4 h-4 text-zinc-400" />}
+              {t('chat_sound')}
+            </span>
+            <span className="block text-[10px] text-zinc-400 dark:text-zinc-505 leading-relaxed">
+              {t('chat_sound_desc')}
+            </span>
+          </div>
+          <button
+            onClick={handleToggleSound}
+            className={`w-12 h-6.5 rounded-full transition-colors flex items-center p-1 cursor-pointer shrink-0 ${
+              settings.soundEnabled ? 'bg-rose-500 justify-end' : 'bg-zinc-200 dark:bg-zinc-800 justify-start'
+            }`}
+          >
+            <span className="w-4.5 h-4.5 bg-white rounded-full shadow-md shrink-0 block" />
+          </button>
+        </div>
+
+        {/* Haptic Feedback vibration toggle */}
+        <div className="border-t border-zinc-55 dark:border-zinc-850 pt-4 flex items-center justify-between gap-6">
+          <div className="space-y-0.5 min-w-0 flex-1">
+            <span className="block text-xs font-bold text-zinc-700 dark:text-zinc-300 flex items-center gap-1.5">
+              <Vibrate className="w-4 h-4 text-rose-500" />
+              {t('haptic_vibration')}
+            </span>
+            <span className="block text-[10px] text-zinc-400 dark:text-zinc-505 leading-relaxed">
+              {t('haptic_vibration_desc')}
+            </span>
+          </div>
+          <button
+            onClick={handleToggleVibration}
+            className={`w-12 h-6.5 rounded-full transition-colors flex items-center p-1 cursor-pointer shrink-0 ${
+              settings.vibrationEnabled ? 'bg-rose-500 justify-end' : 'bg-zinc-200 dark:bg-zinc-800 justify-start'
+            }`}
+          >
+            <span className="w-4.5 h-4.5 bg-white rounded-full shadow-md shrink-0 block" />
+          </button>
+        </div>
+      </div>
+
+      {/* Notifications system configuration */}
+      <div className="p-5 bg-white dark:bg-zinc-900 border border-zinc-105 dark:border-zinc-800 rounded-3xl space-y-4">
+        <h3 className="text-xs font-bold text-rose-500 uppercase tracking-wider font-sans">{t('section_notification')}</h3>
+        
+        <div className="flex items-center justify-between gap-6">
+          <div className="space-y-0.5 min-w-0 flex-1">
+            <span className="block text-xs font-bold text-zinc-700 dark:text-zinc-300 flex items-center gap-1.5">
+              <Bell className="w-4 h-4 text-rose-500" />
+              {t('reminder')}
+            </span>
+            <span className="block text-[10px] text-zinc-400 dark:text-zinc-505 leading-relaxed">
+              {t('reminder_desc')}
+            </span>
+            <span className="block text-[10px] text-zinc-400 dark:text-zinc-505 leading-relaxed font-mono">
+              {!notificationSupported
+                ? (lang === 'en' ? 'Notifications unsupported in this browser.' : 'Trình duyệt chưa hỗ trợ thông báo.')
+                : notificationPermission === 'granted'
+                  ? (lang === 'en' ? 'Permission granted.' : 'Đã cấp quyền thông báo.')
+                  : notificationPermission === 'denied'
+                    ? (lang === 'en' ? 'Permission blocked in browser settings.' : 'Quyền thông báo đang bị chặn trong trình duyệt.')
+                    : (lang === 'en' ? 'Permission will be requested when enabled.' : 'Ứng dụng sẽ xin quyền khi bạn bật nhắc nhở.')}
+            </span>
+          </div>
+          <button
+            onClick={handleToggleNotifications}
+            className={`w-12 h-6.5 rounded-full transition-colors flex items-center p-1 cursor-pointer shrink-0 ${
+              settings.notificationEnabled ? 'bg-rose-500 justify-end' : 'bg-zinc-200 dark:bg-zinc-800 justify-start'
+            }`}
+          >
+            <span className="w-4.5 h-4.5 bg-white rounded-full shadow-md shrink-0 block" />
+          </button>
+        </div>
+
+        {settings.notificationEnabled && (
+          <div className="p-3 bg-zinc-50 dark:bg-zinc-950/70 border border-zinc-100 dark:border-zinc-800/80 rounded-2xl flex items-center justify-between">
+            <span className="text-xs font-semibold text-zinc-600 dark:text-zinc-400">{t('reminder_time')}</span>
+            <input
+              type="time"
+              value={settings.dailyReminderTime}
+              onChange={(e) => handleChangeReminderTime(e.target.value)}
+              className="px-2.5 py-1 text-xs font-black font-mono border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-800 dark:text-zinc-100 rounded-lg outline-none focus:border-rose-450"
+            />
+          </div>
+        )}
+      </div>
+
+      {/* Languages preferences */}
+      <div className="p-5 bg-white dark:bg-zinc-900 border border-zinc-105 dark:border-zinc-800 rounded-3xl space-y-4">
+        <h3 className="text-xs font-bold text-rose-500 uppercase tracking-wider font-sans">{t('section_language')}</h3>
+        <div className="flex items-center justify-between flex-wrap gap-4">
+          <span className="text-xs font-bold text-zinc-700 dark:text-zinc-300 flex items-center gap-1.5">
+            <Globe className="w-4 h-4 text-rose-500" />
+            {t('language_selection')}
+          </span>
+          
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => {
+                audioSynth.playPop();
+                onUpdateSettings({ ...settings, language: 'vi' });
+              }}
+              className={`px-3 py-1.5 text-xs font-semibold rounded-xl border transition-all cursor-pointer ${
+                settings.language === 'vi'
+                  ? 'text-rose-500 bg-rose-50/50 dark:bg-rose-955/20 border-rose-200 font-extrabold'
+                  : 'text-zinc-400 border-zinc-100 dark:border-zinc-800 hover:bg-zinc-50/50'
+              }`}
+            >
+              Tiếng Việt 🇻🇳
+            </button>
+            <button
+              onClick={() => {
+                audioSynth.playPop();
+                onUpdateSettings({ ...settings, language: 'en' });
+              }}
+              className={`px-3 py-1.5 text-xs font-semibold rounded-xl border transition-all cursor-pointer ${
+                settings.language === 'en'
+                  ? 'text-rose-500 bg-rose-50/50 dark:bg-rose-955/20 border-rose-200 font-extrabold'
+                  : 'text-zinc-400 border-zinc-100 dark:border-zinc-800 hover:bg-zinc-50/50'
+              }`}
+            >
+              English 🇬🇧
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Accordions for legal sections (Terms and Privacy policies) */}
+      <div className="space-y-2.5">
+        {/* Terms of usage */}
+        <div className="p-4 bg-white dark:bg-zinc-900 border border-zinc-100 dark:border-zinc-800 rounded-3xl">
+          <button
+            onClick={() => {
+              audioSynth.playPop();
+              setActiveAccordion(activeAccordion === 'terms' ? 'none' : 'terms');
+            }}
+            className="w-full flex items-center justify-between text-left cursor-pointer"
+          >
+            <span className="text-xs font-bold text-zinc-700 dark:text-zinc-300 flex items-center gap-2">
+              <FileText className="w-4 h-4 text-zinc-400" />
+              {lang === 'en' ? "Terms of Use" : "Điều khoản sử dụng"}
+            </span>
+            <ChevronRight className={`w-4 h-4 text-zinc-400 transition-transform ${activeAccordion === 'terms' ? 'rotate-90' : ''}`} />
+          </button>
+          
+          {activeAccordion === 'terms' && (
+            <div className="mt-4 text-[11px] text-zinc-500 dark:text-zinc-400 leading-relaxed border-t border-zinc-50 dark:border-zinc-850 pt-3 space-y-2">
+              {lang === 'en' ? (
+                <>
+                  <p>Welcome to <strong>Ask to Love</strong>. By accessing our application, both of you agree to these sweet sharing terms:</p>
+                  <ul className="list-disc list-inside space-y-1">
+                    <li>This offline applet is strictly non-profit and private.</li>
+                    <li>Do not coerce or force your partner to answer sensitive questions when they are not ready.</li>
+                    <li>We promote sincere deep conversations, active listening, and loving support.</li>
+                  </ul>
+                </>
+              ) : (
+                <>
+                  <p>Chào mừng bạn đến với <strong>Hỏi Để Yêu</strong>. Bằng việc truy cập ứng dụng, hai bạn đồng ý với các điều khoản chia sẻ lãng mạn dưới đây:</p>
+                  <ul className="list-disc list-inside space-y-1">
+                    <li>Ứng dụng cam kết hoàn toàn phi lợi nhuận cho giai đoạn đầu.</li>
+                    <li>Không lạm dụng, ép buộc đối phương trả lời những câu hỏi nhạy cảm khi chưa sẵn sàng.</li>
+                    <li>Hỏi Để Yêu khuyến khích đối thoại cởi mở, lắng nghe chân thành không phán xét.</li>
+                  </ul>
+                </>
+              )}
+              <p className="text-[9px] text-zinc-405 italic text-center font-mono pt-1">Updated: May 2026</p>
+            </div>
+          )}
+        </div>
+
+        {/* Privacy check policies */}
+        <div className="p-4 bg-white dark:bg-zinc-900 border border-zinc-100 dark:border-zinc-800 rounded-3xl">
+          <button
+            onClick={() => {
+              audioSynth.playPop();
+              setActiveAccordion(activeAccordion === 'privacy' ? 'none' : 'privacy');
+            }}
+            className="w-full flex items-center justify-between text-left cursor-pointer"
+          >
+            <span className="text-xs font-bold text-zinc-700 dark:text-zinc-300 flex items-center gap-2">
+              <ShieldCheck className="w-4 h-4 text-zinc-400" />
+              {lang === 'en' ? "Privacy Policy" : "Chính sách quyền riêng tư"}
+            </span>
+            <ChevronRight className={`w-4 h-4 text-zinc-400 transition-transform ${activeAccordion === 'privacy' ? 'rotate-90' : ''}`} />
+          </button>
+          
+          {activeAccordion === 'privacy' && (
+            <div className="mt-4 text-[11px] text-zinc-500 dark:text-zinc-400 leading-relaxed border-t border-zinc-50 dark:border-zinc-850 pt-3 space-y-2">
+              {lang === 'en' ? (
+                <>
+                  <p>The sacred privacy of your relationship is our highest protocol:</p>
+                  <ul className="list-disc list-inside space-y-1">
+                    <li><strong>No Server Collection:</strong> Your answers are spoken directly to each other and are never sent to any server.</li>
+                    <li><strong>100% Client-Side:</strong> All data, including logins and logs, are stored exclusively on your local device memory space.</li>
+                  </ul>
+                </>
+              ) : (
+                <>
+                  <p>Sự riêng tư trong tình yêu của hai bạn là ranh giới bất khả xâm phạm đối với chúng tôi:</p>
+                  <ul className="list-disc list-inside space-y-1">
+                    <li><strong>Không thu thập câu trả lời:</strong> Mọi phản hồi, tâm sự của hai bạn chỉ được nói ra trực tiếp hoặc lưu cục bộ trên bộ nhớ thiết bị hiện hành.</li>
+                    <li><strong>Không máy chủ ghi âm:</strong> Hỏi Để Yêu tôn vinh mối dây kết nối tự nhiên, không lưu bất kỳ hành vi trái phép dữ liệu cá nhân nào lên cloud.</li>
+                  </ul>
+                </>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Security reset and storage management triggers */}
+      <div className="p-5 bg-rose-50/20 dark:bg-rose-950/10 border border-rose-100/60 dark:border-rose-900/30 rounded-3xl space-y-4">
+        <h3 className="text-xs font-bold text-rose-500 uppercase tracking-wider font-sans flex items-center gap-1">
+          <AlertTriangle className="w-4 h-4 animate-bounce" />
+          {t('section_security')}
+        </h3>
+        
+        <div className="space-y-2.5">
+          <p className="text-[10px] text-zinc-500 dark:text-zinc-400 leading-normal font-sans">
+            {t('security_desc')}
+          </p>
+
+          <button
+            onClick={() => {
+              audioSynth.playSwipe();
+              if (confirm(t('reset_confirm'))) {
+                onResetData();
+              }
+            }}
+            className="w-full py-3 bg-rose-50 dark:bg-[#200e0b] hover:bg-rose-100/60 dark:hover:bg-[#3d120a] text-xs font-bold text-rose-600 rounded-xl flex items-center justify-center gap-1.5 transition-colors cursor-pointer border border-rose-150"
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+            {t('reset_button')}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

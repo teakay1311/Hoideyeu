@@ -1,0 +1,594 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+import React, { Suspense, lazy, useState, useEffect } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
+import { 
+  Home, 
+  Layers, 
+  Heart, 
+  BookMarked,
+  History as HistoryIcon, 
+  Settings as SettingsIcon
+} from 'lucide-react';
+
+import { StageId, LevelId, UserStats, UserProfile, UserSettings, Question, LoveCounterData } from './types';
+import { 
+  loadSettings, 
+  saveSettings, 
+  loadProfile, 
+  saveProfile, 
+  loadStats, 
+  saveStats, 
+  appendHistoryEvent, 
+  resetAllData,
+  loadLoveCounter,
+  saveLoveCounter,
+  DEFAULT_PROFILE,
+  DEFAULT_SETTINGS,
+  DEFAULT_STATS,
+  DEFAULT_LOVE_COUNTER
+} from './utils/storage';
+import { audioSynth } from './utils/audio';
+import { TRANSLATIONS } from './utils/language';
+
+// Screens
+const HomeScreen = lazy(() => import('./components/HomeScreen'));
+const StagesScreen = lazy(() => import('./components/StagesScreen'));
+const QuestionScreen = lazy(() => import('./components/QuestionScreen'));
+const FavoritesScreen = lazy(() => import('./components/FavoritesScreen'));
+const HistoryScreen = lazy(() => import('./components/HistoryScreen'));
+const SettingsScreen = lazy(() => import('./components/SettingsScreen'));
+const LoveCounterScreen = lazy(() => import('./components/LoveCounterScreen'));
+const ProfileModal = lazy(() => import('./components/ProfileModal'));
+
+type ScreenId = 'home' | 'stages' | 'game' | 'favorites' | 'history' | 'settings' | 'love_counter';
+
+export default function App() {
+  const [currentScreen, setCurrentScreen] = useState<ScreenId>('home');
+  
+  // App primary states loaded from storage
+  const [profile, setProfile] = useState<UserProfile>(DEFAULT_PROFILE);
+  const [settings, setSettings] = useState<UserSettings>(DEFAULT_SETTINGS);
+  const [stats, setStats] = useState<UserStats>(DEFAULT_STATS);
+  const [loveCounter, setLoveCounter] = useState<LoveCounterData>(DEFAULT_LOVE_COUNTER);
+
+  // Active playing stage configurations parameters
+  const [activeGameParams, setActiveGameParams] = useState<{ stageId: StageId | 'all' | 'date_night'; level: LevelId | 'all'; initialQuestionId?: string }>({
+    stageId: 'moi_yeu',
+    level: 'all'
+  });
+
+  // Modal open trigger
+  const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
+
+  const lang = settings.language;
+  const t = (key: keyof typeof TRANSLATIONS['vi']) => {
+    return TRANSLATIONS[lang][key] || TRANSLATIONS['vi'][key];
+  };
+
+  // 1. Initial State Loading from LocalStorage
+  useEffect(() => {
+    const loadedProfile = loadProfile();
+    const loadedSettings = loadSettings();
+    const loadedStats = loadStats();
+    const loadedLoveCounter = loadLoveCounter();
+
+    setProfile(loadedProfile);
+    setSettings(loadedSettings);
+    setStats(loadedStats);
+    setLoveCounter(loadedLoveCounter);
+
+    // Sync audio synthesizers mute status to current config
+    audioSynth.setMute(!loadedSettings.soundEnabled);
+  }, []);
+
+  // 2. Dark Mode HTML class attachment
+  useEffect(() => {
+    const root = window.document.documentElement;
+    const applyTheme = (t: 'light' | 'dark') => {
+      if (t === 'dark') {
+        root.classList.add('dark');
+      } else {
+        root.classList.remove('dark');
+      }
+    };
+
+    if (settings.theme === 'system') {
+      const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+      applyTheme(mediaQuery.matches ? 'dark' : 'light');
+
+      const listener = (e: MediaQueryListEvent) => {
+        applyTheme(e.matches ? 'dark' : 'light');
+      };
+      mediaQuery.addEventListener('change', listener);
+      return () => mediaQuery.removeEventListener('change', listener);
+    } else {
+      applyTheme(settings.theme);
+    }
+  }, [settings.theme]);
+
+  useEffect(() => {
+    if (!settings.notificationEnabled) return;
+    if (
+      typeof window === 'undefined' ||
+      !('Notification' in window) ||
+      Notification.permission !== 'granted'
+    ) {
+      const nextSettings = { ...settings, notificationEnabled: false };
+      setSettings(nextSettings);
+      saveSettings(nextSettings);
+    }
+  }, [settings]);
+
+  // 2b. Daily reminder while the app is open and browser permission is granted.
+  useEffect(() => {
+    if (!settings.notificationEnabled) return;
+    if (typeof window === 'undefined' || !('Notification' in window)) return;
+    if (Notification.permission !== 'granted') return;
+
+    const [hourValue, minuteValue] = settings.dailyReminderTime.split(':').map(Number);
+    if (
+      !Number.isInteger(hourValue) ||
+      !Number.isInteger(minuteValue) ||
+      hourValue < 0 ||
+      hourValue > 23 ||
+      minuteValue < 0 ||
+      minuteValue > 59
+    ) {
+      return;
+    }
+
+    let timerId: number | undefined;
+    const scheduleNextReminder = () => {
+      const now = new Date();
+      const nextReminder = new Date(now);
+      nextReminder.setHours(hourValue, minuteValue, 0, 0);
+      if (nextReminder.getTime() <= now.getTime()) {
+        nextReminder.setDate(nextReminder.getDate() + 1);
+      }
+
+      timerId = window.setTimeout(() => {
+        try {
+          if (Notification.permission === 'granted') {
+            new Notification(lang === 'en' ? 'Time to reconnect' : 'Đến giờ kết nối', {
+              body: lang === 'en'
+                ? 'Open Ask to Love and share one question together.'
+                : 'Mở Hỏi Để Yêu và cùng chia sẻ một câu hỏi nhé.',
+            });
+          }
+        } catch (error) {
+          console.warn('Failed to show reminder notification:', error);
+        }
+        scheduleNextReminder();
+      }, nextReminder.getTime() - now.getTime());
+    };
+
+    scheduleNextReminder();
+    return () => {
+      if (timerId !== undefined) {
+        window.clearTimeout(timerId);
+      }
+    };
+  }, [settings.notificationEnabled, settings.dailyReminderTime, lang]);
+
+  // 3. Status updates callback
+  const handleUpdateStats = (
+    questionId: string,
+    type: 'answered' | 'skipped' | 'favorite_added' | 'favorite_removed' | 'viewed'
+  ) => {
+    setStats((prev) => {
+      const updated = appendHistoryEvent(prev, questionId, type);
+      return updated;
+    });
+  };
+
+  const handleResetFilteredHistory = (questionIds: string[]) => {
+    setStats((prev) => {
+      // Exclude these items from completed and skipped lists
+      const nextAnswered = prev.answeredIds.filter(id => !questionIds.includes(id));
+      const nextSkipped = prev.skippedIds.filter(id => !questionIds.includes(id));
+      
+      const newStats: UserStats = {
+        ...prev,
+        answeredIds: nextAnswered,
+        skippedIds: nextSkipped,
+        history: prev.history.filter(evt => !questionIds.includes(evt.questionId)) // Remove events matching
+      };
+
+      saveStats(newStats);
+      return newStats;
+    });
+  };
+
+  const handleDeleteEvents = (eventIds: string[]) => {
+    setStats((prev) => {
+      const itemsToDelete = prev.history.filter(evt => eventIds.includes(evt.id));
+      const nextHistory = prev.history.filter(evt => !eventIds.includes(evt.id));
+      const affectedQuestionIds = [...new Set(itemsToDelete.map(item => item.questionId))];
+
+      let nextAnswered = prev.answeredIds.filter(id => !affectedQuestionIds.includes(id));
+      let nextSkipped = prev.skippedIds.filter(id => !affectedQuestionIds.includes(id));
+      let nextViewed = prev.viewedIds.filter(id => !affectedQuestionIds.includes(id));
+      let nextFavorite = [...prev.favoriteIds];
+
+      affectedQuestionIds.forEach(questionId => {
+        const remainingEvents = nextHistory.filter(evt => evt.questionId === questionId);
+        const latestProgressEvent = remainingEvents.find(evt => evt.type === 'answered' || evt.type === 'skipped');
+        const hasDeletedFavoriteEvent = itemsToDelete.some(
+          item => item.questionId === questionId && (item.type === 'favorite_added' || item.type === 'favorite_removed')
+        );
+
+        if (latestProgressEvent?.type === 'answered') {
+          nextAnswered.push(questionId);
+        } else if (latestProgressEvent?.type === 'skipped') {
+          nextSkipped.push(questionId);
+        }
+
+        if (remainingEvents.length > 0) {
+          nextViewed.push(questionId);
+        }
+
+        if (hasDeletedFavoriteEvent) {
+          nextFavorite = nextFavorite.filter(id => id !== questionId);
+          const latestFavoriteEvent = remainingEvents.find(evt => evt.type === 'favorite_added' || evt.type === 'favorite_removed');
+          if (latestFavoriteEvent?.type === 'favorite_added') {
+            nextFavorite.push(questionId);
+          }
+        }
+      });
+
+      const nextStats: UserStats = {
+        ...prev,
+        answeredIds: [...new Set(nextAnswered)],
+        skippedIds: [...new Set(nextSkipped)],
+        viewedIds: [...new Set(nextViewed)],
+        favoriteIds: [...new Set(nextFavorite)],
+        history: nextHistory
+      };
+
+      saveStats(nextStats);
+      return nextStats;
+    });
+  };
+
+  const handleClearHistory = () => {
+    setStats((prev) => {
+      const cleared: UserStats = {
+        ...prev,
+        answeredIds: [],
+        skippedIds: [],
+        viewedIds: [],
+        history: []
+      };
+      saveStats(cleared);
+      return cleared;
+    });
+  };
+
+  const handleResetAllData = () => {
+    resetAllData();
+    setProfile(DEFAULT_PROFILE);
+    setSettings(DEFAULT_SETTINGS);
+    setStats(DEFAULT_STATS);
+    setLoveCounter(DEFAULT_LOVE_COUNTER);
+    audioSynth.setMute(false);
+    setCurrentScreen('home');
+  };
+
+  const handleSaveProfile = (newProfile: UserProfile) => {
+    setProfile(newProfile);
+    saveProfile(newProfile);
+  };
+
+  const handleSaveSettings = (newSettings: UserSettings) => {
+    setSettings(newSettings);
+    saveSettings(newSettings);
+  };
+
+  const handleSaveLoveCounter = (newData: LoveCounterData) => {
+    setLoveCounter(newData);
+    saveLoveCounter(newData);
+  };
+
+  // Launch a game directly from an item (History or Favorites)
+  const handlePlaySingleQuestion = (question: Question) => {
+    setActiveGameParams({ stageId: question.stage, level: 'all', initialQuestionId: question.id });
+    setCurrentScreen('game');
+  };
+
+  const navButtonClass = (screen: ScreenId) => (
+    currentScreen === screen
+      ? 'text-red-500 scale-105 font-black'
+      : 'text-zinc-500 dark:text-zinc-400 hover:text-red-500/85 dark:hover:text-zinc-300'
+  );
+
+  const desktopNavButtonClass = (screen: ScreenId) => (
+    currentScreen === screen
+      ? 'bg-rose-50 text-red-500 border-rose-100 shadow-soft dark:bg-[#25110f] dark:border-red-950/50'
+      : 'text-zinc-500 border-transparent hover:bg-rose-50/60 hover:text-red-500 dark:text-zinc-400 dark:hover:bg-zinc-900/70 dark:hover:text-zinc-200'
+  );
+
+  // 4. Router rendering selection
+  const renderActiveScreen = () => {
+    switch (currentScreen) {
+      case 'stages':
+        return (
+          <StagesScreen 
+            onBack={() => setCurrentScreen('home')}
+            onLaunchGame={(stg, lvl) => {
+              setActiveGameParams({ stageId: stg, level: lvl, initialQuestionId: undefined });
+              setCurrentScreen('game');
+            }}
+            answeredIds={stats.answeredIds}
+            settings={settings}
+          />
+        );
+      case 'game':
+        return (
+          <QuestionScreen
+            stageId={activeGameParams.stageId}
+            levelFilter={activeGameParams.level}
+            initialQuestionId={activeGameParams.initialQuestionId}
+            stats={stats}
+            settings={settings}
+            onUpdateStats={handleUpdateStats}
+            onResetFilteredHistory={handleResetFilteredHistory}
+            onBack={() => setCurrentScreen('home')}
+          />
+        );
+      case 'favorites':
+        return (
+          <FavoritesScreen
+            favoriteIds={stats.favoriteIds}
+            settings={settings}
+            onToggleFavorite={(qId) => {
+              const isFav = stats.favoriteIds.includes(qId);
+              handleUpdateStats(qId, isFav ? 'favorite_removed' : 'favorite_added');
+            }}
+            onPlayQuestion={handlePlaySingleQuestion}
+            onBack={() => setCurrentScreen('home')}
+          />
+        );
+      case 'history':
+        return (
+          <HistoryScreen
+            stats={stats}
+            settings={settings}
+            onClearHistory={handleClearHistory}
+            onPlayQuestion={handlePlaySingleQuestion}
+            onDeleteEvents={handleDeleteEvents}
+            onBack={() => setCurrentScreen('home')}
+          />
+        );
+      case 'love_counter':
+        return (
+          <LoveCounterScreen
+            data={loveCounter}
+            settings={settings}
+            onSave={handleSaveLoveCounter}
+            onBack={() => setCurrentScreen('home')}
+          />
+        );
+      case 'settings':
+        return (
+          <SettingsScreen
+            settings={settings}
+            profile={profile}
+            onUpdateSettings={handleSaveSettings}
+            onEditProfile={() => setIsProfileModalOpen(true)}
+            onResetData={handleResetAllData}
+            onBack={() => setCurrentScreen('home')}
+          />
+        );
+      default:
+        return (
+          <HomeScreen
+            profile={profile}
+            stats={stats}
+            settings={settings}
+            onSelectStage={(stageId) => {
+              // Direct stage play launches with difficulty default: all
+              setActiveGameParams({ stageId, level: 'all', initialQuestionId: undefined });
+              setCurrentScreen('game');
+            }}
+            onNavigate={(screen) => setCurrentScreen(screen)}
+            onEditProfile={() => setIsProfileModalOpen(true)}
+          />
+        );
+    }
+  };
+
+  return (
+    <div className="w-full min-h-screen bg-warm-bg dark:bg-[#110a09] text-text-main dark:text-zinc-200 transition-colors duration-300 font-sans flex items-stretch justify-center p-0 sm:p-6 lg:p-8">
+      {/* Dynamic Shell Frame */}
+      <div 
+        id="applet-shell"
+        className="w-full max-w-full sm:max-w-lg md:max-w-3xl lg:max-w-7xl min-w-0 h-screen sm:h-[calc(100vh-3rem)] sm:min-h-[850px] sm:max-h-[920px] lg:min-h-[calc(100vh-4rem)] lg:max-h-[calc(100vh-4rem)] sm:rounded-[40px] lg:rounded-[32px] bg-white dark:bg-[#140b0a] shadow-soft dark:shadow-soft-dark border-x sm:border border-red-100/40 dark:border-zinc-900/60 flex lg:grid lg:grid-cols-[280px_minmax(0,1fr)] flex-col justify-between overflow-hidden relative"
+      >
+        {/* Desktop Sidebar Navigation */}
+        <aside className="hidden lg:flex flex-col justify-between border-r border-red-100/40 dark:border-zinc-900/80 bg-gradient-to-b from-rose-50/55 via-white to-white dark:from-[#1b0d0b] dark:via-[#140b0a] dark:to-[#140b0a] p-6 select-none">
+          <div className="space-y-8">
+            <button
+              onClick={() => { audioSynth.playPop(); setCurrentScreen('home'); }}
+              className="flex items-center gap-3 text-left cursor-pointer"
+            >
+              <span className="text-3xl animate-pulse">❤️</span>
+              <div>
+                <h1 className="font-serif text-2xl font-black tracking-tight text-red-500 leading-none">
+                  {lang === 'en' ? "Ask to Love" : "Hỏi Để Yêu"}
+                </h1>
+                <p className="text-[10px] font-sans text-zinc-500 dark:text-zinc-400 uppercase tracking-wider font-bold mt-2">
+                  {lang === 'en' ? "Right conversation, deep connection" : "Hỏi đúng câu, thấu sâu lòng nhau"}
+                </p>
+              </div>
+            </button>
+
+            <nav className="space-y-2">
+              <button
+                onClick={() => { audioSynth.playPop(); setCurrentScreen('home'); }}
+                className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl border text-sm font-black transition-all cursor-pointer ${desktopNavButtonClass('home')}`}
+              >
+                <Home className="w-5 h-5" />
+                {t('tab_home')}
+              </button>
+              <button
+                onClick={() => { audioSynth.playPop(); setCurrentScreen('stages'); }}
+                className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl border text-sm font-black transition-all cursor-pointer ${desktopNavButtonClass('stages')}`}
+              >
+                <Layers className="w-5 h-5" />
+                {t('tab_stages')}
+              </button>
+              <button
+                onClick={() => { audioSynth.playPop(); setCurrentScreen('love_counter'); }}
+                className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl border text-sm font-black transition-all cursor-pointer ${desktopNavButtonClass('love_counter')}`}
+              >
+                <Heart className="w-5 h-5 fill-current" />
+                {t('tab_love')}
+              </button>
+              <button
+                onClick={() => { audioSynth.playPop(); setCurrentScreen('favorites'); }}
+                className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl border text-sm font-black transition-all cursor-pointer ${desktopNavButtonClass('favorites')}`}
+              >
+                <BookMarked className="w-5 h-5" />
+                {t('tab_favorites')}
+              </button>
+              <button
+                onClick={() => { audioSynth.playPop(); setCurrentScreen('history'); }}
+                className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl border text-sm font-black transition-all cursor-pointer ${desktopNavButtonClass('history')}`}
+              >
+                <HistoryIcon className="w-5 h-5" />
+                {t('tab_history')}
+              </button>
+              <button
+                onClick={() => { audioSynth.playPop(); setCurrentScreen('settings'); }}
+                className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl border text-sm font-black transition-all cursor-pointer ${desktopNavButtonClass('settings')}`}
+              >
+                <SettingsIcon className="w-5 h-5" />
+                {t('tab_settings')}
+              </button>
+            </nav>
+          </div>
+
+          <div className="space-y-4">
+            <div className="flex items-center gap-2 text-xs text-zinc-450 dark:text-zinc-500 font-mono">
+              <span className="w-2 h-2 bg-red-400 rounded-full animate-ping" />
+              <span>{lang === 'en' ? "Offline Safety" : "Góc thấu cảm"}</span>
+            </div>
+          </div>
+        </aside>
+
+        <div className="flex min-w-0 min-h-0 h-full flex-col overflow-hidden bg-white dark:bg-[#140b0a]">
+        {/* App Top Brand Header Bar */}
+        <header className="p-5 flex lg:hidden items-center justify-between border-b border-red-100/25 dark:border-zinc-900 bg-white/70 dark:bg-[#140b0a]/70 backdrop-blur-md z-30 shrink-0 select-none">
+          <div className="flex items-center gap-2.5">
+            <span className="text-2xl animate-pulse cursor-pointer" onClick={() => { audioSynth.playPop(); setCurrentScreen('home'); }}>❤️</span>
+            <div className="text-left">
+              <h1 className="font-serif text-[19px] sm:text-[20px] font-black tracking-tight text-red-500 flex items-center gap-1 leading-tight">
+                {lang === 'en' ? "Ask to Love" : "Hỏi Để Yêu"}
+              </h1>
+              <p className="text-[10.5px] font-sans text-zinc-500 dark:text-zinc-400 uppercase tracking-wider font-bold leading-none mt-1">
+                {lang === 'en' ? "Right conversation, deep connection" : "Hỏi đúng câu, thấu sâu lòng nhau"}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-1.5 text-xs text-zinc-450 dark:text-zinc-500 font-mono">
+            <span className="w-2 h-2 bg-red-400 rounded-full animate-ping" />
+            <span className="hidden sm:inline">{lang === 'en' ? "Offline Safety" : "Góc thấu cảm"}</span>
+          </div>
+        </header>
+
+        {/* Primary View Scrollable Area */}
+        <main className="flex-1 min-w-0 overflow-y-auto overflow-x-hidden px-5 md:px-8 lg:px-10 xl:px-12 pt-6 lg:pt-10 scrollbar-none relative">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={currentScreen}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.15 }}
+              className={`min-h-full mx-auto w-full min-w-0 ${currentScreen === 'game' ? 'max-w-5xl' : 'max-w-6xl'}`}
+            >
+              <Suspense
+                fallback={
+                  <div className="min-h-[240px] flex items-center justify-center text-xs font-bold text-zinc-400 dark:text-zinc-500">
+                    {lang === 'en' ? 'Loading...' : 'Đang tải...'}
+                  </div>
+                }
+              >
+                {renderActiveScreen()}
+              </Suspense>
+            </motion.div>
+          </AnimatePresence>
+        </main>
+
+        {/* Global Bottom Navigation Bar floating - only shows when NOT actively in game screen, for single-view focus! */}
+        {currentScreen !== 'game' && (
+          <nav className="lg:hidden border-t border-red-100/50 dark:border-zinc-900 p-4 bg-white/95 dark:bg-[#140b0a]/95 backdrop-blur-md flex items-center justify-around z-30 shrink-0 select-none">
+            {/* 1. Home Toggle */}
+            <button
+              onClick={() => { audioSynth.playPop(); setCurrentScreen('home'); }}
+              className={`flex flex-col items-center gap-0.5 p-2 rounded-xl transition-all cursor-pointer ${navButtonClass('home')}`}
+            >
+              <Home className="w-5.5 h-5.5" />
+              <span className="text-xs font-black tracking-wide">{t('tab_home')}</span>
+            </button>
+
+            {/* 2. Stages Selection Toggle */}
+            <button
+              onClick={() => { audioSynth.playPop(); setCurrentScreen('stages'); }}
+              className={`flex flex-col items-center gap-0.5 p-2 rounded-xl transition-all cursor-pointer ${navButtonClass('stages')}`}
+            >
+              <Layers className="w-5.5 h-5.5" />
+              <span className="text-xs font-black tracking-wide">{t('tab_stages')}</span>
+            </button>
+
+            {/* 3. Love Counter Toggle (NEW!) */}
+            <button
+              onClick={() => { audioSynth.playPop(); setCurrentScreen('love_counter'); }}
+              className={`flex flex-col items-center gap-0.5 p-2 rounded-xl transition-all cursor-pointer ${navButtonClass('love_counter')}`}
+            >
+              <Heart className="w-5.5 h-5.5 fill-current" />
+              <span className="text-xs font-black tracking-wide">{t('tab_love')}</span>
+            </button>
+
+            {/* 4. History Logs Toggle */}
+            <button
+              onClick={() => { audioSynth.playPop(); setCurrentScreen('history'); }}
+              className={`flex flex-col items-center gap-0.5 p-2 rounded-xl transition-all cursor-pointer ${navButtonClass('history')}`}
+            >
+              <HistoryIcon className="w-5.5 h-5.5" />
+              <span className="text-xs font-black tracking-wide">{t('tab_history')}</span>
+            </button>
+
+            {/* 5. Cài đặt Toggle */}
+            <button
+              onClick={() => { audioSynth.playPop(); setCurrentScreen('settings'); }}
+              className={`flex flex-col items-center gap-0.5 p-2 rounded-xl transition-all cursor-pointer ${navButtonClass('settings')}`}
+            >
+              <SettingsIcon className="w-5.5 h-5.5" />
+              <span className="text-xs font-black tracking-wide">{t('tab_settings')}</span>
+            </button>
+          </nav>
+        )}
+
+        {/* Customized profile modal */}
+        {isProfileModalOpen && (
+          <Suspense fallback={null}>
+            <ProfileModal
+              isOpen={isProfileModalOpen}
+              onClose={() => setIsProfileModalOpen(false)}
+              currentProfile={profile}
+              settings={settings}
+              onSave={handleSaveProfile}
+            />
+          </Suspense>
+        )}
+        </div>
+      </div>
+    </div>
+  );
+}

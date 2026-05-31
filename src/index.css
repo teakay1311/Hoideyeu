@@ -1,0 +1,104 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;900&family=Playfair+Display:ital,wght@0,600;0,700;0,900;1,600&family=JetBrains+Mono:wght@400;500;600&display=swap');
+@import "tailwindcss";
+
+@variant dark (&:where(.dark, .dark *));
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  overflow-x: hidden;
+}
+
+@theme {
+  --font-sans: "Inter", "Helvetica Neue", Arial, sans-serif;
+  --font-serif: "Playfair Display", Georgia, Cambria, "Times New Roman", Times, serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-warm-bg: #FAF7F2;
+  --color-accent-love: #F87171;
+  --color-text-main: #2D2D2D;
+  --color-card-white: #FFFFFF;
+}
+
+@utility shadow-soft {
+  box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.04), 0 4px 12px -3px rgba(0, 0, 0, 0.02);
+}
+
+@utility shadow-soft-dark {
+  box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.61), 0 4px 12px -3px rgba(0, 0, 0, 0.3);
+}
+
+@utility glass {
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(12px);
+}
+
+@utility glass-dark {
+  background: rgba(20, 11, 10, 0.82);
+  backdrop-filter: blur(12px);
+}
+
+@utility stage-card {
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  &:hover {
+    transform: translateY(-2px);
+    background: white;
+    border-color: #F87171;
+  }
+}
+
+/* Custom scrollbar hiding and styles */
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+.scrollbar-none {
+  -ms-overflow-style: none;  /* IE and Edge */
+  scrollbar-width: none;  /* Firefox */
+}
+
+/* Supreme readability overrides in dark mode */
+.dark, .dark * {
+  --color-text-main: #ffffff !important;
+}
+
+.dark {
+  /* Enforce white color for all input and selection labels, text, and placeholders */
+  & input,
+  & select,
+  & textarea,
+  & label {
+    color: #ffffff !important;
+  }
+
+  /* Target specific neutral gray/zinc typography utility classes to resolve to pure white */
+  & .text-zinc-50,
+  & .text-zinc-100,
+  & .text-zinc-150,
+  & .text-zinc-200,
+  & .text-zinc-300,
+  & .text-zinc-350,
+  & .text-zinc-400,
+  & .text-zinc-405,
+  & .text-zinc-450,
+  & .text-zinc-455,
+  & .text-zinc-500,
+  & .text-zinc-505,
+  & .text-zinc-550,
+  & .text-zinc-555,
+  & .text-zinc-600,
+  & .text-zinc-650,
+  & .text-zinc-700,
+  & .text-zinc-750,
+  & .text-zinc-800,
+  & .text-zinc-808,
+  & .text-zinc-850,
+  & .text-zinc-900,
+  & .text-text-main {
+    color: #ffffff !important;
+  }
+}

@@ -1,0 +1,639 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+import React, { useState, useMemo, useRef, useEffect } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
+import { 
+  Heart, 
+  Calendar, 
+  Upload, 
+  User, 
+  Sparkles, 
+  Gift, 
+  Bell, 
+  Check, 
+  X, 
+  Camera, 
+  Plus, 
+  Settings,
+  ChevronRight
+} from 'lucide-react';
+import { LoveCounterData, UserSettings } from '../types';
+import { audioSynth } from '../utils/audio';
+import { TRANSLATIONS } from '../utils/language';
+
+const formatDateToDDMMYYYY = (dateVal: string | Date | null | undefined): string => {
+  if (!dateVal) return '';
+  try {
+    let d: Date;
+    if (typeof dateVal === 'string') {
+      const matches = dateVal.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (matches) {
+        return `${matches[3]}/${matches[2]}/${matches[1]}`;
+      }
+      
+      if (/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(dateVal)) {
+        const parts = dateVal.split('/');
+        const day = parts[0].padStart(2, '0');
+        const month = parts[1].padStart(2, '0');
+        return `${day}/${month}/${parts[2]}`;
+      }
+
+      d = new Date(dateVal);
+    } else {
+      d = dateVal;
+    }
+    
+    if (isNaN(d.getTime())) {
+      return typeof dateVal === 'string' ? dateVal : '';
+    }
+    const day = String(d.getDate()).padStart(2, '0');
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const year = d.getFullYear();
+    return `${day}/${month}/${year}`;
+  } catch {
+    return typeof dateVal === 'string' ? dateVal : '';
+  }
+};
+
+const isValidDateValue = (dateVal: string | Date | null | undefined): boolean => {
+  if (!dateVal) return false;
+  const d = typeof dateVal === 'string' ? new Date(dateVal) : dateVal;
+  return !isNaN(d.getTime());
+};
+
+interface LoveCounterScreenProps {
+  data: LoveCounterData;
+  settings: UserSettings;
+  onSave: (data: LoveCounterData) => void;
+  onBack: () => void;
+}
+
+export default function LoveCounterScreen({ data, settings, onSave, onBack }: LoveCounterScreenProps) {
+  const lang = settings.language;
+  const t = (key: keyof typeof TRANSLATIONS['vi']) => {
+    return TRANSLATIONS[lang][key] || TRANSLATIONS['vi'][key];
+  };
+
+  // Local state for editing modal
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [partnerAName, setPartnerAName] = useState(data.partnerAName);
+  const [partnerBName, setPartnerBName] = useState(data.partnerBName);
+  const [partnerABirthday, setPartnerABirthday] = useState(data.partnerABirthday);
+  const [partnerBBirthday, setPartnerBBirthday] = useState(data.partnerBBirthday);
+  const [startDate, setStartDate] = useState(data.startDate);
+  const [partnerAAvatar, setPartnerAAvatar] = useState(data.partnerAAvatar);
+  const [partnerBAvatar, setPartnerBAvatar] = useState(data.partnerBAvatar);
+
+  const fileInputRefA = useRef<HTMLInputElement>(null);
+  const fileInputRefB = useRef<HTMLInputElement>(null);
+
+  const resetDraftFromSavedData = () => {
+    setPartnerAName(data.partnerAName);
+    setPartnerBName(data.partnerBName);
+    setPartnerABirthday(data.partnerABirthday);
+    setPartnerBBirthday(data.partnerBBirthday);
+    setStartDate(data.startDate);
+    setPartnerAAvatar(data.partnerAAvatar);
+    setPartnerBAvatar(data.partnerBAvatar);
+  };
+
+  useEffect(() => {
+    resetDraftFromSavedData();
+  }, [data]);
+
+  const openEditModal = () => {
+    resetDraftFromSavedData();
+    setIsEditModalOpen(true);
+  };
+
+  const closeEditModal = () => {
+    resetDraftFromSavedData();
+    setIsEditModalOpen(false);
+  };
+
+  // Parse start date and calculate days together
+  const daysInLove = useMemo(() => {
+    try {
+      if (!isValidDateValue(startDate)) return 0;
+      const start = new Date(startDate);
+      const today = new Date();
+      // Reset hours to compare dates cleanly
+      start.setHours(0, 0, 0, 0);
+      today.setHours(0, 0, 0, 0);
+      const diffMs = today.getTime() - start.getTime();
+      const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+      if (isNaN(diffDays)) return 0;
+      return Math.max(0, diffDays);
+    } catch {
+      return 0;
+    }
+  }, [startDate]);
+
+  // Handle image conversion to Base64
+  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>, partner: 'A' | 'B') => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (file.size > 2 * 1024 * 1024) {
+      alert(lang === 'en' ? 'Image should be smaller than 2MB' : 'Ảnh tải lên cần có dung lượng dưới 2MB');
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      audioSynth.playSuccess();
+      const base64String = reader.result as string;
+      if (partner === 'A') {
+        setPartnerAAvatar(base64String);
+      } else {
+        setPartnerBAvatar(base64String);
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleSave = () => {
+    if (!isValidDateValue(startDate)) {
+      alert(lang === 'en' ? 'Please choose a valid relationship start date.' : 'Vui lòng chọn ngày bắt đầu yêu hợp lệ.');
+      return;
+    }
+
+    if ((partnerABirthday && !isValidDateValue(partnerABirthday)) || (partnerBBirthday && !isValidDateValue(partnerBBirthday))) {
+      alert(lang === 'en' ? 'Please check both birthday dates.' : 'Vui lòng kiểm tra lại ngày sinh nhật của hai bạn.');
+      return;
+    }
+
+    const updatedData: LoveCounterData = {
+      partnerAName: partnerAName.trim() || t('partner_a'),
+      partnerBName: partnerBName.trim() || t('partner_b'),
+      partnerABirthday,
+      partnerBBirthday,
+      startDate,
+      partnerAAvatar,
+      partnerBAvatar,
+    };
+    onSave(updatedData);
+    audioSynth.playSuccess();
+    setIsEditModalOpen(false);
+  };
+
+  // Celebrations / Milestones analyzer
+  const milestones = useMemo(() => {
+    const list: Array<{
+      title: string;
+      subtitle: string;
+      remainingDays: number;
+      type: 'birthday_a' | 'birthday_b' | 'anniversary' | 'milestone';
+      isToday: boolean;
+      dateStr: string;
+    }> = [];
+
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    const getDaysUntil = (targetDate: Date) => {
+      const diff = targetDate.getTime() - today.getTime();
+      return Math.ceil(diff / (1000 * 60 * 60 * 24));
+    };
+
+    const getNextOccurrence = (birthStr: string) => {
+      if (!isValidDateValue(birthStr)) return { nextDate: null, isToday: false, daysLeft: 999 };
+      const birth = new Date(birthStr);
+      const next = new Date(today.getFullYear(), birth.getMonth(), birth.getDate());
+      if (next.getTime() < today.getTime()) {
+        next.setFullYear(today.getFullYear() + 1);
+      }
+      const daysLeft = getDaysUntil(next);
+      const isToday = next.getMonth() === today.getMonth() && next.getDate() === today.getDate();
+      return { nextDate: next, isToday, daysLeft };
+    };
+
+    // 1. Birthday Partner A
+    const birthA = getNextOccurrence(partnerABirthday);
+    if (birthA.nextDate) {
+      list.push({
+        title: `${partnerAName} 🎂`,
+        subtitle: birthA.isToday ? t('birthday_today') : t('until_birthday').replace('{count}', birthA.daysLeft.toString()),
+        remainingDays: birthA.isToday ? 0 : birthA.daysLeft,
+        type: 'birthday_a',
+        isToday: birthA.isToday,
+        dateStr: formatDateToDDMMYYYY(partnerABirthday),
+      });
+    }
+
+    // 2. Birthday Partner B
+    const birthB = getNextOccurrence(partnerBBirthday);
+    if (birthB.nextDate) {
+      list.push({
+        title: `${partnerBName} 🎂`,
+        subtitle: birthB.isToday ? t('birthday_today') : t('until_birthday').replace('{count}', birthB.daysLeft.toString()),
+        remainingDays: birthB.isToday ? 0 : birthB.daysLeft,
+        type: 'birthday_b',
+        isToday: birthB.isToday,
+        dateStr: formatDateToDDMMYYYY(partnerBBirthday),
+      });
+    }
+
+    // 3. Common milestones like 100, 200, 500, 1000 days
+    const romanticDays = [100, 200, 300, 500, 1000, 1500, 2000, 3000, 5000];
+    const start = new Date(startDate);
+
+    if (isValidDateValue(startDate)) {
+      romanticDays.forEach(dayCount => {
+        if (daysInLove <= dayCount) {
+          const milestoneDate = new Date(start.getTime() + dayCount * 24 * 60 * 60 * 1000);
+          milestoneDate.setHours(0, 0, 0, 0);
+          const daysLeft = getDaysUntil(milestoneDate);
+          if (daysLeft >= 0 && !isNaN(daysLeft)) {
+            list.push({
+              title: t('milestone_days').replace('{count}', dayCount.toString()),
+              subtitle: daysLeft === 0 ? t('anniversary_today') : t('anniversary_remaining').replace('{count}', daysLeft.toString()),
+              remainingDays: daysLeft,
+              type: 'milestone',
+              isToday: daysLeft === 0,
+              dateStr: formatDateToDDMMYYYY(milestoneDate),
+            });
+          }
+        }
+      });
+
+      // 4. Yearly Anniversary
+      let nextYearCount = today.getFullYear() - start.getFullYear();
+      if (nextYearCount < 1) {
+        nextYearCount = 1;
+      }
+
+      let anniversaryDate = new Date(start.getFullYear() + nextYearCount, start.getMonth(), start.getDate());
+      if (anniversaryDate.getTime() < today.getTime()) {
+        nextYearCount += 1;
+        anniversaryDate = new Date(start.getFullYear() + nextYearCount, start.getMonth(), start.getDate());
+      }
+      anniversaryDate.setHours(0, 0, 0, 0);
+      const anniversaryDaysLeft = getDaysUntil(anniversaryDate);
+      if (anniversaryDaysLeft >= 0 && !isNaN(anniversaryDaysLeft)) {
+        list.push({
+          title: t('milestone_years').replace('{count}', nextYearCount.toString()),
+          subtitle: anniversaryDaysLeft === 0 ? t('anniversary_today') : t('anniversary_remaining').replace('{count}', anniversaryDaysLeft.toString()),
+          remainingDays: anniversaryDaysLeft,
+          type: 'anniversary',
+          isToday: anniversaryDaysLeft === 0,
+          dateStr: formatDateToDDMMYYYY(anniversaryDate),
+        });
+      }
+    }
+
+    // Sort by remaining days
+    return list.sort((a, b) => a.remainingDays - b.remainingDays);
+  }, [partnerABirthday, partnerBBirthday, startDate, daysInLove, partnerAName, partnerBName, lang]);
+
+  // Check if today is any special celebration
+  const activeCelebrations = useMemo(() => {
+    return milestones.filter(m => m.isToday);
+  }, [milestones]);
+
+  return (
+    <div id="love-counter-screen" className="space-y-6 pb-20 lg:pb-10 select-none">
+      {/* Header Widget */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="font-serif text-xl font-bold text-zinc-900 dark:text-zinc-100">{t('love_counter_title')}</h2>
+          <p className="text-xs text-zinc-400 dark:text-zinc-505">{t('love_counter_subtitle')}</p>
+        </div>
+        <button
+          onClick={() => {
+            audioSynth.playPop();
+            openEditModal();
+          }}
+          className="p-2.5 bg-rose-50 dark:bg-[#1f1110] text-rose-500 hover:bg-rose-100 rounded-full transition-all border border-rose-100/30 font-bold active:scale-95"
+          title={t('edit_counter')}
+        >
+          <Settings className="w-4 h-4" />
+        </button>
+      </div>
+
+      {/* Celebratory Banner if active today */}
+      <AnimatePresence>
+        {activeCelebrations.length > 0 && (
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.95 }}
+            className="p-4 bg-gradient-to-r from-amber-450 via-rose-500 to-pink-500 rounded-2xl text-white shadow-lg flex items-center gap-3 border border-amber-300/40 relative overflow-hidden"
+          >
+            {/* Ambient animating decor sparkles */}
+            <div className="absolute right-2 -bottom-2 opacity-25 text-5xl">🎁</div>
+            <Sparkles className="w-5 h-5 text-amber-200 animate-pulse shrink-0" />
+            <div className="space-y-0.5">
+              <span className="block text-xs uppercase tracking-wider font-extrabold text-amber-200 leading-none">
+                {lang === 'en' ? 'CELEBRATE TODAY! 🎉' : 'HÔM NAY KỶ NIỆM! 🎉'}
+              </span>
+              {activeCelebrations.map((cel, idx) => (
+                <p key={idx} className="text-xs font-black drop-shadow-sm font-sans">
+                  {cel.title} : {cel.subtitle}
+                </p>
+              ))}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Main Counter Graphic Box */}
+      <div className="relative p-8 lg:p-10 bg-gradient-to-br from-rose-500/90 to-pink-500/95 dark:from-[#35100f] dark:to-[#4e1518] rounded-[36px] text-white shadow-soft dark:shadow-soft-dark border border-rose-450/20 overflow-hidden flex flex-col items-center justify-center min-h-[260px] lg:min-h-[330px]">
+        {/* Pulsing heart background halo */}
+        <motion.div 
+          animate={{ scale: [1, 1.15, 1] }} 
+          transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
+          className="absolute text-[160px] opacity-10 text-rose-100 dark:text-rose-950 pointer-events-none select-none z-0"
+        >
+          ❤️
+        </motion.div>
+
+        {/* Floating sparkles */}
+        <div className="absolute top-6 left-8 text-rose-200 animate-bounce select-none">
+          <Heart className="w-6 h-6 fill-rose-200 text-rose-200 filter drop-shadow-md" />
+        </div>
+        <div className="absolute bottom-6 right-8 text-amber-300 animate-pulse drop-shadow-[0_2px_8px_rgba(253,224,71,0.6)] select-none">
+          <Sparkles className="w-6.5 h-6.5 fill-amber-300 text-amber-300" />
+        </div>
+
+        {/* Partner Avatars Inline Grid */}
+        <div className="flex items-center gap-6 z-10 mb-5 relative">
+          {/* Partner A representation */}
+          <div className="flex flex-col items-center space-y-1">
+            <div className="w-16 h-16 rounded-full border-2 border-white/60 shadow-md bg-white/20 overflow-hidden flex items-center justify-center bg-cover bg-center"
+              style={partnerAAvatar.startsWith('data:') ? { backgroundImage: `url(${partnerAAvatar})` } : undefined}
+            >
+              {!partnerAAvatar.startsWith('data:') && (
+                <span className="text-3xl">{partnerAAvatar || '🧸'}</span>
+              )}
+            </div>
+            <span className="text-sm font-black drop-shadow-xs max-w-[80px] truncate">{partnerAName}</span>
+          </div>
+
+          {/* Central Heart Link */}
+          <div className="flex flex-col items-center">
+            <motion.div
+              animate={{ rotate: [0, 8, -8, 0], scale: [1, 1.05, 0.95, 1] }}
+              transition={{ duration: 3, repeat: Infinity }}
+              className="p-3 bg-white rounded-full shadow-lg border border-rose-100 flex items-center justify-center relative"
+            >
+              <Heart className="w-6 h-6 fill-red-500 text-red-500 drop-shadow-sm" />
+              <span className="absolute inset-0 rounded-full bg-red-450/20 animate-ping -z-10" />
+            </motion.div>
+          </div>
+
+          {/* Partner B representation */}
+          <div className="flex flex-col items-center space-y-1">
+            <div className="w-16 h-16 rounded-full border-2 border-white/60 shadow-md bg-white/20 overflow-hidden flex items-center justify-center bg-cover bg-center"
+              style={partnerBAvatar.startsWith('data:') ? { backgroundImage: `url(${partnerBAvatar})` } : undefined}
+            >
+              {!partnerBAvatar.startsWith('data:') && (
+                <span className="text-3xl">{partnerBAvatar || '🦢'}</span>
+              )}
+            </div>
+            <span className="text-sm font-black drop-shadow-xs max-w-[80px] truncate">{partnerBName}</span>
+          </div>
+        </div>
+
+        {/* The automatic total days counter readout */}
+        <div className="text-center z-10 space-y-2">
+          <div className="inline-flex min-h-[58px] sm:min-h-[66px] lg:min-h-[78px] items-center justify-center gap-2 bg-white/10 backdrop-blur-md px-6 sm:px-8 py-2 rounded-full border border-white/25 shadow-md">
+            <span className="inline-block font-serif text-3xl sm:text-4xl lg:text-6xl font-black tracking-tight drop-shadow-md tabular-nums leading-[0.85] -translate-y-[0.08em]">
+              {daysInLove}
+            </span>
+            <span className="text-xs sm:text-sm font-black uppercase tracking-wider text-pink-50 leading-none">
+              {t('days_in_love')}
+            </span>
+          </div>
+          <p className="text-sm text-pink-50 drop-shadow-xs italic font-serif leading-none mt-2">
+            {t('love_counter_desc')}
+          </p>
+        </div>
+      </div>
+
+      {/* Suggestions and Anniversary alerts list */}
+      <div className="space-y-4">
+        <div className="flex items-center gap-2 px-1">
+          <Gift className="w-4.5 h-4.5 text-rose-500 stroke-[2.5]" />
+          <h3 className="font-serif text-[15px] sm:text-base font-black text-zinc-900 dark:text-zinc-50">{t('anniversary_reminders')}</h3>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-2.5">
+          {milestones.slice(0, 5).map((milestone, idx) => (
+            <div
+              key={idx}
+              className={`p-4 bg-white dark:bg-zinc-900 border rounded-2xl flex items-center justify-between gap-4 transition-all hover:bg-zinc-50 dark:hover:bg-zinc-950/40 cursor-pointer ${
+                milestone.isToday 
+                  ? 'border-rose-400 bg-rose-500/[0.03] dark:border-rose-900/50' 
+                  : 'border-zinc-100 dark:border-zinc-800'
+              }`}
+            >
+              <div className="flex items-center gap-3">
+                <div className={`p-2.5 rounded-xl border ${
+                  milestone.isToday 
+                    ? 'bg-rose-500/15 text-rose-500 border-rose-300' 
+                    : 'bg-rose-50/50 border-rose-100/20 text-rose-500 dark:bg-rose-950/25 dark:border-rose-900/30 dark:text-rose-400'
+                }`}>
+                  {milestone.type.startsWith('birthday') ? <Gift className="w-4.5 h-4.5" /> : <Sparkles className="w-4.5 h-4.5" />}
+                </div>
+                <div className="space-y-1">
+                  <span className="block text-sm sm:text-[15px] font-black text-zinc-900 dark:text-zinc-105 leading-none">
+                    {milestone.title}
+                  </span>
+                  <span className="block text-xs text-zinc-500 dark:text-zinc-400 font-semibold leading-none">
+                    {milestone.subtitle}
+                  </span>
+                </div>
+              </div>
+
+              <div className="text-right">
+                <span className={`text-xs font-mono font-bold leading-none block ${
+                  milestone.isToday ? 'text-rose-500 font-extrabold animate-pulse' : 'text-zinc-600 dark:text-zinc-300'
+                }`}>
+                  {milestone.isToday ? t('today_badge') : milestone.dateStr}
+                </span>
+                <span className="text-[10px] text-rose-500/70 dark:text-rose-400/80 block pt-1 uppercase tracking-wider font-extrabold leading-none">
+                  {milestone.type.startsWith('birthday') ? t('birthday_badge') : t('milestone_badge')}
+                </span>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Edit modal popup calendar form */}
+      <AnimatePresence>
+        {isEditModalOpen && (
+          <div id="love-edit-modal-overlay" className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
+            <motion.div
+              id="love-edit-modal-box"
+              initial={{ opacity: 0, scale: 0.95, y: 15 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 15 }}
+              className="w-full max-w-sm overflow-hidden bg-white dark:bg-zinc-900 border border-zinc-100 dark:border-zinc-850 rounded-3xl shadow-2xl flex flex-col max-h-[90vh]"
+            >
+              <div className="p-5 pb-4 border-b border-rose-50 dark:border-zinc-800 flex items-center justify-between bg-gradient-to-r from-rose-50/20 to-pink-50/20">
+                <h4 className="font-serif text-lg font-bold text-zinc-900 dark:text-zinc-100">
+                  {t('edit_counter')}
+                </h4>
+                <button
+                  onClick={closeEditModal}
+                  className="p-1.5 rounded-full hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-400 hover:text-zinc-600 transition"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="p-5 space-y-4 overflow-y-auto flex-1 scrollbar-none">
+                {/* Inputs for Partner A */}
+                <div className="p-4 bg-zinc-50 dark:bg-zinc-950/60 rounded-2xl border border-zinc-100 dark:border-zinc-800/40 space-y-3">
+                  <span className="block text-[10px] font-extrabold uppercase tracking-widest text-[#d85e5d]">
+                    {t('partner_a')}
+                  </span>
+                  
+                  <div className="space-y-1">
+                    <label className="text-[10px] font-bold text-zinc-400 uppercase tracking-wide">{t('edit_name')}</label>
+                    <input
+                      type="text"
+                      className="w-full px-3 py-2 text-xs font-semibold bg-white dark:bg-zinc-900 text-zinc-800 dark:text-zinc-100 border border-zinc-200 dark:border-zinc-850 rounded-xl outline-none focus:border-rose-450"
+                      value={partnerAName}
+                      onChange={(e) => setPartnerAName(e.target.value)}
+                      maxLength={15}
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-[10px] font-bold text-zinc-400 uppercase tracking-wide">{t('edit_birthday')}</label>
+                    <input
+                      type="date"
+                      className="w-full px-3 py-2 text-xs font-semibold bg-white dark:bg-zinc-900 text-zinc-800 dark:text-zinc-100 border border-zinc-200 dark:border-zinc-850 rounded-xl outline-none focus:border-rose-450"
+                      value={partnerABirthday}
+                      onChange={(e) => setPartnerABirthday(e.target.value)}
+                    />
+                  </div>
+
+                  {/* Upload photo representation */}
+                  <div className="space-y-1">
+                    <label className="text-[10px] font-bold text-zinc-400 uppercase tracking-wide block">{t('upload_avatar')}</label>
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-full border border-dashed border-zinc-200 dark:border-zinc-800 flex items-center justify-center bg-cover bg-center overflow-hidden shrink-0 bg-white dark:bg-zinc-900"
+                        style={partnerAAvatar.startsWith('data:') ? { backgroundImage: `url(${partnerAAvatar})` } : undefined}
+                      >
+                        {!partnerAAvatar.startsWith('data:') && (
+                          <span className="text-lg">{partnerAAvatar || '🧸'}</span>
+                        )}
+                      </div>
+                      <input 
+                        type="file" 
+                        accept="image/*" 
+                        ref={fileInputRefA} 
+                        onChange={(e) => handleImageUpload(e, 'A')}
+                        className="hidden" 
+                      />
+                      <button
+                        type="button"
+                        onClick={() => fileInputRefA.current?.click()}
+                        className="px-2.5 py-1.5 bg-white dark:bg-zinc-900 hover:bg-zinc-100 text-[10px] font-bold border border-zinc-200 dark:border-zinc-800 text-zinc-650 dark:text-zinc-350 rounded-lg flex items-center gap-1 cursor-pointer"
+                      >
+                        <Camera className="w-3 h-3" />
+                        {lang === 'en' ? 'Upload Image' : 'Chọn hình ảnh'}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Inputs for Partner B */}
+                <div className="p-4 bg-zinc-50 dark:bg-zinc-950/60 rounded-2xl border border-zinc-100 dark:border-zinc-800/40 space-y-3">
+                  <span className="block text-[10px] font-extrabold uppercase tracking-widest text-[#d85e5d]">
+                    {t('partner_b')}
+                  </span>
+                  
+                  <div className="space-y-1">
+                    <label className="text-[10px] font-bold text-zinc-400 uppercase tracking-wide">{t('edit_name')}</label>
+                    <input
+                      type="text"
+                      className="w-full px-3 py-2 text-xs font-semibold bg-white dark:bg-zinc-900 text-zinc-800 dark:text-zinc-100 border border-zinc-200 dark:border-zinc-850 rounded-xl outline-none focus:border-rose-450"
+                      value={partnerBName}
+                      onChange={(e) => setPartnerBName(e.target.value)}
+                      maxLength={15}
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label className="text-[10px] font-bold text-zinc-400 uppercase tracking-wide">{t('edit_birthday')}</label>
+                    <input
+                      type="date"
+                      className="w-full px-3 py-2 text-xs font-semibold bg-white dark:bg-zinc-900 text-zinc-800 dark:text-zinc-100 border border-zinc-200 dark:border-zinc-850 rounded-xl outline-none focus:border-rose-450"
+                      value={partnerBBirthday}
+                      onChange={(e) => setPartnerBBirthday(e.target.value)}
+                    />
+                  </div>
+
+                  {/* Upload photo representation for B */}
+                  <div className="space-y-1">
+                    <label className="text-[10px] font-bold text-zinc-400 uppercase tracking-wide block">{t('upload_avatar')}</label>
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-full border border-dashed border-zinc-200 dark:border-zinc-800 flex items-center justify-center bg-cover bg-center overflow-hidden shrink-0 bg-white dark:bg-zinc-900"
+                        style={partnerBAvatar.startsWith('data:') ? { backgroundImage: `url(${partnerBAvatar})` } : undefined}
+                      >
+                        {!partnerBAvatar.startsWith('data:') && (
+                          <span className="text-lg">{partnerBAvatar || '🦢'}</span>
+                        )}
+                      </div>
+                      <input 
+                        type="file" 
+                        accept="image/*" 
+                        ref={fileInputRefB} 
+                        onChange={(e) => handleImageUpload(e, 'B')}
+                        className="hidden" 
+                      />
+                      <button
+                        type="button"
+                        onClick={() => fileInputRefB.current?.click()}
+                        className="px-2.5 py-1.5 bg-white dark:bg-zinc-900 hover:bg-zinc-100 text-[10px] font-bold border border-zinc-200 dark:border-zinc-800 text-zinc-650 dark:text-zinc-350 rounded-lg flex items-center gap-1 cursor-pointer"
+                      >
+                        <Camera className="w-3 h-3" />
+                        {lang === 'en' ? 'Upload Image' : 'Chọn hình ảnh'}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Anniversary Start date field */}
+                <div className="p-4 bg-rose-50/25 dark:bg-rose-950/15 border border-rose-100/30 rounded-2xl space-y-2">
+                  <label className="text-xs font-bold text-rose-500 uppercase tracking-wider block">
+                    {t('start_love_date')}
+                  </label>
+                  <div className="relative">
+                    <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-rose-400" />
+                    <input
+                      type="date"
+                      required
+                      className="w-full pl-9 pr-3 py-2.5 text-xs font-bold bg-white dark:bg-zinc-900 text-zinc-800 dark:text-zinc-100 border border-rose-200 dark:border-zinc-800 rounded-xl outline-none focus:border-rose-450 focus:ring-1 focus:ring-rose-300"
+                      value={startDate}
+                      onChange={(e) => setStartDate(e.target.value)}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Submit Save button */}
+              <div className="p-5 border-t border-zinc-100 dark:border-zinc-800">
+                <button
+                  onClick={handleSave}
+                  className="w-full py-3 bg-gradient-to-r from-rose-500 to-pink-500 hover:from-rose-600 hover:to-pink-600 font-bold text-white text-xs rounded-2xl flex items-center justify-center gap-1.5 transition shadow-md active:scale-98"
+                >
+                  <Check className="w-4 h-4" />
+                  {t('save_settings')}
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}

@@ -1,0 +1,292 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+import React, { useMemo } from 'react';
+import { motion } from 'motion/react';
+import { 
+  HeartHandshake, 
+  Sparkles, 
+  Flame, 
+  UserCheck, 
+  Compass, 
+  Heart, 
+  History, 
+  Settings, 
+  Shuffle, 
+  Calendar, 
+  ChevronRight,
+  TrendingUp,
+  Wine
+} from 'lucide-react';
+import { UserProfile, UserStats, StageInfo, StageId, UserSettings } from '../types';
+import { STAGES, QUESTIONS } from '../data/questions';
+import { audioSynth } from '../utils/audio';
+import { TRANSLATIONS, TRANSLATE_STAGE } from '../utils/language';
+
+// Custom Mapper for dynamic Lucide icons to prevent bundling issues
+function getStageIcon(iconName: string, className: string) {
+  switch (iconName) {
+    case 'HeartHandshake': return <HeartHandshake className={className} />;
+    case 'Sparkles': return <Sparkles className={className} />;
+    case 'Flame': return <Flame className={className} />;
+    case 'UserCheck': return <UserCheck className={className} />;
+    case 'Compass': return <Compass className={className} />;
+    default: return <Sparkles className={className} />;
+  }
+}
+
+// Romantic quotes in both languages
+const ROMANTIC_QUOTES = {
+  vi: [
+    "Hỏi đúng câu, thấu hiểu nhau sâu, tình yêu bền lâu.",
+    "Một câu hỏi nhỏ có thể mở ra một cuộc trò chuyện lớn.",
+    "Để hiểu một người, không chỉ cần nhìn ngắm, mà cần lắng nghe từ chiều sâu tâm tư.",
+    "Tình yêu không chỉ là tìm kiếm một người phù hợp, mà còn là lắng nghe và bao dung.",
+    "Nói chuyện sâu sắc là chất keo kết dính ngọt ngào nhất giữa hai tâm hồn.",
+    "Hôm nay, hãy để đối phương nói cho bạn nghe về những góc khuất lấp lánh trong tim họ.",
+    "Dành một chút thời gian tĩnh lặng tối nay để nghe nhịp tim người thương qua từng câu chữ."
+  ],
+  en: [
+    "Ask the right questions, touch their soul, keep love forever.",
+    "A single tiny question can spark an incredibly huge conversation.",
+    "To understand someone, love is not just watching, but listening with empathy.",
+    "Love is not merely finding the perfect partner, but understanding and embracing.",
+    "Deep conversations are the sweetest glue that binds two hearts together.",
+    "Today, let your partner tell you about the shiny hidden corners of their heart.",
+    "Take a quiet moment tonight to listen to your partner's heartbeat through words."
+  ]
+};
+
+interface HomeScreenProps {
+  profile: UserProfile;
+  stats: UserStats;
+  settings: UserSettings;
+  onSelectStage: (stageId: StageId | 'all' | 'date_night') => void;
+  onNavigate: (screen: 'favorites' | 'history' | 'settings' | 'stages' | 'love_counter') => void;
+  onEditProfile: () => void;
+}
+
+export default function HomeScreen({ 
+  profile, 
+  stats, 
+  settings, 
+  onSelectStage, 
+  onNavigate, 
+  onEditProfile 
+}: HomeScreenProps) {
+  const lang = settings.language;
+  const t = (key: keyof typeof TRANSLATIONS['vi']) => {
+    return TRANSLATIONS[lang][key] || TRANSLATIONS['vi'][key];
+  };
+
+  // Get dynamic greeting based on Vietnam time
+  const greetingText = useMemo(() => {
+    const hours = new Date().getHours();
+    if (hours >= 5 && hours < 11) return t('morning_greet');
+    if (hours >= 11 && hours < 15) return t('noon_greet');
+    if (hours >= 15 && hours < 18) return t('afternoon_greet');
+    return t('evening_greet');
+  }, [lang]);
+
+  // Pick a single quote deterministically or by length
+  const randomQuote = useMemo(() => {
+    const quotesPool = ROMANTIC_QUOTES[lang] || ROMANTIC_QUOTES['vi'];
+    const idx = (profile.name.length + stats.answeredIds.length) % quotesPool.length;
+    return quotesPool[idx];
+  }, [profile.name.length, stats.answeredIds.length, lang]);
+
+  // Statistics calculation
+  const totalQuestionsCount = QUESTIONS.length;
+  const answeredPercentage = useMemo(() => {
+    if (totalQuestionsCount === 0) return 0;
+    return Math.round((stats.answeredIds.length / totalQuestionsCount) * 100);
+  }, [stats.answeredIds, totalQuestionsCount]);
+
+  // Calculations of completion counts by stage ID
+  const stageStatsMap = useMemo(() => {
+    const map: Record<string, { total: number; answered: number }> = {};
+    STAGES.forEach(stage => {
+      const totalInStage = QUESTIONS.filter(q => q.stage === stage.id).length;
+      const answeredInStage = QUESTIONS.filter(q => q.stage === stage.id && stats.answeredIds.includes(q.id)).length;
+      map[stage.id] = { total: totalInStage, answered: answeredInStage };
+    });
+    return map;
+  }, [stats.answeredIds]);
+
+  return (
+    <div id="home-screen" className="space-y-6 pb-20 lg:pb-10 animate-fade-in min-w-0">
+      {/* Upper Brand Card */}
+      <div className="relative p-6 lg:p-8 bg-gradient-to-br from-red-400 to-rose-500 rounded-[32px] text-white shadow-soft dark:shadow-soft-dark overflow-hidden">
+        {/* Abstract decorative SVG bubbles overlay */}
+        <div className="absolute -right-10 -top-10 w-40 h-40 bg-white/10 rounded-full blur-2xl pointer-events-none" />
+        <div className="absolute -left-10 -bottom-10 w-48 h-48 bg-red-400/20 rounded-full blur-3xl pointer-events-none" />
+
+        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 relative z-10">
+          <div className="space-y-1.5 min-w-0">
+            <span className="text-red-100 text-sm font-black tracking-wider uppercase">{greetingText}</span>
+            <div className="flex items-center gap-2.5 min-w-0">
+              <h2 className="font-serif text-3xl lg:text-5xl font-black tracking-tight">{profile.name}</h2>
+              <span className="text-3xl filter drop-shadow animate-bounce cursor-pointer" onClick={onEditProfile} title={t('edit_profile')}>
+                {profile.avatar}
+              </span>
+            </div>
+          </div>
+          <button
+            onClick={() => {
+              audioSynth.playPop();
+              onEditProfile();
+            }}
+            className="self-start px-4 py-2 bg-white/20 backdrop-blur-md text-sm font-bold rounded-full hover:bg-white/35 transition-colors border border-white/20 cursor-pointer"
+          >
+            {t('edit_profile')}
+          </button>
+        </div>
+
+        {/* Dynamic Quote bar */}
+        <div className="mt-6 p-4 lg:p-5 bg-white/10 backdrop-blur-md rounded-2xl border border-white/10 text-sm lg:text-base relative z-10">
+          <p className="font-serif italic leading-relaxed text-red-50/95 max-w-3xl">“ {randomQuote} ”</p>
+        </div>
+
+        {/* Progress summary block */}
+        <div className="mt-6 grid grid-cols-3 gap-3 border-t border-white/15 pt-5 text-center relative z-10 min-w-0">
+          <div className="min-w-0">
+            <span className="block text-3xl lg:text-4xl font-serif font-black text-rose-50">{stats.answeredIds.length}</span>
+            <span className="text-[11px] sm:text-[12px] text-red-100 font-extrabold uppercase tracking-widest">{t('answered')}</span>
+          </div>
+          <button
+            onClick={() => {
+              audioSynth.playPop();
+              onNavigate('favorites');
+            }}
+            className="border-x border-white/15 min-w-0 cursor-pointer rounded-xl hover:bg-white/10 transition-colors"
+            title={t('tab_favorites')}
+          >
+            <span className="block text-3xl lg:text-4xl font-serif font-black text-rose-50">{stats.favoriteIds.length}</span>
+            <span className="text-[11px] sm:text-[12px] text-red-100 font-extrabold uppercase tracking-widest">{lang === 'en' ? 'Favorites 💖' : 'Yêu Thích 💖'}</span>
+          </button>
+          <div className="min-w-0">
+            <span className="block text-3xl lg:text-4xl font-serif font-black text-rose-50">{answeredPercentage}%</span>
+            <span className="text-[11px] sm:text-[12px] text-red-100 font-extrabold uppercase tracking-widest">{t('connection_stat')}</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Main launch triggers */}
+      <div className="space-y-3">
+        <div className="flex items-center justify-between px-1">
+          <h3 className="font-serif text-lg font-bold text-zinc-900 dark:text-zinc-100">{t('relationship_stages')}</h3>
+          <button
+            onClick={() => {
+              audioSynth.playPop();
+              onNavigate('stages');
+            }}
+            className="text-xs font-bold text-rose-500 hover:text-rose-600 flex items-center gap-0.5 cursor-pointer"
+          >
+            {t('see_all')}
+            <ChevronRight className="w-3 h-3" />
+          </button>
+        </div>
+
+        {/* Stage Bento row carousel */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 min-w-0">
+          {STAGES.slice(0, 4).map((stage, idx) => {
+            const progress = stageStatsMap[stage.id] || { total: 100, answered: 0 };
+            const percentage = Math.round((progress.answered / progress.total) * 100);
+            
+            // Localized titles
+            const localizedStage = TRANSLATE_STAGE[lang][stage.id] || TRANSLATE_STAGE['vi'][stage.id];
+
+            return (
+              <motion.button
+                key={stage.id}
+                whileHover={{ y: -2 }}
+                onClick={() => {
+                  audioSynth.playPop();
+                  onSelectStage(stage.id);
+                }}
+                className="min-w-0 p-4 lg:p-5 bg-white dark:bg-zinc-900 border border-zinc-100 dark:border-zinc-800 rounded-3xl text-left hover:shadow-md transition-all active:scale-[0.98] flex flex-col justify-between h-[155px] lg:h-[190px] relative group overflow-hidden cursor-pointer"
+              >
+                {/* Visual hover background glow */}
+                <div className={`absolute inset-0 bg-gradient-to-br ${stage.color} opacity-0 group-hover:opacity-[0.025] transition-opacity duration-300`} />
+
+                <div className="space-y-2 relative z-10 w-full">
+                  <div className={`w-8.5 h-8.5 lg:w-10 lg:h-10 rounded-2xl bg-gradient-to-br ${stage.color} text-white flex items-center justify-center p-2 shadow-xs group-hover:scale-105 transition-transform`}>
+                    {getStageIcon(stage.icon, "w-4.5 h-4.5")}
+                  </div>
+                  <div className="min-w-0">
+                    <h4 className="font-serif font-black text-[15px] sm:text-[16px] lg:text-lg text-zinc-900 dark:text-zinc-50 leading-tight group-hover:text-rose-500 transition-colors">
+                      {localizedStage.title}
+                    </h4>
+                    <span className="text-[11px] sm:text-[12px] text-zinc-550 dark:text-zinc-400 font-medium leading-none">
+                      {progress.answered} / {progress.total} {t('questions_count')}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Micro progress line inside card bottom */}
+                <div className="w-full space-y-1 relative z-10 pt-2">
+                  <div className="w-full h-1.5 bg-zinc-100 dark:bg-zinc-800 rounded-full overflow-hidden">
+                    <div 
+                      className={`h-full bg-gradient-to-r ${stage.color} rounded-full transition-all`} 
+                      style={{ width: `${percentage}%` }}
+                    />
+                  </div>
+                  <span className="text-[10px] sm:text-[11px] font-bold text-zinc-550 group-hover:text-zinc-700 dark:group-hover:text-zinc-200 font-mono">
+                    {percentage}%
+                  </span>
+                </div>
+              </motion.button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Special extra options: Random Selection & Romantic Date mode */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 pt-2">
+        <div className="p-4 bg-gradient-to-r from-orange-400/10 via-rose-450/10 to-pink-500/10 dark:from-orange-950/20 dark:via-rose-950/20 dark:to-pink-950/20 rounded-[28px] border border-orange-100/50 dark:border-pink-900/30 flex items-center justify-between gap-4">
+          <div className="space-y-1 min-w-0">
+            <h4 className="font-serif text-sm sm:text-[15px] font-black text-orange-600 dark:text-orange-300 flex items-center gap-1.5">
+              <Shuffle className="w-4.5 h-4.5 text-orange-500 animate-spin-slow" />
+              {t('quick_play')}
+            </h4>
+            <p className="text-xs sm:text-[13px] text-zinc-650 dark:text-zinc-350 leading-relaxed truncate lg:whitespace-normal lg:overflow-visible">
+              {t('quick_play_desc')}
+            </p>
+          </div>
+          <button
+            onClick={() => {
+              audioSynth.playPop();
+              onSelectStage('all');
+            }}
+            className="px-4 py-2.5 bg-gradient-to-r from-orange-400 to-rose-450 text-white text-xs sm:text-[13px] font-black uppercase rounded-xl shadow-md hover:from-orange-500 hover:to-rose-500 transition-all active:scale-95 whitespace-nowrap cursor-pointer"
+          >
+            {t('play_now')} ⚡
+          </button>
+        </div>
+
+        <div className="p-4 bg-gradient-to-r from-indigo-500/10 via-purple-500/10 to-fuchsia-500/10 dark:from-indigo-950/20 dark:via-purple-950/20 dark:to-fuchsia-950/20 rounded-[28px] border border-indigo-100/50 dark:border-purple-900/30 flex items-center justify-between gap-4">
+          <div className="space-y-1 min-w-0">
+            <h4 className="font-serif text-sm sm:text-[15px] font-black text-indigo-650 dark:text-indigo-300 flex items-center gap-1.5">
+              <Wine className="w-4.5 h-4.5 text-indigo-550 animate-pulse" />
+              {t('date_night_mode')}
+            </h4>
+            <p className="text-xs sm:text-[13px] text-zinc-650 dark:text-zinc-350 leading-relaxed truncate lg:whitespace-normal lg:overflow-visible">
+              {t('date_night_desc')}
+            </p>
+          </div>
+          <button
+            onClick={() => {
+              audioSynth.playPop();
+              onSelectStage('date_night');
+            }}
+            className="px-4 py-2.5 bg-gradient-to-r from-indigo-500 to-fuchsia-500 text-white text-xs sm:text-[13px] font-black uppercase rounded-xl shadow-md hover:from-indigo-600 hover:to-fuchsia-600 transition-all active:scale-95 whitespace-nowrap cursor-pointer"
+          >
+            {t('play_now')} 👑
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

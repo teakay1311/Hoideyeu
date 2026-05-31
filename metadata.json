@@ -1,0 +1,6 @@
+{
+  "name": "Hỏi Để Yêu",
+  "description": "Ứng dụng kết nối đối phương qua những câu hỏi sâu sắc, giúp hiểu nhau hơn và hâm nóng tình cảm theo từng giai đoạn tình yêu.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
