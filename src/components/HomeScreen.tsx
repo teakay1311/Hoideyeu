@@ -125,7 +125,7 @@ export default function HomeScreen({
 
         <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 relative z-10">
           <div className="space-y-1.5 min-w-0">
-            <span className="text-red-100 text-sm font-black tracking-wider uppercase">{greetingText}</span>
+            <span className="text-red-100 text-base font-black tracking-wider uppercase">{greetingText}</span>
             <div className="flex items-center gap-2.5 min-w-0">
               <h2 className="font-serif text-3xl lg:text-5xl font-black tracking-tight">{profile.name}</h2>
               <span className="text-3xl filter drop-shadow animate-bounce cursor-pointer" onClick={onEditProfile} title={t('edit_profile')}>
@@ -153,7 +153,7 @@ export default function HomeScreen({
         <div className="mt-6 grid grid-cols-3 gap-3 border-t border-white/15 pt-5 text-center relative z-10 min-w-0">
           <div className="min-w-0">
             <span className="block text-3xl lg:text-4xl font-serif font-black text-rose-50">{stats.answeredIds.length}</span>
-            <span className="text-[11px] sm:text-[12px] text-red-100 font-extrabold uppercase tracking-widest">{t('answered')}</span>
+            <span className="text-xs sm:text-sm text-red-100 font-extrabold uppercase tracking-wider">{t('answered')}</span>
           </div>
           <button
             onClick={() => {
@@ -164,11 +164,11 @@ export default function HomeScreen({
             title={t('tab_favorites')}
           >
             <span className="block text-3xl lg:text-4xl font-serif font-black text-rose-50">{stats.favoriteIds.length}</span>
-            <span className="text-[11px] sm:text-[12px] text-red-100 font-extrabold uppercase tracking-widest">{lang === 'en' ? 'Favorites 💖' : 'Yêu Thích 💖'}</span>
+            <span className="text-xs sm:text-sm text-red-100 font-extrabold uppercase tracking-wider">{lang === 'en' ? 'Favorites 💖' : 'Yêu Thích 💖'}</span>
           </button>
           <div className="min-w-0">
             <span className="block text-3xl lg:text-4xl font-serif font-black text-rose-50">{answeredPercentage}%</span>
-            <span className="text-[11px] sm:text-[12px] text-red-100 font-extrabold uppercase tracking-widest">{t('connection_stat')}</span>
+            <span className="text-xs sm:text-sm text-red-100 font-extrabold uppercase tracking-wider">{t('connection_stat')}</span>
           </div>
         </div>
       </div>
@@ -182,7 +182,7 @@ export default function HomeScreen({
               audioSynth.playPop();
               onNavigate('stages');
             }}
-            className="text-xs font-bold text-rose-500 hover:text-rose-600 flex items-center gap-0.5 cursor-pointer"
+            className="text-sm font-bold text-rose-500 hover:text-rose-600 flex items-center gap-0.5 cursor-pointer"
           >
             {t('see_all')}
             <ChevronRight className="w-3 h-3" />
@@ -219,7 +219,7 @@ export default function HomeScreen({
                     <h4 className="font-serif font-black text-[15px] sm:text-[16px] lg:text-lg text-zinc-900 dark:text-zinc-50 leading-tight group-hover:text-rose-500 transition-colors">
                       {localizedStage.title}
                     </h4>
-                    <span className="text-[11px] sm:text-[12px] text-zinc-550 dark:text-zinc-400 font-medium leading-none">
+                    <span className="text-xs sm:text-sm text-zinc-550 dark:text-zinc-400 font-medium leading-none">
                       {progress.answered} / {progress.total} {t('questions_count')}
                     </span>
                   </div>
@@ -233,7 +233,7 @@ export default function HomeScreen({
                       style={{ width: `${percentage}%` }}
                     />
                   </div>
-                  <span className="text-[10px] sm:text-[11px] font-bold text-zinc-550 group-hover:text-zinc-700 dark:group-hover:text-zinc-200 font-mono">
+                  <span className="text-xs font-bold text-zinc-550 group-hover:text-zinc-700 dark:group-hover:text-zinc-200 font-mono">
                     {percentage}%
                   </span>
                 </div>
@@ -251,7 +251,7 @@ export default function HomeScreen({
               <Shuffle className="w-4.5 h-4.5 text-orange-500 animate-spin-slow" />
               {t('quick_play')}
             </h4>
-            <p className="text-xs sm:text-[13px] text-zinc-650 dark:text-zinc-350 leading-relaxed truncate lg:whitespace-normal lg:overflow-visible">
+            <p className="text-sm text-zinc-650 dark:text-zinc-350 leading-relaxed truncate lg:whitespace-normal lg:overflow-visible">
               {t('quick_play_desc')}
             </p>
           </div>
@@ -260,7 +260,7 @@ export default function HomeScreen({
               audioSynth.playPop();
               onSelectStage('all');
             }}
-            className="px-4 py-2.5 bg-gradient-to-r from-orange-400 to-rose-450 text-white text-xs sm:text-[13px] font-black uppercase rounded-xl shadow-md hover:from-orange-500 hover:to-rose-500 transition-all active:scale-95 whitespace-nowrap cursor-pointer"
+            className="px-4 py-2.5 bg-gradient-to-r from-orange-400 to-rose-450 text-white text-sm font-black uppercase rounded-xl shadow-md hover:from-orange-500 hover:to-rose-500 transition-all active:scale-95 whitespace-nowrap cursor-pointer"
           >
             {t('play_now')} ⚡
           </button>
@@ -272,7 +272,7 @@ export default function HomeScreen({
               <Wine className="w-4.5 h-4.5 text-indigo-550 animate-pulse" />
               {t('date_night_mode')}
             </h4>
-            <p className="text-xs sm:text-[13px] text-zinc-650 dark:text-zinc-350 leading-relaxed truncate lg:whitespace-normal lg:overflow-visible">
+            <p className="text-sm text-zinc-650 dark:text-zinc-350 leading-relaxed truncate lg:whitespace-normal lg:overflow-visible">
               {t('date_night_desc')}
             </p>
           </div>
@@ -281,7 +281,7 @@ export default function HomeScreen({
               audioSynth.playPop();
               onSelectStage('date_night');
             }}
-            className="px-4 py-2.5 bg-gradient-to-r from-indigo-500 to-fuchsia-500 text-white text-xs sm:text-[13px] font-black uppercase rounded-xl shadow-md hover:from-indigo-600 hover:to-fuchsia-600 transition-all active:scale-95 whitespace-nowrap cursor-pointer"
+            className="px-4 py-2.5 bg-gradient-to-r from-indigo-500 to-fuchsia-500 text-white text-sm font-black uppercase rounded-xl shadow-md hover:from-indigo-600 hover:to-fuchsia-600 transition-all active:scale-95 whitespace-nowrap cursor-pointer"
           >
             {t('play_now')} 👑
           </button>

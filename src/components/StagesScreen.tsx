@@ -83,8 +83,8 @@ export default function StagesScreen({ onBack, onLaunchGame, answeredIds, settin
           <ArrowLeft className="w-5 h-5" />
         </button>
         <div>
-          <h2 className="font-serif text-xl font-bold text-zinc-900 dark:text-zinc-100">{t('relationship_stages')}</h2>
-          <p className="text-xs text-zinc-400 dark:text-zinc-505">{t('stages_subtitle')}</p>
+          <h2 className="font-serif text-2xl font-bold text-zinc-900 dark:text-zinc-100">{t('relationship_stages')}</h2>
+          <p className="text-sm text-zinc-500 dark:text-zinc-400">{t('stages_subtitle')}</p>
         </div>
       </div>
 
@@ -122,11 +122,11 @@ export default function StagesScreen({ onBack, onLaunchGame, answeredIds, settin
                     {getStageIcon(s.icon, "w-5 h-5")}
                   </div>
                   <div className="space-y-1">
-                    <h3 className="font-serif text-base font-bold text-zinc-800 dark:text-zinc-100 flex items-center gap-2">
+                    <h3 className="font-serif text-lg font-bold text-zinc-800 dark:text-zinc-100 flex items-center gap-2">
                       {localizedStageInfo.title}
-                      {isSelected && <span className="text-red-450 text-[10px] px-2 py-0.5 rounded-full bg-red-50 dark:bg-red-950/40 border border-red-100/40 dark:border-red-900/50 font-bold">{lang === 'en' ? 'Selected' : 'Đang chọn'}</span>}
+                      {isSelected && <span className="text-red-450 text-xs px-2 py-0.5 rounded-full bg-red-50 dark:bg-red-950/40 border border-red-100/40 dark:border-red-900/50 font-bold">{lang === 'en' ? 'Selected' : 'Đang chọn'}</span>}
                     </h3>
-                    <p className="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed pr-2">
+                    <p className="text-sm text-zinc-500 dark:text-zinc-400 leading-relaxed pr-2">
                       {localizedStageInfo.description}
                     </p>
                   </div>
@@ -135,13 +135,13 @@ export default function StagesScreen({ onBack, onLaunchGame, answeredIds, settin
                 {/* Progress details */}
                 <div className="md:text-right flex items-center md:flex-col justify-between shrink-0 border-t md:border-t-0 border-zinc-100 dark:border-zinc-800/85 pt-3 md:pt-0">
                   <div className="text-left md:text-right">
-                    <span className="block text-[10px] text-zinc-400 dark:text-zinc-550 uppercase tracking-widest font-bold leading-none">{t('answered')}</span>
-                    <span className="text-xs font-bold text-zinc-700 dark:text-zinc-300 font-mono mt-0.5 block leading-none">
+                    <span className="block text-xs text-zinc-500 dark:text-zinc-400 uppercase tracking-wider font-bold leading-none">{t('answered')}</span>
+                    <span className="text-sm font-bold text-zinc-700 dark:text-zinc-300 font-mono mt-1 block leading-none">
                       {answeredInStage}/{totalInStage} {t('questions_count')}
                     </span>
                   </div>
                   {progressPercent > 0 && (
-                    <span className="text-[9px] font-bold text-red-500 px-2 py-0.5 rounded-full bg-red-50 dark:bg-red-950/30 mt-1">
+                    <span className="text-xs font-bold text-red-500 px-2 py-0.5 rounded-full bg-red-50 dark:bg-red-950/30 mt-1">
                       {progressPercent}% {lang === 'en' ? 'done' : 'hoàn thành'}
                     </span>
                   )}
@@ -159,8 +159,8 @@ export default function StagesScreen({ onBack, onLaunchGame, answeredIds, settin
           className="p-6 bg-zinc-50 dark:bg-zinc-900/40 border border-zinc-150 dark:border-zinc-800 rounded-[28px] space-y-6 shadow-soft lg:sticky lg:top-0"
         >
         <div className="space-y-1">
-          <h4 className="text-xs font-bold text-red-400 uppercase tracking-wider font-sans">{t('deep_filter')}</h4>
-          <p className="text-xs text-zinc-505 dark:text-zinc-450">{t('deep_filter_desc')}</p>
+          <h4 className="text-sm font-bold text-red-400 uppercase tracking-wider font-sans">{t('deep_filter')}</h4>
+          <p className="text-sm text-zinc-500 dark:text-zinc-400">{t('deep_filter_desc')}</p>
         </div>
 
         {/* Level Choice Options */}
@@ -177,8 +177,8 @@ export default function StagesScreen({ onBack, onLaunchGame, answeredIds, settin
                 : 'bg-white/40 dark:bg-zinc-950/20 border-zinc-150/40 dark:border-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-900 text-zinc-500 dark:text-zinc-400'
             }`}
           >
-            <span className="text-xs font-semibold">{t('tab_all')}</span>
-            <span className="text-[9px] font-mono opacity-80">{levelCounts.total} {t('questions_count')}</span>
+            <span className="text-sm font-semibold">{t('tab_all')}</span>
+            <span className="text-xs font-mono opacity-80">{levelCounts.total} {t('questions_count')}</span>
           </button>
 
           {/* Light Mode */}
@@ -193,10 +193,10 @@ export default function StagesScreen({ onBack, onLaunchGame, answeredIds, settin
                 : 'bg-white/40 dark:bg-zinc-950/20 border-zinc-150/40 dark:border-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-900 text-zinc-500 dark:text-zinc-400'
             }`}
           >
-            <span className="text-xs font-semibold flex items-center gap-1">
+            <span className="text-sm font-semibold flex items-center gap-1">
               {t('type_light')} 🧸
             </span>
-            <span className="text-[9px] font-mono opacity-80">{levelCounts.nheNhang} {t('questions_count')}</span>
+            <span className="text-xs font-mono opacity-80">{levelCounts.nheNhang} {t('questions_count')}</span>
           </button>
 
           {/* Deep Mode */}
@@ -211,17 +211,17 @@ export default function StagesScreen({ onBack, onLaunchGame, answeredIds, settin
                 : 'bg-white/40 dark:bg-zinc-950/20 border-zinc-150/40 dark:border-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-900 text-zinc-500 dark:text-zinc-400'
             }`}
           >
-            <span className="text-xs font-semibold flex items-center gap-1 text-purple-600 dark:text-purple-400">
+            <span className="text-sm font-semibold flex items-center gap-1 text-purple-600 dark:text-purple-400">
               {t('type_deep')} 🌌
             </span>
-            <span className="text-[9px] font-mono opacity-80">{levelCounts.sauSac} {t('questions_count')}</span>
+            <span className="text-xs font-mono opacity-80">{levelCounts.sauSac} {t('questions_count')}</span>
           </button>
         </div>
 
         {/* Start Button */}
         <button
           onClick={handleStart}
-          className={`w-full py-4 text-white text-xs font-semibold rounded-2xl bg-gradient-to-r ${currStageInfo.color} hover:shadow-lg transition-all flex items-center justify-center gap-2 transform active:scale-[0.98] cursor-pointer`}
+          className={`w-full py-4 text-white text-sm font-semibold rounded-2xl bg-gradient-to-r ${currStageInfo.color} hover:shadow-lg transition-all flex items-center justify-center gap-2 transform active:scale-[0.98] cursor-pointer`}
         >
           <Play className="w-4 h-4 fill-white" />
           {t('start_chat')}

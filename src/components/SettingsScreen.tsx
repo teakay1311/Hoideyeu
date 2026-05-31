@@ -135,22 +135,22 @@ export default function SettingsScreen({
           <ArrowLeft className="w-5 h-5" />
         </button>
         <div>
-          <h2 className="font-serif text-xl font-bold text-zinc-900 dark:text-zinc-100">{t('settings_title')}</h2>
-          <p className="text-xs text-zinc-400 dark:text-zinc-505">{t('settings_subtitle')}</p>
+          <h2 className="font-serif text-2xl font-bold text-zinc-900 dark:text-zinc-100">{t('settings_title')}</h2>
+          <p className="text-sm text-zinc-500 dark:text-zinc-400">{t('settings_subtitle')}</p>
         </div>
       </div>
 
       {/* Account Settings profile launcher card */}
       <div className="p-5 bg-white dark:bg-zinc-900 border border-zinc-100 dark:border-zinc-800 rounded-3xl space-y-4">
-        <h3 className="text-xs font-bold text-rose-500 uppercase tracking-wider font-sans">{t('section_account')}</h3>
+        <h3 className="text-sm font-bold text-rose-500 uppercase tracking-wider font-sans">{t('section_account')}</h3>
         <div className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <span className="text-4xl filter drop-shadow bg-rose-50 dark:bg-rose-950/20 p-2.5 rounded-2xl">
               {profile.avatar}
             </span>
             <div className="space-y-1">
-              <span className="block text-sm font-bold text-zinc-800 dark:text-zinc-100 leading-none">{profile.name}</span>
-              <span className="block text-xs text-zinc-400 dark:text-zinc-500 font-mono leading-none">
+              <span className="block text-base font-bold text-zinc-800 dark:text-zinc-100 leading-none">{profile.name}</span>
+              <span className="block text-sm text-zinc-500 dark:text-zinc-400 font-mono leading-snug">
                 {t('offline_mode')}
               </span>
             </div>
@@ -160,7 +160,7 @@ export default function SettingsScreen({
               audioSynth.playPop();
               onEditProfile();
             }}
-            className="px-3.5 py-1.5 border border-zinc-200 dark:border-zinc-800 hover:bg-rose-50 dark:hover:bg-zinc-850 hover:text-rose-500 hover:border-rose-200 text-xs font-bold text-zinc-650 dark:text-zinc-300 rounded-xl transition-all active:scale-95 cursor-pointer"
+            className="px-4 py-2 border border-zinc-200 dark:border-zinc-800 hover:bg-rose-50 dark:hover:bg-zinc-850 hover:text-rose-500 hover:border-rose-200 text-sm font-bold text-zinc-650 dark:text-zinc-300 rounded-xl transition-all active:scale-95 cursor-pointer"
           >
             {t('edit_profile').replace(' ✏️', '')}
           </button>
@@ -169,7 +169,7 @@ export default function SettingsScreen({
 
       {/* Interface Appearance settings */}
       <div className="p-5 bg-white dark:bg-zinc-900 border border-zinc-105 dark:border-zinc-800 rounded-3xl space-y-4">
-        <h3 className="text-xs font-bold text-rose-500 uppercase tracking-wider font-sans">{t('section_interface')}</h3>
+        <h3 className="text-sm font-bold text-rose-500 uppercase tracking-wider font-sans">{t('section_interface')}</h3>
         <div className="grid grid-cols-3 gap-2">
           {/* Light */}
           <button
@@ -181,7 +181,7 @@ export default function SettingsScreen({
             }`}
           >
             <Sun className="w-4 h-4" />
-            <span className="text-[10px] font-bold">{t('theme_light')}</span>
+            <span className="text-xs sm:text-sm font-bold">{t('theme_light')}</span>
           </button>
 
           {/* Dark */}
@@ -194,7 +194,7 @@ export default function SettingsScreen({
             }`}
           >
             <Moon className="w-4 h-4" />
-            <span className="text-[10px] font-bold">{t('theme_dark')}</span>
+            <span className="text-xs sm:text-sm font-bold">{t('theme_dark')}</span>
           </button>
 
           {/* System */}
@@ -207,23 +207,23 @@ export default function SettingsScreen({
             }`}
           >
             <Smartphone className="w-4 h-4" />
-            <span className="text-[10px] font-bold">{t('theme_system')}</span>
+            <span className="text-xs sm:text-sm font-bold">{t('theme_system')}</span>
           </button>
         </div>
       </div>
 
       {/* Audio and Haptic feedback */}
       <div className="p-5 bg-white dark:bg-zinc-900 border border-zinc-105 dark:border-zinc-800 rounded-3xl space-y-4">
-        <h3 className="text-xs font-bold text-rose-500 uppercase tracking-wider font-sans">{t('section_sound')}</h3>
+        <h3 className="text-sm font-bold text-rose-500 uppercase tracking-wider font-sans">{t('section_sound')}</h3>
         
         {/* Sound FX */}
         <div className="flex items-center justify-between gap-6">
           <div className="space-y-0.5 min-w-0 flex-1">
-            <span className="block text-xs font-bold text-zinc-700 dark:text-zinc-300 flex items-center gap-1.5">
+            <span className="block text-sm font-bold text-zinc-700 dark:text-zinc-300 flex items-center gap-1.5">
               {settings.soundEnabled ? <Volume2 className="w-4 h-4 text-rose-500" /> : <VolumeX className="w-4 h-4 text-zinc-400" />}
               {t('chat_sound')}
             </span>
-            <span className="block text-[10px] text-zinc-400 dark:text-zinc-505 leading-relaxed">
+            <span className="block text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 leading-relaxed">
               {t('chat_sound_desc')}
             </span>
           </div>
@@ -240,11 +240,11 @@ export default function SettingsScreen({
         {/* Haptic Feedback vibration toggle */}
         <div className="border-t border-zinc-55 dark:border-zinc-850 pt-4 flex items-center justify-between gap-6">
           <div className="space-y-0.5 min-w-0 flex-1">
-            <span className="block text-xs font-bold text-zinc-700 dark:text-zinc-300 flex items-center gap-1.5">
+            <span className="block text-sm font-bold text-zinc-700 dark:text-zinc-300 flex items-center gap-1.5">
               <Vibrate className="w-4 h-4 text-rose-500" />
               {t('haptic_vibration')}
             </span>
-            <span className="block text-[10px] text-zinc-400 dark:text-zinc-505 leading-relaxed">
+            <span className="block text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 leading-relaxed">
               {t('haptic_vibration_desc')}
             </span>
           </div>
@@ -261,18 +261,18 @@ export default function SettingsScreen({
 
       {/* Notifications system configuration */}
       <div className="p-5 bg-white dark:bg-zinc-900 border border-zinc-105 dark:border-zinc-800 rounded-3xl space-y-4">
-        <h3 className="text-xs font-bold text-rose-500 uppercase tracking-wider font-sans">{t('section_notification')}</h3>
+        <h3 className="text-sm font-bold text-rose-500 uppercase tracking-wider font-sans">{t('section_notification')}</h3>
         
         <div className="flex items-center justify-between gap-6">
           <div className="space-y-0.5 min-w-0 flex-1">
-            <span className="block text-xs font-bold text-zinc-700 dark:text-zinc-300 flex items-center gap-1.5">
+            <span className="block text-sm font-bold text-zinc-700 dark:text-zinc-300 flex items-center gap-1.5">
               <Bell className="w-4 h-4 text-rose-500" />
               {t('reminder')}
             </span>
-            <span className="block text-[10px] text-zinc-400 dark:text-zinc-505 leading-relaxed">
+            <span className="block text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 leading-relaxed">
               {t('reminder_desc')}
             </span>
-            <span className="block text-[10px] text-zinc-400 dark:text-zinc-505 leading-relaxed font-mono">
+            <span className="block text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed font-mono">
               {!notificationSupported
                 ? (lang === 'en' ? 'Notifications unsupported in this browser.' : 'Trình duyệt chưa hỗ trợ thông báo.')
                 : notificationPermission === 'granted'
@@ -294,12 +294,12 @@ export default function SettingsScreen({
 
         {settings.notificationEnabled && (
           <div className="p-3 bg-zinc-50 dark:bg-zinc-950/70 border border-zinc-100 dark:border-zinc-800/80 rounded-2xl flex items-center justify-between">
-            <span className="text-xs font-semibold text-zinc-600 dark:text-zinc-400">{t('reminder_time')}</span>
+            <span className="text-sm font-semibold text-zinc-600 dark:text-zinc-400">{t('reminder_time')}</span>
             <input
               type="time"
               value={settings.dailyReminderTime}
               onChange={(e) => handleChangeReminderTime(e.target.value)}
-              className="px-2.5 py-1 text-xs font-black font-mono border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-800 dark:text-zinc-100 rounded-lg outline-none focus:border-rose-450"
+              className="px-3 py-1.5 text-sm font-black font-mono border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-800 dark:text-zinc-100 rounded-lg outline-none focus:border-rose-450"
             />
           </div>
         )}
@@ -307,9 +307,9 @@ export default function SettingsScreen({
 
       {/* Languages preferences */}
       <div className="p-5 bg-white dark:bg-zinc-900 border border-zinc-105 dark:border-zinc-800 rounded-3xl space-y-4">
-        <h3 className="text-xs font-bold text-rose-500 uppercase tracking-wider font-sans">{t('section_language')}</h3>
+        <h3 className="text-sm font-bold text-rose-500 uppercase tracking-wider font-sans">{t('section_language')}</h3>
         <div className="flex items-center justify-between flex-wrap gap-4">
-          <span className="text-xs font-bold text-zinc-700 dark:text-zinc-300 flex items-center gap-1.5">
+          <span className="text-sm font-bold text-zinc-700 dark:text-zinc-300 flex items-center gap-1.5">
             <Globe className="w-4 h-4 text-rose-500" />
             {t('language_selection')}
           </span>
@@ -320,7 +320,7 @@ export default function SettingsScreen({
                 audioSynth.playPop();
                 onUpdateSettings({ ...settings, language: 'vi' });
               }}
-              className={`px-3 py-1.5 text-xs font-semibold rounded-xl border transition-all cursor-pointer ${
+              className={`px-3 py-2 text-sm font-semibold rounded-xl border transition-all cursor-pointer ${
                 settings.language === 'vi'
                   ? 'text-rose-500 bg-rose-50/50 dark:bg-rose-955/20 border-rose-200 font-extrabold'
                   : 'text-zinc-400 border-zinc-100 dark:border-zinc-800 hover:bg-zinc-50/50'
@@ -333,7 +333,7 @@ export default function SettingsScreen({
                 audioSynth.playPop();
                 onUpdateSettings({ ...settings, language: 'en' });
               }}
-              className={`px-3 py-1.5 text-xs font-semibold rounded-xl border transition-all cursor-pointer ${
+              className={`px-3 py-2 text-sm font-semibold rounded-xl border transition-all cursor-pointer ${
                 settings.language === 'en'
                   ? 'text-rose-500 bg-rose-50/50 dark:bg-rose-955/20 border-rose-200 font-extrabold'
                   : 'text-zinc-400 border-zinc-100 dark:border-zinc-800 hover:bg-zinc-50/50'
@@ -356,7 +356,7 @@ export default function SettingsScreen({
             }}
             className="w-full flex items-center justify-between text-left cursor-pointer"
           >
-            <span className="text-xs font-bold text-zinc-700 dark:text-zinc-300 flex items-center gap-2">
+            <span className="text-sm font-bold text-zinc-700 dark:text-zinc-300 flex items-center gap-2">
               <FileText className="w-4 h-4 text-zinc-400" />
               {lang === 'en' ? "Terms of Use" : "Điều khoản sử dụng"}
             </span>
@@ -364,7 +364,7 @@ export default function SettingsScreen({
           </button>
           
           {activeAccordion === 'terms' && (
-            <div className="mt-4 text-[11px] text-zinc-500 dark:text-zinc-400 leading-relaxed border-t border-zinc-50 dark:border-zinc-850 pt-3 space-y-2">
+            <div className="mt-4 text-sm text-zinc-500 dark:text-zinc-400 leading-relaxed border-t border-zinc-50 dark:border-zinc-850 pt-3 space-y-2">
               {lang === 'en' ? (
                 <>
                   <p>Welcome to <strong>Ask to Love</strong>. By accessing our application, both of you agree to these sweet sharing terms:</p>
@@ -384,7 +384,7 @@ export default function SettingsScreen({
                   </ul>
                 </>
               )}
-              <p className="text-[9px] text-zinc-405 italic text-center font-mono pt-1">Updated: May 2026</p>
+              <p className="text-xs text-zinc-500 italic text-center font-mono pt-1">Updated: May 2026</p>
             </div>
           )}
         </div>
@@ -398,7 +398,7 @@ export default function SettingsScreen({
             }}
             className="w-full flex items-center justify-between text-left cursor-pointer"
           >
-            <span className="text-xs font-bold text-zinc-700 dark:text-zinc-300 flex items-center gap-2">
+            <span className="text-sm font-bold text-zinc-700 dark:text-zinc-300 flex items-center gap-2">
               <ShieldCheck className="w-4 h-4 text-zinc-400" />
               {lang === 'en' ? "Privacy Policy" : "Chính sách quyền riêng tư"}
             </span>
@@ -406,7 +406,7 @@ export default function SettingsScreen({
           </button>
           
           {activeAccordion === 'privacy' && (
-            <div className="mt-4 text-[11px] text-zinc-500 dark:text-zinc-400 leading-relaxed border-t border-zinc-50 dark:border-zinc-850 pt-3 space-y-2">
+            <div className="mt-4 text-sm text-zinc-500 dark:text-zinc-400 leading-relaxed border-t border-zinc-50 dark:border-zinc-850 pt-3 space-y-2">
               {lang === 'en' ? (
                 <>
                   <p>The sacred privacy of your relationship is our highest protocol:</p>
@@ -431,13 +431,13 @@ export default function SettingsScreen({
 
       {/* Security reset and storage management triggers */}
       <div className="p-5 bg-rose-50/20 dark:bg-rose-950/10 border border-rose-100/60 dark:border-rose-900/30 rounded-3xl space-y-4">
-        <h3 className="text-xs font-bold text-rose-500 uppercase tracking-wider font-sans flex items-center gap-1">
+        <h3 className="text-sm font-bold text-rose-500 uppercase tracking-wider font-sans flex items-center gap-1">
           <AlertTriangle className="w-4 h-4 animate-bounce" />
           {t('section_security')}
         </h3>
         
         <div className="space-y-2.5">
-          <p className="text-[10px] text-zinc-500 dark:text-zinc-400 leading-normal font-sans">
+          <p className="text-sm text-zinc-500 dark:text-zinc-400 leading-relaxed font-sans">
             {t('security_desc')}
           </p>
 
@@ -448,7 +448,7 @@ export default function SettingsScreen({
                 onResetData();
               }
             }}
-            className="w-full py-3 bg-rose-50 dark:bg-[#200e0b] hover:bg-rose-100/60 dark:hover:bg-[#3d120a] text-xs font-bold text-rose-600 rounded-xl flex items-center justify-center gap-1.5 transition-colors cursor-pointer border border-rose-150"
+            className="w-full py-3 bg-rose-50 dark:bg-[#200e0b] hover:bg-rose-100/60 dark:hover:bg-[#3d120a] text-sm font-bold text-rose-600 rounded-xl flex items-center justify-center gap-1.5 transition-colors cursor-pointer border border-rose-150"
           >
             <Trash2 className="w-3.5 h-3.5" />
             {t('reset_button')}

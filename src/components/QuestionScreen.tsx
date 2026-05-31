@@ -366,7 +366,7 @@ export default function QuestionScreen({
   }, [currentQuestion]);
 
   return (
-    <div id="question-screen" className="space-y-6 pb-20 lg:pb-10 select-none">
+    <div id="question-screen" className="min-h-full flex flex-col space-y-3 sm:space-y-4 pb-6 lg:pb-4 select-none">
       {/* Header bar */}
       <div className="flex items-center justify-between">
         <button
@@ -374,18 +374,18 @@ export default function QuestionScreen({
             audioSynth.playPop();
             onBack();
           }}
-          className="flex items-center gap-1.5 text-xs font-semibold text-zinc-500 hover:text-zinc-750 px-3 py-1.5 border border-zinc-150 dark:border-zinc-805 rounded-full bg-white dark:bg-zinc-900 transition-colors cursor-pointer"
+          className="flex items-center gap-1.5 text-sm font-semibold text-zinc-500 hover:text-zinc-750 px-3 py-1.5 border border-zinc-150 dark:border-zinc-805 rounded-full bg-white dark:bg-zinc-900 transition-colors cursor-pointer"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           {t('leave_room')}
         </button>
 
-        <span className="text-xs font-bold text-red-500 bg-red-50/10 dark:bg-red-950/40 px-3 py-1 rounded-full border border-red-100/40 dark:border-red-900/40 font-serif">
+        <span className="text-sm font-bold text-red-500 bg-red-50/10 dark:bg-red-950/40 px-3 py-1 rounded-full border border-red-100/40 dark:border-red-900/40 font-serif">
           {activeStageDetails.title}
         </span>
       </div>
 
-      <div className="hidden lg:flex flex-wrap items-center justify-end gap-2 -mt-2 text-[10px] font-bold text-zinc-400 dark:text-zinc-500">
+      <div className="hidden lg:flex flex-wrap items-center justify-end gap-2 -mt-1 text-xs font-bold text-zinc-400 dark:text-zinc-500">
         <span className="px-2 py-1 rounded-lg border border-zinc-100 dark:border-zinc-850 bg-white/70 dark:bg-zinc-900/70">← {lang === 'en' ? 'Skip' : 'Bỏ qua'}</span>
         <span className="px-2 py-1 rounded-lg border border-zinc-100 dark:border-zinc-850 bg-white/70 dark:bg-zinc-900/70">→ {lang === 'en' ? 'Answered' : 'Đã trả lời'}</span>
         <span className="px-2 py-1 rounded-lg border border-zinc-100 dark:border-zinc-850 bg-white/70 dark:bg-zinc-900/70">F {lang === 'en' ? 'Favorite' : 'Lưu'}</span>
@@ -400,7 +400,7 @@ export default function QuestionScreen({
             initial={{ opacity: 0, scale: 0.98, x: 20 }}
             animate={{ opacity: 1, scale: 1, x: 0 }}
             exit={{ opacity: 0, scale: 0.98, x: -20 }}
-            className="flex flex-col space-y-6 animate-fade-in"
+            className="flex min-h-0 flex-col gap-3 lg:gap-4 animate-fade-in"
           >
             {/* The main Question Card layout */}
             <motion.div
@@ -418,7 +418,7 @@ export default function QuestionScreen({
                 setDragX(0);
               }}
               style={{ x: dragX, rotate: dragX * 0.04 }}
-              className="relative p-7 sm:p-10 lg:p-12 min-h-[350px] lg:min-h-[470px] bg-white dark:bg-zinc-900 border border-zinc-150/65 dark:border-zinc-800/80 rounded-[32px] shadow-soft dark:shadow-soft-dark flex flex-col justify-between overflow-hidden cursor-grab active:cursor-grabbing select-none touch-pan-y"
+              className="relative p-5 sm:p-7 lg:p-8 min-h-[300px] sm:min-h-[330px] lg:min-h-[360px] lg:h-[46vh] lg:max-h-[430px] bg-white dark:bg-zinc-900 border border-zinc-150/65 dark:border-zinc-800/80 rounded-[28px] lg:rounded-[32px] shadow-soft dark:shadow-soft-dark flex flex-col justify-between overflow-hidden cursor-grab active:cursor-grabbing select-none touch-pan-y"
             >
               {/* Swipe Indicators */}
               {dragX > 15 && (
@@ -447,19 +447,19 @@ export default function QuestionScreen({
               <div className="absolute top-0 right-0 w-32 h-32 bg-red-300/[0.04] dark:bg-red-500/[0.03] rounded-full blur-xl pointer-events-none" />
               <div className="absolute bottom-0 left-0 w-32 h-32 bg-rose-300/[0.04] dark:bg-rose-500/[0.03] rounded-full blur-xl pointer-events-none" />
 
-              <div className="space-y-4">
+              <div className="space-y-3">
                 {/* Badges indicators */}
                 <div className="flex flex-wrap items-center gap-2">
                   {/* Category Pill tag */}
                   {activeCategoryDetails && (
-                    <span className={`px-3 py-1 rounded-full text-[10px] font-bold border flex items-center gap-1 ${activeCategoryDetails.bgColor} ${activeCategoryDetails.textColor}`}>
+                    <span className={`px-3 py-1 rounded-full text-xs font-bold border flex items-center gap-1 ${activeCategoryDetails.bgColor} ${activeCategoryDetails.textColor}`}>
                       <span>{activeCategoryDetails.emoji}</span>
                       <span>{TRANSLATE_CATEGORY[lang][activeCategoryDetails.id] || activeCategoryDetails.label}</span>
                     </span>
                   )}
 
                   {/* Level Pill Badge */}
-                  <span className={`px-3 py-1 rounded-full text-[9px] font-extrabold uppercase tracking-widest border border-dashed ${
+                  <span className={`px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider border border-dashed ${
                     currentQuestion.level === 'sau_sac'
                       ? 'border-purple-300 text-purple-600 bg-purple-50/20'
                       : 'border-zinc-200 text-zinc-500 dark:border-zinc-800 dark:text-zinc-550'
@@ -469,18 +469,18 @@ export default function QuestionScreen({
 
                   {/* Answered indicator badge */}
                   {isAnswered && (
-                    <span className="px-2.5 py-1 text-[9px] font-bold text-emerald-600 bg-emerald-50 dark:bg-emerald-950/45 border border-emerald-100 rounded-full flex items-center gap-0.5">
+                    <span className="px-2.5 py-1 text-xs font-bold text-emerald-600 bg-emerald-50 dark:bg-emerald-950/45 border border-emerald-100 rounded-full flex items-center gap-0.5">
                       {lang === 'en' ? 'Answered ✓' : 'Đã trả lời ✓'}
                     </span>
                   )}
                   {isSkipped && (
-                    <span className="px-2.5 py-1 text-[9px] font-bold text-amber-600 bg-amber-50 dark:bg-amber-950/45 border border-amber-100 rounded-full flex items-center gap-0.5 font-mono">
+                    <span className="px-2.5 py-1 text-xs font-bold text-amber-600 bg-amber-50 dark:bg-amber-950/45 border border-amber-100 rounded-full flex items-center gap-0.5 font-mono">
                       {lang === 'en' ? 'Skipped 👀' : 'Bỏ qua 👀'}
                     </span>
                   )}
                 </div>
 
-                <div className="border-t border-zinc-100 dark:border-zinc-800 pt-5">
+                <div className="border-t border-zinc-100 dark:border-zinc-800 pt-4">
                   {/* Progress tracker */}
                   <span className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 uppercase tracking-widest font-black font-mono leading-none">
                     {lang === 'en' ? 'Question' : 'Câu hỏi'} {currIndex + 1} / {sessionQuestions.length}
@@ -489,15 +489,15 @@ export default function QuestionScreen({
               </div>
 
               {/* Central Text Question */}
-              <div className="py-8 my-auto">
-                <p className="font-serif text-2xl sm:text-3xl lg:text-4xl font-black text-zinc-900 dark:text-zinc-100 leading-relaxed tracking-tight text-center max-w-4xl mx-auto">
+              <div className="py-4 sm:py-6 my-auto">
+                <p className="font-serif text-2xl sm:text-3xl lg:text-[34px] xl:text-4xl font-black text-zinc-900 dark:text-zinc-100 leading-snug tracking-tight text-center max-w-4xl mx-auto">
                   “ {getQuestionText(currentQuestion, lang)} ”
                 </p>
               </div>
 
               {/* Bottom Utilities row */}
-              <div className="flex items-center justify-between border-t border-zinc-100 dark:border-zinc-805 pt-6">
-                <span className="text-[9px] text-zinc-400 dark:text-zinc-500 font-mono flex items-center gap-1">
+              <div className="flex items-center justify-between gap-3 border-t border-zinc-100 dark:border-zinc-805 pt-4">
+                <span className="text-xs text-zinc-400 dark:text-zinc-500 font-mono flex items-center gap-1">
                   <Activity className="w-3.5 h-3.5 text-zinc-400" />
                   {lang === 'en' ? 'Category: ' : 'Chủ đề: '}{TRANSLATE_CATEGORY[lang][currentQuestion.category] || (activeCategoryDetails?.label)}
                 </span>
@@ -505,7 +505,7 @@ export default function QuestionScreen({
                 <button
                   onClick={handleShareQuestion}
                   title="Chia sẻ câu hỏi này"
-                  className="p-2 border border-zinc-150 dark:border-zinc-800 rounded-xl text-zinc-500 hover:text-red-400 hover:bg-red-50/10 dark:hover:bg-red-950/10 transition-colors flex items-center gap-1 text-[10px] font-bold cursor-pointer"
+                  className="p-2 border border-zinc-150 dark:border-zinc-800 rounded-xl text-zinc-500 hover:text-red-400 hover:bg-red-50/10 dark:hover:bg-red-950/10 transition-colors flex items-center gap-1 text-xs font-bold cursor-pointer"
                 >
                   <Share2 className="w-3.5 h-3.5" />
                   {lang === 'en' ? 'Copy Question' : 'Sao chép câu hỏi'}
@@ -515,13 +515,13 @@ export default function QuestionScreen({
 
             {/* Core Action buttons row as requested:
                 Nút Câu tiếp theo, Nút Bỏ qua, Nút Quay lại, Nút Đã trả lời, Nút Lưu câu hỏi */}
-            <div className="space-y-4 font-sans justify-between">
-              <div className="grid grid-cols-2 sm:grid-cols-[auto_minmax(0,1fr)_minmax(0,1.2fr)_auto] items-center gap-3">
+            <div className="font-sans">
+              <div className="grid grid-cols-2 sm:grid-cols-[auto_minmax(0,1fr)_minmax(0,1.1fr)_minmax(0,1fr)_auto] items-center gap-2.5 lg:gap-3">
                 {/* 1. Quay lại previous index */}
                 <button
                   onClick={handleBack}
                   disabled={currIndex === 0}
-                  className={`p-4 border rounded-[20px] flex items-center justify-center transition-all cursor-pointer ${
+                  className={`min-h-12 p-3 border rounded-[18px] flex items-center justify-center transition-all cursor-pointer ${
                     currIndex === 0
                       ? 'border-zinc-100 text-zinc-300 cursor-not-allowed dark:border-zinc-900 dark:text-zinc-808'
                       : 'border-zinc-150 bg-white hover:bg-zinc-50 text-zinc-650 dark:border-zinc-850 dark:bg-zinc-900 dark:text-zinc-400 shadow-soft'
@@ -534,7 +534,7 @@ export default function QuestionScreen({
                 {/* 2. Bỏ qua option */}
                 <button
                   onClick={handleSkip}
-                  className="py-4 border border-zinc-150 bg-white hover:bg-zinc-50 text-zinc-650 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400 text-center text-xs font-extrabold rounded-[20px] transition-all shadow-soft cursor-pointer"
+                  className="min-h-12 py-3 px-3 border border-zinc-150 bg-white hover:bg-zinc-50 text-zinc-650 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400 text-center text-sm font-extrabold rounded-[18px] transition-all shadow-soft cursor-pointer"
                 >
                   {lang === 'en' ? "Skip Question 👀" : "Bỏ qua câu này 👀"}
                 </button>
@@ -542,16 +542,25 @@ export default function QuestionScreen({
                 {/* 3. Đã trả lời Check button */}
                 <button
                   onClick={handleMarkAnswered}
-                  className="py-4 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 focus:ring-2 focus:ring-emerald-200 text-white text-center text-xs font-extrabold rounded-[20px] transition-all shadow-soft flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="min-h-12 py-3 px-3 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 focus:ring-2 focus:ring-emerald-200 text-white text-center text-sm font-extrabold rounded-[18px] transition-all shadow-soft flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <Check className="w-4 h-4 text-white" />
                   {lang === 'en' ? "Answered ✓" : "Đã trả lời! ✓"}
                 </button>
 
-                {/* 4. Lưu câu hỏi bookmark hearts toggle */}
+                {/* 4. Câu tiếp theo trigger if you just want to progress without marking */}
+                <button
+                  onClick={handleNext}
+                  className="min-h-12 py-3 px-3 bg-zinc-50 hover:bg-zinc-100 dark:bg-zinc-900 dark:hover:bg-zinc-800 select-none text-zinc-650 dark:text-zinc-300 text-sm font-bold rounded-[18px] border border-zinc-150 dark:border-zinc-800 flex items-center justify-center gap-1 transition-colors cursor-pointer col-span-2 sm:col-span-1"
+                >
+                  {lang === 'en' ? 'Next Question' : 'Câu tiếp theo'}
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+
+                {/* 5. Lưu câu hỏi bookmark hearts toggle */}
                 <button
                   onClick={handleToggleFavorite}
-                  className={`p-4 border rounded-[20px] flex items-center justify-center transition-all cursor-pointer ${
+                  className={`min-h-12 p-3 border rounded-[18px] flex items-center justify-center transition-all cursor-pointer col-span-2 sm:col-span-1 ${
                     isFavorited
                       ? 'bg-rose-500 border-rose-500 text-white shadow-soft'
                       : 'border-zinc-150 bg-white hover:bg-red-50/50 text-red-400 dark:border-zinc-800 dark:bg-zinc-900'
@@ -561,15 +570,6 @@ export default function QuestionScreen({
                   <Heart className={`w-5 h-5 ${isFavorited ? 'fill-white' : 'fill-none'}`} />
                 </button>
               </div>
-
-              {/* 5. Câu tiếp theo trigger if you just want to progress without marking */}
-              <button
-                onClick={handleNext}
-                className="w-full py-3.5 bg-zinc-50 hover:bg-zinc-100 dark:bg-zinc-900 dark:hover:bg-zinc-800 select-none text-zinc-650 dark:text-zinc-300 text-xs font-bold rounded-xl border border-zinc-150 dark:border-zinc-800 flex items-center justify-center gap-1 transition-colors cursor-pointer"
-              >
-                {lang === 'en' ? 'Next Question' : 'Câu tiếp theo'}
-                <ChevronRight className="w-4 h-4" />
-              </button>
             </div>
           </motion.div>
         ) : (
@@ -590,7 +590,7 @@ export default function QuestionScreen({
               <h3 className="font-serif text-xl font-bold text-zinc-900 dark:text-zinc-100">
                 {lang === 'en' ? "Congratulations!" : "Chúc mừng hai bạn!"}
               </h3>
-              <p className="text-xs text-zinc-500 dark:text-zinc-405 px-6 leading-relaxed">
+              <p className="text-sm text-zinc-500 dark:text-zinc-405 px-6 leading-relaxed">
                 {lang === 'en' 
                   ? "You have browsed all matching questions of this relationship chapter. Every conversation builds stronger trust and love."
                   : "Bạn đã lướt hết danh sách câu hỏi hoạt động của giai đoạn này rồi. Từng buổi chuyện trò là từng viên gạch xây đắp tin yêu bền vững."}
@@ -603,13 +603,13 @@ export default function QuestionScreen({
                 <span className="block text-xl font-black text-zinc-800 dark:text-zinc-200">
                   {baseQuestions.filter(q => stats.answeredIds.includes(q.id)).length}
                 </span>
-                <span className="text-[10px] text-zinc-400 font-bold uppercase tracking-wider">{t('tab_answered')}</span>
+                <span className="text-xs text-zinc-400 font-bold uppercase tracking-wider">{t('tab_answered')}</span>
               </div>
               <div className="text-center">
                 <span className="block text-xl font-black text-red-500">
                   {baseQuestions.filter(q => stats.favoriteIds.includes(q.id)).length}
                 </span>
-                <span className="text-[10px] text-zinc-400 font-bold uppercase tracking-wider">{lang === 'en' ? 'Favorites' : 'Yêu thích'}</span>
+                <span className="text-xs text-zinc-400 font-bold uppercase tracking-wider">{lang === 'en' ? 'Favorites' : 'Yêu thích'}</span>
               </div>
             </div>
 
@@ -618,7 +618,7 @@ export default function QuestionScreen({
               {filterMode !== 'normal' && (
                 <button
                   onClick={handleResetToNormal}
-                  className="w-full py-3 bg-red-400 text-white text-xs font-bold rounded-xl flex items-center justify-center gap-1 shadow-soft hover:bg-red-500 cursor-pointer"
+                  className="w-full py-3 bg-red-400 text-white text-sm font-bold rounded-xl flex items-center justify-center gap-1 shadow-soft hover:bg-red-500 cursor-pointer"
                 >
                   <RotateCw className="w-3.5 h-3.5 text-white" />
                   {lang === 'en' ? "See Entire Initial List" : "Xem danh sách đầy đủ ban đầu"}
@@ -628,7 +628,7 @@ export default function QuestionScreen({
               {/* 1. Chơi lại từ đầu */}
               <button
                 onClick={handleResetProgress}
-                className="w-full py-3 bg-white hover:bg-zinc-50 dark:bg-zinc-950 dark:hover:bg-zinc-900 text-zinc-750 dark:text-zinc-300 text-xs font-bold rounded-xl border border-zinc-200 dark:border-zinc-800 flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                className="w-full py-3 bg-white hover:bg-zinc-50 dark:bg-zinc-950 dark:hover:bg-zinc-900 text-zinc-750 dark:text-zinc-300 text-sm font-bold rounded-xl border border-zinc-200 dark:border-zinc-800 flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
               >
                 <RotateCw className="w-3.5 h-3.5" />
                 {lang === 'en' ? "Restart & Reset Progress" : "Chơi lại từ đầu (Hoàn tác trả lời)"}
@@ -638,7 +638,7 @@ export default function QuestionScreen({
               <button
                 onClick={handleViewSkippedOnly}
                 disabled={baseQuestions.filter(q => stats.skippedIds.includes(q.id)).length === 0}
-                className={`w-full py-3 text-xs font-bold rounded-xl border flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+                className={`w-full py-3 text-sm font-bold rounded-xl border flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
                   baseQuestions.filter(q => stats.skippedIds.includes(q.id)).length === 0
                     ? 'border-zinc-100 text-zinc-350 bg-zinc-50 dark:border-zinc-900 dark:text-zinc-808 cursor-not-allowed'
                     : 'bg-white hover:bg-amber-50 dark:bg-zinc-950 dark:hover:bg-zinc-900 border-zinc-200 dark:border-zinc-850 text-zinc-700 dark:text-zinc-300'
@@ -652,7 +652,7 @@ export default function QuestionScreen({
               <button
                 onClick={handleViewFavoritesOnly}
                 disabled={baseQuestions.filter(q => stats.favoriteIds.includes(q.id)).length === 0}
-                className={`w-full py-3 text-xs font-bold rounded-xl border flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+                className={`w-full py-3 text-sm font-bold rounded-xl border flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
                   baseQuestions.filter(q => stats.favoriteIds.includes(q.id)).length === 0
                     ? 'border-zinc-100 text-zinc-350 bg-zinc-50 dark:border-zinc-900 dark:text-zinc-808 cursor-not-allowed'
                     : 'bg-white hover:bg-red-50 dark:bg-zinc-950 dark:hover:bg-zinc-900 border-zinc-200 dark:border-zinc-850 text-zinc-700 dark:text-zinc-300'
@@ -669,7 +669,7 @@ export default function QuestionScreen({
                   audioSynth.playPop();
                   onBack();
                 }}
-                className="text-xs font-bold text-red-500 hover:underline cursor-pointer"
+                className="text-sm font-bold text-red-500 hover:underline cursor-pointer"
               >
                 {lang === 'en' ? "Return to Homepage" : "Quay lại Trang Chủ"}
               </button>

@@ -86,10 +86,10 @@ export default function FavoritesScreen({
           <ArrowLeft className="w-5 h-5" />
         </button>
         <div>
-          <h2 className="font-serif text-xl font-bold text-zinc-900 dark:text-zinc-100">
+          <h2 className="font-serif text-2xl font-bold text-zinc-900 dark:text-zinc-100">
             {lang === 'en' ? "Bookmarked Questions" : "Câu Hỏi Đã Lưu"}
           </h2>
-          <p className="text-xs text-zinc-400 dark:text-zinc-505 font-sans">
+          <p className="text-sm text-zinc-500 dark:text-zinc-400 font-sans">
             {lang === 'en' ? "Keeping specific intimate discussions close to you" : "Gìn giữ những khoảnh khắc thốt lên tâm sự"}
           </p>
         </div>
@@ -105,7 +105,7 @@ export default function FavoritesScreen({
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder={lang === 'en' ? "Search question phrases..." : "Tìm kiếm nội dung câu hỏi..."}
-            className="w-full pl-10 pr-4 py-2.5 bg-zinc-50 dark:bg-zinc-950/50 border border-zinc-200 dark:border-zinc-800 rounded-xl text-xs font-medium text-zinc-800 dark:text-zinc-200 focus:outline-none focus:border-rose-450 focus:ring-1 focus:ring-rose-400/20"
+            className="w-full pl-10 pr-4 py-3 bg-zinc-50 dark:bg-zinc-950/50 border border-zinc-200 dark:border-zinc-800 rounded-xl text-sm font-medium text-zinc-800 dark:text-zinc-200 focus:outline-none focus:border-rose-450 focus:ring-1 focus:ring-rose-400/20"
           />
         </div>
 
@@ -113,13 +113,13 @@ export default function FavoritesScreen({
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2">
           {/* Stage selector */}
           <div className="space-y-1.5 text-left">
-            <label className="text-[10px] font-bold uppercase tracking-wider text-zinc-405 dark:text-zinc-500">
+            <label className="text-xs font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
               {lang === 'en' ? "Stage" : "Giai đoạn"}
             </label>
             <select
               value={selectedStage}
               onChange={(e) => setSelectedStage(e.target.value as StageId | 'all')}
-              className="w-full text-xs p-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 block text-zinc-700 dark:text-zinc-300 focus:outline-none focus:ring-1 focus:ring-rose-400/20 cursor-pointer"
+              className="w-full text-sm p-3 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 block text-zinc-700 dark:text-zinc-300 focus:outline-none focus:ring-1 focus:ring-rose-400/20 cursor-pointer"
             >
               <option value="all">{lang === 'en' ? "All Stages" : "Tất cả giai đoạn"}</option>
               {STAGES.map(s => {
@@ -133,13 +133,13 @@ export default function FavoritesScreen({
 
           {/* Category selection */}
           <div className="space-y-1.5 text-left">
-            <label className="text-[10px] font-bold uppercase tracking-wider text-zinc-405 dark:text-zinc-500">
+            <label className="text-xs font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
               {lang === 'en' ? "Topic" : "Chủ đề"}
             </label>
             <select
               value={selectedCategory}
               onChange={(e) => setSelectedCategory(e.target.value as CategoryId | 'all')}
-              className="w-full text-xs p-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 block text-zinc-700 dark:text-zinc-300 focus:outline-none focus:ring-1 focus:ring-rose-400/20 cursor-pointer"
+              className="w-full text-sm p-3 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 block text-zinc-700 dark:text-zinc-300 focus:outline-none focus:ring-1 focus:ring-rose-400/20 cursor-pointer"
             >
               <option value="all">{lang === 'en' ? "All Topics" : "Tất cả chủ đề"}</option>
               {CATEGORIES.map(c => {
@@ -153,13 +153,13 @@ export default function FavoritesScreen({
 
           {/* Depth selection */}
           <div className="space-y-1.5 text-left">
-            <label className="text-[10px] font-bold uppercase tracking-wider text-zinc-455 dark:text-zinc-500">
+            <label className="text-xs font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
               {t('deep_filter')}
             </label>
             <select
               value={selectedLevel}
               onChange={(e) => setSelectedLevel(e.target.value as LevelId | 'all')}
-              className="w-full text-xs p-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 block text-zinc-700 dark:text-zinc-300 focus:outline-none focus:ring-1 focus:ring-rose-400/20 cursor-pointer"
+              className="w-full text-sm p-3 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950 block text-zinc-700 dark:text-zinc-300 focus:outline-none focus:ring-1 focus:ring-rose-400/20 cursor-pointer"
             >
               <option value="all">{lang === 'en' ? "All Depths" : "Mọi độ sâu"}</option>
               <option value="nhe_nhang">{t('type_light')} 🧸</option>
@@ -185,16 +185,16 @@ export default function FavoritesScreen({
                 <div className="space-y-2 flex-1 min-w-0 text-left">
                   <div className="flex items-center gap-2 flex-wrap">
                     {/* Category Label badge */}
-                    <span className="text-[9px] font-bold uppercase tracking-wider text-rose-500 bg-rose-50/60 dark:bg-rose-950/20 px-2 py-0.5 rounded-md">
+                    <span className="text-xs font-bold uppercase tracking-wider text-rose-500 bg-rose-50/60 dark:bg-rose-950/20 px-2 py-0.5 rounded-md">
                       {CATEGORIES.find(c => c.id === q.category)?.emoji} {TRANSLATE_CATEGORY[lang][q.category] || CATEGORIES.find(c => c.id === q.category)?.label}
                     </span>
                     {/* Level Label badge */}
-                    <span className="text-[9px] text-zinc-400 dark:text-zinc-550 font-serif lowercase">
+                    <span className="text-xs text-zinc-500 dark:text-zinc-400 font-serif lowercase">
                       • {q.level === 'sau_sac' ? t('type_deep') : t('type_light')}
                     </span>
                   </div>
 
-                  <p className="font-sans font-medium text-xs text-zinc-800 dark:text-zinc-100 pr-2 leading-relaxed">
+                  <p className="font-sans font-medium text-sm text-zinc-800 dark:text-zinc-100 pr-2 leading-relaxed">
                     {getQuestionText(q, lang)}
                   </p>
                 </div>
@@ -231,10 +231,10 @@ export default function FavoritesScreen({
                 <BookMarked className="w-6 h-6" />
               </div>
               <div className="space-y-1">
-                <p className="text-zinc-500 dark:text-zinc-400 text-xs font-semibold">
+                <p className="text-zinc-500 dark:text-zinc-400 text-sm font-semibold">
                   {lang === 'en' ? "No questions match your filter." : "Chưa tìm thấy câu hỏi yêu thích nào khớp bộ lọc."}
                 </p>
-                <p className="text-[10px] text-zinc-400">
+                <p className="text-xs text-zinc-400">
                   {lang === 'en' ? "Bookmark questions with heart icon during chat!" : "Hãy bấm lưu trái tim khi trả lời câu hỏi nhé!"}
                 </p>
               </div>

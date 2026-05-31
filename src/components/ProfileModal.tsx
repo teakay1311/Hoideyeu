@@ -63,10 +63,10 @@ export default function ProfileModal({ isOpen, onClose, currentProfile, settings
           {/* Header */}
           <div className="relative p-6 pb-4 border-b border-rose-50 dark:border-zinc-800 flex items-center justify-between bg-gradient-to-r from-rose-50/50 to-pink-50/50 dark:from-[#2c1312]/30 dark:to-[#2c1312]/30">
             <div>
-              <h3 className="font-serif text-xl font-bold text-zinc-900 dark:text-zinc-100">
+              <h3 className="font-serif text-2xl font-bold text-zinc-900 dark:text-zinc-100">
                 {lang === 'en' ? "Couples Profile" : "Hồ sơ Cặp đôi"}
               </h3>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">
+              <p className="text-sm text-zinc-500 dark:text-zinc-400">
                 {lang === 'en' ? "Customize your own loving nickname" : "Tùy biến góc yêu thương của riêng hai bạn"}
               </p>
             </div>
@@ -84,7 +84,7 @@ export default function ProfileModal({ isOpen, onClose, currentProfile, settings
           <form onSubmit={handleSubmit} className="p-6 space-y-6">
             {/* Avatar Selector */}
             <div className="space-y-2">
-              <label className="text-xs font-semibold uppercase tracking-wider text-rose-500">
+              <label className="text-sm font-semibold uppercase tracking-wider text-rose-500">
                 {lang === 'en' ? "Select Icon Avatar" : "Biểu tượng yêu thích"}
               </label>
               <div className="flex justify-center py-4 bg-rose-50/30 dark:bg-zinc-950/40 rounded-2xl border border-dashed border-rose-100 dark:border-zinc-800">
@@ -114,7 +114,7 @@ export default function ProfileModal({ isOpen, onClose, currentProfile, settings
             {/* Nickname field */}
             <div className="space-y-4">
               <div className="space-y-1">
-                <label className="text-xs font-semibold uppercase tracking-wider text-rose-500">
+                <label className="text-sm font-semibold uppercase tracking-wider text-rose-500">
                   {t('edit_name')}
                 </label>
                 <div className="relative">
@@ -126,7 +126,7 @@ export default function ProfileModal({ isOpen, onClose, currentProfile, settings
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder={lang === 'en' ? "Honey, Soulmate, Sweetheart..." : "Ví dụ: Anh xã, Bé hạt tiêu,..."}
-                    className="w-full pl-10 pr-4 py-3 bg-zinc-50 dark:bg-zinc-950/50 border border-zinc-200 dark:border-zinc-800 rounded-2xl text-sm font-medium text-zinc-800 dark:text-zinc-100 focus:outline-none focus:border-rose-450 focus:ring-1 focus:ring-rose-400"
+                    className="w-full pl-10 pr-4 py-3 bg-zinc-50 dark:bg-zinc-950/50 border border-zinc-200 dark:border-zinc-800 rounded-2xl text-base font-medium text-zinc-800 dark:text-zinc-100 focus:outline-none focus:border-rose-450 focus:ring-1 focus:ring-rose-400"
                   />
                 </div>
               </div>
@@ -135,7 +135,7 @@ export default function ProfileModal({ isOpen, onClose, currentProfile, settings
             {/* Footer buttons */}
             <button
               type="submit"
-              className="w-full py-4 bg-gradient-to-r from-rose-500 to-pink-500 hover:from-rose-600 hover:to-pink-600 focus:ring-2 focus:ring-rose-300 text-white text-sm font-semibold rounded-2xl shadow-lg transition-all transform active:scale-[0.98] flex items-center justify-center gap-2"
+              className="w-full py-4 bg-gradient-to-r from-rose-500 to-pink-500 hover:from-rose-600 hover:to-pink-600 focus:ring-2 focus:ring-rose-300 text-white text-base font-semibold rounded-2xl shadow-lg transition-all transform active:scale-[0.98] flex items-center justify-center gap-2"
             >
               {lang === 'en' ? "Save Changes" : "Lưu thay đổi"}
               <ArrowRight className="w-4 h-4" />

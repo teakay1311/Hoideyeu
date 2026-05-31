@@ -192,8 +192,8 @@ export default function HistoryScreen({
             <ArrowLeft className="w-5 h-5" />
           </button>
           <div>
-            <h2 className="font-serif text-xl font-bold text-zinc-900 dark:text-zinc-100">{t('history_title')}</h2>
-            <p className="text-xs text-zinc-400 dark:text-zinc-550">{t('history_subtitle')}</p>
+            <h2 className="font-serif text-2xl font-bold text-zinc-900 dark:text-zinc-100">{t('history_title')}</h2>
+            <p className="text-sm text-zinc-500 dark:text-zinc-400">{t('history_subtitle')}</p>
           </div>
         </div>
 
@@ -218,7 +218,7 @@ export default function HistoryScreen({
         <div className="p-5 bg-gradient-to-br from-zinc-50 to-rose-50/15 dark:from-zinc-900/60 dark:to-zinc-900/10 border border-zinc-100 dark:border-zinc-800 rounded-3xl space-y-4">
           <div className="flex items-center gap-2">
             <Award className="w-4 h-4 text-rose-500" />
-            <h3 className="text-xs font-bold text-zinc-700 dark:text-zinc-300 uppercase tracking-wider font-sans">
+            <h3 className="text-sm font-bold text-zinc-700 dark:text-zinc-300 uppercase tracking-wider font-sans">
               {t('stages_stats_title')}
             </h3>
           </div>
@@ -226,7 +226,7 @@ export default function HistoryScreen({
           <div className="space-y-3">
             {stageStats.map(stat => (
               <div key={stat.title} className="space-y-1">
-                <div className="flex items-center justify-between text-[11px] font-semibold text-zinc-600 dark:text-zinc-400">
+                <div className="flex items-center justify-between text-sm font-semibold text-zinc-600 dark:text-zinc-400">
                   <span>{stat.title}</span>
                   <span className="font-mono">{stat.value} {t('questions_count')}</span>
                 </div>
@@ -248,13 +248,13 @@ export default function HistoryScreen({
           <div className="flex items-center gap-2">
             <button
               onClick={handleSelectAll}
-              className="px-2.5 py-1.5 bg-white dark:bg-zinc-900 text-[10px] font-extrabold border border-zinc-200 dark:border-zinc-800 rounded-lg text-zinc-700 dark:text-zinc-300 transition hover:bg-zinc-50 cursor-pointer"
+              className="px-3 py-2 bg-white dark:bg-zinc-900 text-xs font-extrabold border border-zinc-200 dark:border-zinc-800 rounded-lg text-zinc-700 dark:text-zinc-300 transition hover:bg-zinc-50 cursor-pointer"
             >
               {t('select_all')}
             </button>
             <button
               onClick={handleDeselectAll}
-              className="px-2.5 py-1.5 bg-white dark:bg-zinc-900 text-[10px] font-extrabold border border-zinc-200 dark:border-zinc-800 rounded-lg text-zinc-700 dark:text-zinc-300 transition hover:bg-zinc-50 cursor-pointer"
+              className="px-3 py-2 bg-white dark:bg-zinc-900 text-xs font-extrabold border border-zinc-200 dark:border-zinc-800 rounded-lg text-zinc-700 dark:text-zinc-300 transition hover:bg-zinc-50 cursor-pointer"
             >
               {t('deselect_all')}
             </button>
@@ -267,7 +267,7 @@ export default function HistoryScreen({
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.95 }}
                 onClick={handleDeleteSelected}
-                className="px-3 py-1.5 bg-rose-500 text-white text-[10px] font-bold rounded-lg flex items-center gap-1 hover:bg-rose-600 transition shadow-xs cursor-pointer"
+                className="px-3 py-2 bg-rose-500 text-white text-xs font-bold rounded-lg flex items-center gap-1 hover:bg-rose-600 transition shadow-xs cursor-pointer"
               >
                 <Trash2 className="w-3 h-3" />
                 {t('delete_selected').replace('{count}', selectedIds.length.toString())}
@@ -281,7 +281,7 @@ export default function HistoryScreen({
       <div className="flex items-center gap-1.5 overflow-x-auto pb-1 select-none scrollbar-none">
         <button
           onClick={() => { audioSynth.playPop(); setActiveTab('all'); }}
-          className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-colors ${
+          className={`px-3 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition-colors ${
             activeTab === 'all'
               ? 'bg-rose-500 text-white'
               : 'bg-zinc-50 hover:bg-zinc-100 text-zinc-500 dark:bg-zinc-900 dark:text-zinc-400'
@@ -291,7 +291,7 @@ export default function HistoryScreen({
         </button>
         <button
           onClick={() => { audioSynth.playPop(); setActiveTab('answered'); }}
-          className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-colors ${
+          className={`px-3 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition-colors ${
             activeTab === 'answered'
               ? 'bg-rose-500 text-white'
               : 'bg-zinc-50 hover:bg-zinc-100 text-zinc-500 dark:bg-zinc-900 dark:text-zinc-400'
@@ -301,7 +301,7 @@ export default function HistoryScreen({
         </button>
         <button
           onClick={() => { audioSynth.playPop(); setActiveTab('skipped'); }}
-          className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-colors ${
+          className={`px-3 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition-colors ${
             activeTab === 'skipped'
               ? 'bg-rose-500 text-white'
               : 'bg-zinc-50 hover:bg-zinc-100 text-zinc-500 dark:bg-zinc-900 dark:text-zinc-400'
@@ -311,7 +311,7 @@ export default function HistoryScreen({
         </button>
         <button
           onClick={() => { audioSynth.playPop(); setActiveTab('viewed'); }}
-          className={`px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition-colors ${
+          className={`px-3 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition-colors ${
             activeTab === 'viewed'
               ? 'bg-rose-500 text-white'
               : 'bg-zinc-50 hover:bg-zinc-100 text-zinc-500 dark:bg-zinc-900 dark:text-zinc-400'
@@ -357,14 +357,14 @@ export default function HistoryScreen({
 
                     <div className="space-y-1 min-w-0 flex-1">
                       <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="text-[9px] font-bold text-zinc-400 uppercase tracking-widest leading-none">
+                        <span className="text-xs font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider leading-none">
                           {getEventLabel(evt.type)}
                         </span>
-                        <span className="text-[8px] text-zinc-350 dark:text-zinc-500 font-mono">
+                        <span className="text-xs text-zinc-400 dark:text-zinc-500 font-mono">
                           • {formatTimeGap(evt.timestamp)}
                         </span>
                       </div>
-                      <p className="font-sans font-medium text-xs text-zinc-800 dark:text-zinc-200 pr-2 leading-relaxed">
+                      <p className="font-sans font-medium text-sm text-zinc-800 dark:text-zinc-200 pr-2 leading-relaxed">
                         {evt.question ? getQuestionText(evt.question, lang) : ''}
                       </p>
                     </div>
@@ -407,7 +407,7 @@ export default function HistoryScreen({
               <div className="inline-flex p-4 bg-zinc-100 dark:bg-zinc-900 rounded-full text-zinc-400">
                 <History className="w-6 h-6" />
               </div>
-              <p className="text-zinc-500 dark:text-zinc-400 text-xs font-medium">
+              <p className="text-zinc-500 dark:text-zinc-400 text-sm font-medium">
                 {t('no_activity')}
               </p>
             </motion.div>

@@ -420,7 +420,7 @@ export default function App() {
                 <h1 className="font-serif text-2xl font-black tracking-tight text-red-500 leading-none">
                   {lang === 'en' ? "Ask to Love" : "Hỏi Để Yêu"}
                 </h1>
-                <p className="text-[10px] font-sans text-zinc-500 dark:text-zinc-400 uppercase tracking-wider font-bold mt-2">
+                <p className="text-xs font-sans text-zinc-500 dark:text-zinc-400 uppercase tracking-wider font-bold mt-2 leading-snug">
                   {lang === 'en' ? "Right conversation, deep connection" : "Hỏi đúng câu, thấu sâu lòng nhau"}
                 </p>
               </div>
@@ -429,42 +429,42 @@ export default function App() {
             <nav className="space-y-2">
               <button
                 onClick={() => { audioSynth.playPop(); setCurrentScreen('home'); }}
-                className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl border text-sm font-black transition-all cursor-pointer ${desktopNavButtonClass('home')}`}
+                className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl border text-[15px] font-black transition-all cursor-pointer ${desktopNavButtonClass('home')}`}
               >
                 <Home className="w-5 h-5" />
                 {t('tab_home')}
               </button>
               <button
                 onClick={() => { audioSynth.playPop(); setCurrentScreen('stages'); }}
-                className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl border text-sm font-black transition-all cursor-pointer ${desktopNavButtonClass('stages')}`}
+                className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl border text-[15px] font-black transition-all cursor-pointer ${desktopNavButtonClass('stages')}`}
               >
                 <Layers className="w-5 h-5" />
                 {t('tab_stages')}
               </button>
               <button
                 onClick={() => { audioSynth.playPop(); setCurrentScreen('love_counter'); }}
-                className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl border text-sm font-black transition-all cursor-pointer ${desktopNavButtonClass('love_counter')}`}
+                className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl border text-[15px] font-black transition-all cursor-pointer ${desktopNavButtonClass('love_counter')}`}
               >
                 <Heart className="w-5 h-5 fill-current" />
                 {t('tab_love')}
               </button>
               <button
                 onClick={() => { audioSynth.playPop(); setCurrentScreen('favorites'); }}
-                className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl border text-sm font-black transition-all cursor-pointer ${desktopNavButtonClass('favorites')}`}
+                className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl border text-[15px] font-black transition-all cursor-pointer ${desktopNavButtonClass('favorites')}`}
               >
                 <BookMarked className="w-5 h-5" />
                 {t('tab_favorites')}
               </button>
               <button
                 onClick={() => { audioSynth.playPop(); setCurrentScreen('history'); }}
-                className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl border text-sm font-black transition-all cursor-pointer ${desktopNavButtonClass('history')}`}
+                className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl border text-[15px] font-black transition-all cursor-pointer ${desktopNavButtonClass('history')}`}
               >
                 <HistoryIcon className="w-5 h-5" />
                 {t('tab_history')}
               </button>
               <button
                 onClick={() => { audioSynth.playPop(); setCurrentScreen('settings'); }}
-                className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl border text-sm font-black transition-all cursor-pointer ${desktopNavButtonClass('settings')}`}
+                className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl border text-[15px] font-black transition-all cursor-pointer ${desktopNavButtonClass('settings')}`}
               >
                 <SettingsIcon className="w-5 h-5" />
                 {t('tab_settings')}
@@ -473,7 +473,7 @@ export default function App() {
           </div>
 
           <div className="space-y-4">
-            <div className="flex items-center gap-2 text-xs text-zinc-450 dark:text-zinc-500 font-mono">
+            <div className="flex items-center gap-2 text-sm text-zinc-450 dark:text-zinc-500 font-mono">
               <span className="w-2 h-2 bg-red-400 rounded-full animate-ping" />
               <span>{lang === 'en' ? "Offline Safety" : "Góc thấu cảm"}</span>
             </div>
@@ -489,13 +489,13 @@ export default function App() {
               <h1 className="font-serif text-[19px] sm:text-[20px] font-black tracking-tight text-red-500 flex items-center gap-1 leading-tight">
                 {lang === 'en' ? "Ask to Love" : "Hỏi Để Yêu"}
               </h1>
-              <p className="text-[10.5px] font-sans text-zinc-500 dark:text-zinc-400 uppercase tracking-wider font-bold leading-none mt-1">
+              <p className="text-xs font-sans text-zinc-500 dark:text-zinc-400 uppercase tracking-wider font-bold leading-tight mt-1">
                 {lang === 'en' ? "Right conversation, deep connection" : "Hỏi đúng câu, thấu sâu lòng nhau"}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 text-xs text-zinc-450 dark:text-zinc-500 font-mono">
+          <div className="flex items-center gap-1.5 text-xs sm:text-sm text-zinc-450 dark:text-zinc-500 font-mono">
             <span className="w-2 h-2 bg-red-400 rounded-full animate-ping" />
             <span className="hidden sm:inline">{lang === 'en' ? "Offline Safety" : "Góc thấu cảm"}</span>
           </div>
@@ -514,7 +514,7 @@ export default function App() {
             >
               <Suspense
                 fallback={
-                  <div className="min-h-[240px] flex items-center justify-center text-xs font-bold text-zinc-400 dark:text-zinc-500">
+                  <div className="min-h-[240px] flex items-center justify-center text-sm font-bold text-zinc-400 dark:text-zinc-500">
                     {lang === 'en' ? 'Loading...' : 'Đang tải...'}
                   </div>
                 }
