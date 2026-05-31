@@ -4,7 +4,6 @@
  */
 
 import React, { useState, useMemo } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
 import { 
   ArrowLeft, 
   CheckCircle, 
@@ -75,6 +74,10 @@ export default function HistoryScreen({
         return mappedEvents;
     }
   }, [mappedEvents, activeTab]);
+
+  const favoriteEventCount = useMemo(() => {
+    return mappedEvents.filter(e => e.type === 'favorite_added').length;
+  }, [mappedEvents]);
 
   // Calculations for custom SVG charts (Stage breakdown)
   const stageStats = useMemo(() => {
@@ -260,27 +263,22 @@ export default function HistoryScreen({
             </button>
           </div>
 
-          <AnimatePresence>
-            {selectedIds.length > 0 && (
-              <motion.button
-                initial={{ opacity: 0, scale: 0.95 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.95 }}
-                onClick={handleDeleteSelected}
-                className="px-3 py-2 bg-rose-500 text-white text-xs font-bold rounded-lg flex items-center gap-1 hover:bg-rose-600 transition shadow-xs cursor-pointer"
-              >
-                <Trash2 className="w-3 h-3" />
-                {t('delete_selected').replace('{count}', selectedIds.length.toString())}
-              </motion.button>
-            )}
-          </AnimatePresence>
+          {selectedIds.length > 0 && (
+            <button
+              onClick={handleDeleteSelected}
+              className="px-3 py-2 bg-rose-500 text-white text-xs font-bold rounded-lg flex items-center gap-1 hover:bg-rose-600 transition shadow-xs cursor-pointer animate-fade-in"
+            >
+              <Trash2 className="w-3 h-3" />
+              {t('delete_selected').replace('{count}', selectedIds.length.toString())}
+            </button>
+          )}
         </div>
       )}
 
       {/* Tabs selectors for filters */}
       <div className="flex items-center gap-1.5 overflow-x-auto pb-1 select-none scrollbar-none">
         <button
-          onClick={() => { audioSynth.playPop(); setActiveTab('all'); }}
+          onClick={() => { audioSynth.playPop(); setActiveTab('all'); setSelectedIds([]); }}
           className={`px-3 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition-colors ${
             activeTab === 'all'
               ? 'bg-rose-500 text-white'
@@ -290,7 +288,7 @@ export default function HistoryScreen({
           {t('tab_all')}
         </button>
         <button
-          onClick={() => { audioSynth.playPop(); setActiveTab('answered'); }}
+          onClick={() => { audioSynth.playPop(); setActiveTab('answered'); setSelectedIds([]); }}
           className={`px-3 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition-colors ${
             activeTab === 'answered'
               ? 'bg-rose-500 text-white'
@@ -300,7 +298,7 @@ export default function HistoryScreen({
           {t('tab_answered')} ({stats.answeredIds.length})
         </button>
         <button
-          onClick={() => { audioSynth.playPop(); setActiveTab('skipped'); }}
+          onClick={() => { audioSynth.playPop(); setActiveTab('skipped'); setSelectedIds([]); }}
           className={`px-3 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition-colors ${
             activeTab === 'skipped'
               ? 'bg-rose-500 text-white'
@@ -310,7 +308,7 @@ export default function HistoryScreen({
           {t('tab_skipped')} ({stats.skippedIds.length})
         </button>
         <button
-          onClick={() => { audioSynth.playPop(); setActiveTab('viewed'); }}
+          onClick={() => { audioSynth.playPop(); setActiveTab('viewed'); setSelectedIds([]); }}
           className={`px-3 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition-colors ${
             activeTab === 'viewed'
               ? 'bg-rose-500 text-white'
@@ -319,23 +317,29 @@ export default function HistoryScreen({
         >
           {t('tab_viewed')} ({stats.viewedIds.length})
         </button>
+        <button
+          onClick={() => { audioSynth.playPop(); setActiveTab('favorites'); setSelectedIds([]); }}
+          className={`px-3 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition-colors ${
+            activeTab === 'favorites'
+              ? 'bg-rose-500 text-white'
+              : 'bg-zinc-50 hover:bg-zinc-100 text-zinc-500 dark:bg-zinc-900 dark:text-zinc-400'
+          }`}
+        >
+          {t('tab_favorites')} ({favoriteEventCount})
+        </button>
       </div>
 
       {/* Activity stack log */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-2.5">
-        <AnimatePresence mode="popLayout">
+        <>
           {filteredEvents.length > 0 ? (
             filteredEvents.map((evt) => {
               const isSelected = selectedIds.includes(evt.id);
               return (
-                <motion.div
+                <div
                   key={evt.id}
-                  layout
-                  initial={{ opacity: 0, scale: 0.97 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0 }}
                   onClick={() => handleToggleSelect(evt.id)}
-                  className={`p-4 bg-white dark:bg-zinc-900 border rounded-2xl flex items-start justify-between gap-3 shadow-2xs hover:shadow-sm cursor-pointer select-none transition-all ${
+                  className={`p-4 bg-white dark:bg-zinc-900 border rounded-2xl flex items-start justify-between gap-3 shadow-2xs hover:shadow-sm cursor-pointer select-none transition-all animate-fade-in ${
                     isSelected 
                       ? 'border-rose-400 bg-rose-500/[0.02] dark:border-rose-900/50' 
                       : 'border-zinc-100 dark:border-zinc-800'
@@ -395,14 +399,12 @@ export default function HistoryScreen({
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
                   </div>
-                </motion.div>
+                </div>
               );
             })
           ) : (
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              className="py-12 bg-zinc-50/55 dark:bg-zinc-900/15 border border-dashed border-zinc-200 dark:border-zinc-850 rounded-3xl text-center space-y-2.5 lg:col-span-2"
+            <div
+              className="py-12 bg-zinc-50/55 dark:bg-zinc-900/15 border border-dashed border-zinc-200 dark:border-zinc-850 rounded-3xl text-center space-y-2.5 lg:col-span-2 animate-fade-in"
             >
               <div className="inline-flex p-4 bg-zinc-100 dark:bg-zinc-900 rounded-full text-zinc-400">
                 <History className="w-6 h-6" />
@@ -410,9 +412,9 @@ export default function HistoryScreen({
               <p className="text-zinc-500 dark:text-zinc-400 text-sm font-medium">
                 {t('no_activity')}
               </p>
-            </motion.div>
+            </div>
           )}
-        </AnimatePresence>
+        </>
       </div>
     </div>
   );

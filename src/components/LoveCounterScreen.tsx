@@ -4,7 +4,7 @@
  */
 
 import React, { useState, useMemo, useRef, useEffect } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion } from 'motion/react';
 import { 
   Heart, 
   Calendar, 
@@ -315,14 +315,8 @@ export default function LoveCounterScreen({ data, settings, onSave, onBack }: Lo
       </div>
 
       {/* Celebratory Banner if active today */}
-      <AnimatePresence>
-        {activeCelebrations.length > 0 && (
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.95 }}
-            className="p-4 bg-gradient-to-r from-amber-450 via-rose-500 to-pink-500 rounded-2xl text-white shadow-lg flex items-center gap-3 border border-amber-300/40 relative overflow-hidden"
-          >
+      {activeCelebrations.length > 0 && (
+        <div className="p-4 bg-gradient-to-r from-amber-450 via-rose-500 to-pink-500 rounded-2xl text-white shadow-lg flex items-center gap-3 border border-amber-300/40 relative overflow-hidden animate-fade-in">
             {/* Ambient animating decor sparkles */}
             <div className="absolute right-2 -bottom-2 opacity-25 text-5xl">🎁</div>
             <Sparkles className="w-5 h-5 text-amber-200 animate-pulse shrink-0" />
@@ -336,9 +330,8 @@ export default function LoveCounterScreen({ data, settings, onSave, onBack }: Lo
                 </p>
               ))}
             </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+        </div>
+      )}
 
       {/* Main Counter Graphic Box */}
       <div className="relative p-8 lg:p-10 bg-gradient-to-br from-rose-500/90 to-pink-500/95 dark:from-[#35100f] dark:to-[#4e1518] rounded-[36px] text-white shadow-soft dark:shadow-soft-dark border border-rose-450/20 overflow-hidden flex flex-col items-center justify-center min-h-[260px] lg:min-h-[330px]">
@@ -465,16 +458,12 @@ export default function LoveCounterScreen({ data, settings, onSave, onBack }: Lo
       </div>
 
       {/* Edit modal popup calendar form */}
-      <AnimatePresence>
-        {isEditModalOpen && (
-          <div id="love-edit-modal-overlay" className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-            <motion.div
-              id="love-edit-modal-box"
-              initial={{ opacity: 0, scale: 0.95, y: 15 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 15 }}
-              className="w-full max-w-sm overflow-hidden bg-white dark:bg-zinc-900 border border-zinc-100 dark:border-zinc-850 rounded-3xl shadow-2xl flex flex-col max-h-[90vh]"
-            >
+      {isEditModalOpen && (
+        <div id="love-edit-modal-overlay" className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
+          <div
+            id="love-edit-modal-box"
+            className="w-full max-w-sm overflow-hidden bg-white dark:bg-zinc-900 border border-zinc-100 dark:border-zinc-850 rounded-3xl shadow-2xl flex flex-col max-h-[90vh] animate-fade-in"
+          >
               <div className="p-5 pb-4 border-b border-rose-50 dark:border-zinc-800 flex items-center justify-between bg-gradient-to-r from-rose-50/20 to-pink-50/20">
                 <h4 className="font-serif text-lg font-bold text-zinc-900 dark:text-zinc-100">
                   {t('edit_counter')}
@@ -624,16 +613,15 @@ export default function LoveCounterScreen({ data, settings, onSave, onBack }: Lo
               <div className="p-5 border-t border-zinc-100 dark:border-zinc-800">
                 <button
                   onClick={handleSave}
-                  className="w-full py-3 bg-gradient-to-r from-rose-500 to-pink-500 hover:from-rose-600 hover:to-pink-600 font-bold text-white text-sm rounded-2xl flex items-center justify-center gap-1.5 transition shadow-md active:scale-98"
+                  className="w-full py-3 bg-gradient-to-r from-rose-500 to-pink-500 hover:from-rose-600 hover:to-pink-600 font-bold text-white text-sm rounded-2xl flex items-center justify-center gap-1.5 transition shadow-md active:scale-[0.98]"
                 >
                   <Check className="w-4 h-4" />
                   {t('save_settings')}
                 </button>
               </div>
-            </motion.div>
           </div>
-        )}
-      </AnimatePresence>
+        </div>
+      )}
     </div>
   );
 }

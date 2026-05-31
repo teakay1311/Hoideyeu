@@ -4,7 +4,6 @@
  */
 
 import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
 import { User, X, ArrowRight } from 'lucide-react';
 import { UserProfile, UserSettings } from '../types';
 import { audioSynth } from '../utils/audio';
@@ -51,15 +50,11 @@ export default function ProfileModal({ isOpen, onClose, currentProfile, settings
   if (!isOpen) return null;
 
   return (
-    <AnimatePresence>
-      <div id="profile-modal-overlay" className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-        <motion.div
-          id="profile-modal-box"
-          initial={{ opacity: 0, scale: 0.95, y: 20 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.95, y: 20 }}
-          className="w-full max-w-md overflow-hidden bg-white dark:bg-zinc-900 border border-rose-100 dark:border-zinc-800 rounded-3xl shadow-2xl"
-        >
+    <div id="profile-modal-overlay" className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
+      <div
+        id="profile-modal-box"
+        className="w-full max-w-md overflow-hidden bg-white dark:bg-zinc-900 border border-rose-100 dark:border-zinc-800 rounded-3xl shadow-2xl animate-fade-in"
+      >
           {/* Header */}
           <div className="relative p-6 pb-4 border-b border-rose-50 dark:border-zinc-800 flex items-center justify-between bg-gradient-to-r from-rose-50/50 to-pink-50/50 dark:from-[#2c1312]/30 dark:to-[#2c1312]/30">
             <div>
@@ -141,8 +136,7 @@ export default function ProfileModal({ isOpen, onClose, currentProfile, settings
               <ArrowRight className="w-4 h-4" />
             </button>
           </form>
-        </motion.div>
       </div>
-    </AnimatePresence>
+    </div>
   );
 }

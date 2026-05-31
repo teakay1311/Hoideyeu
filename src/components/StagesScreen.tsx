@@ -152,11 +152,9 @@ export default function StagesScreen({ onBack, onLaunchGame, answeredIds, settin
         </div>
 
         {/* Options and Launch Settings */}
-        <motion.div 
+        <div 
           key={selectedStage}
-          initial={{ opacity: 0, y: 11 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="p-6 bg-zinc-50 dark:bg-zinc-900/40 border border-zinc-150 dark:border-zinc-800 rounded-[28px] space-y-6 shadow-soft lg:sticky lg:top-0"
+          className="p-6 bg-zinc-50 dark:bg-zinc-900/40 border border-zinc-150 dark:border-zinc-800 rounded-[28px] space-y-6 shadow-soft lg:sticky lg:top-0 animate-fade-in"
         >
         <div className="space-y-1">
           <h4 className="text-sm font-bold text-red-400 uppercase tracking-wider font-sans">{t('deep_filter')}</h4>
@@ -226,7 +224,7 @@ export default function StagesScreen({ onBack, onLaunchGame, answeredIds, settin
           <Play className="w-4 h-4 fill-white" />
           {t('start_chat')}
         </button>
-        </motion.div>
+        </div>
       </div>
     </div>
   );

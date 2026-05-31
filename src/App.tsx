@@ -4,7 +4,6 @@
  */
 
 import React, { Suspense, lazy, useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
 import { 
   Home, 
   Layers, 
@@ -195,7 +194,10 @@ export default function App() {
         ...prev,
         answeredIds: nextAnswered,
         skippedIds: nextSkipped,
-        history: prev.history.filter(evt => !questionIds.includes(evt.questionId)) // Remove events matching
+        history: prev.history.filter(evt => (
+          !questionIds.includes(evt.questionId) ||
+          (evt.type !== 'answered' && evt.type !== 'skipped')
+        ))
       };
 
       saveStats(newStats);
@@ -503,26 +505,20 @@ export default function App() {
 
         {/* Primary View Scrollable Area */}
         <main className="flex-1 min-w-0 overflow-y-auto overflow-x-hidden px-5 md:px-8 lg:px-10 xl:px-12 pt-6 lg:pt-10 scrollbar-none relative">
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={currentScreen}
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.15 }}
-              className={`min-h-full mx-auto w-full min-w-0 ${currentScreen === 'game' ? 'max-w-5xl' : 'max-w-6xl'}`}
+          <div
+            key={currentScreen}
+            className={`min-h-full mx-auto w-full min-w-0 animate-fade-in ${currentScreen === 'game' ? 'max-w-5xl' : 'max-w-6xl'}`}
+          >
+            <Suspense
+              fallback={
+                <div className="min-h-[240px] flex items-center justify-center text-sm font-bold text-zinc-400 dark:text-zinc-500">
+                  {lang === 'en' ? 'Loading...' : 'Đang tải...'}
+                </div>
+              }
             >
-              <Suspense
-                fallback={
-                  <div className="min-h-[240px] flex items-center justify-center text-sm font-bold text-zinc-400 dark:text-zinc-500">
-                    {lang === 'en' ? 'Loading...' : 'Đang tải...'}
-                  </div>
-                }
-              >
-                {renderActiveScreen()}
-              </Suspense>
-            </motion.div>
-          </AnimatePresence>
+              {renderActiveScreen()}
+            </Suspense>
+          </div>
         </main>
 
         {/* Global Bottom Navigation Bar floating - only shows when NOT actively in game screen, for single-view focus! */}

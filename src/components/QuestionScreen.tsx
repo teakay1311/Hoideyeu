@@ -4,7 +4,7 @@
  */
 
 import React, { useState, useMemo, useEffect, useRef } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion } from 'motion/react';
 import { 
   ArrowLeft, 
   RotateCcw, 
@@ -392,14 +392,11 @@ export default function QuestionScreen({
         <span className="px-2 py-1 rounded-lg border border-zinc-100 dark:border-zinc-850 bg-white/70 dark:bg-zinc-900/70">C {lang === 'en' ? 'Copy' : 'Sao chép'}</span>
       </div>
 
-      <AnimatePresence mode="wait">
+      <>
         {/* State 1: Active gameplay screen */}
         {currentQuestion && currIndex < sessionQuestions.length ? (
-          <motion.div
+          <div
             key={currentQuestion.id}
-            initial={{ opacity: 0, scale: 0.98, x: 20 }}
-            animate={{ opacity: 1, scale: 1, x: 0 }}
-            exit={{ opacity: 0, scale: 0.98, x: -20 }}
             className="flex min-h-0 flex-col gap-3 lg:gap-4 animate-fade-in"
           >
             {/* The main Question Card layout */}
@@ -571,13 +568,11 @@ export default function QuestionScreen({
                 </button>
               </div>
             </div>
-          </motion.div>
+          </div>
         ) : (
           /* State 2: Reach the end boundary menu */
-          <motion.div
+          <div
             key="completion-card"
-            initial={{ opacity: 0, scale: 0.97 }}
-            animate={{ opacity: 1, scale: 1 }}
             className="p-8 bg-white dark:bg-zinc-900 border border-zinc-150 dark:border-zinc-800 rounded-[32px] shadow-soft text-center space-y-6 animate-fade-in"
           >
             <div className="flex justify-center">
@@ -674,9 +669,9 @@ export default function QuestionScreen({
                 {lang === 'en' ? "Return to Homepage" : "Quay lại Trang Chủ"}
               </button>
             </div>
-          </motion.div>
+          </div>
         )}
-      </AnimatePresence>
+      </>
     </div>
   );
 }

@@ -4,7 +4,6 @@
  */
 
 import React, { useState, useMemo } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
 import { 
   Heart, 
   Trash2, 
@@ -171,16 +170,12 @@ export default function FavoritesScreen({
 
       {/* Grid List of favorites */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-2.5">
-        <AnimatePresence mode="popLayout">
+        <>
           {filteredQuestions.length > 0 ? (
             filteredQuestions.map((q) => (
-              <motion.div
+              <div
                 key={q.id}
-                layout
-                initial={{ opacity: 0, scale: 0.96 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.95 }}
-                className="p-4 bg-white dark:bg-zinc-900 border border-zinc-100 dark:border-zinc-800 rounded-2xl flex items-start justify-between gap-4 shadow-2xs hover:shadow-sm"
+                className="p-4 bg-white dark:bg-zinc-900 border border-zinc-100 dark:border-zinc-800 rounded-2xl flex items-start justify-between gap-4 shadow-2xs hover:shadow-sm animate-fade-in"
               >
                 <div className="space-y-2 flex-1 min-w-0 text-left">
                   <div className="flex items-center gap-2 flex-wrap">
@@ -219,13 +214,11 @@ export default function FavoritesScreen({
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
                 </div>
-              </motion.div>
+              </div>
             ))
           ) : (
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              className="py-16 bg-zinc-50/50 dark:bg-zinc-900/10 border border-dashed border-zinc-200 dark:border-zinc-850 rounded-3xl text-center space-y-3 lg:col-span-2"
+            <div
+              className="py-16 bg-zinc-50/50 dark:bg-zinc-900/10 border border-dashed border-zinc-200 dark:border-zinc-850 rounded-3xl text-center space-y-3 lg:col-span-2 animate-fade-in"
             >
               <div className="inline-flex p-4 bg-zinc-100 dark:bg-zinc-900/50 rounded-full text-zinc-400">
                 <BookMarked className="w-6 h-6" />
@@ -238,9 +231,9 @@ export default function FavoritesScreen({
                   {lang === 'en' ? "Bookmark questions with heart icon during chat!" : "Hãy bấm lưu trái tim khi trả lời câu hỏi nhé!"}
                 </p>
               </div>
-            </motion.div>
+            </div>
           )}
-        </AnimatePresence>
+        </>
       </div>
     </div>
   );
