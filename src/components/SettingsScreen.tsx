@@ -19,17 +19,31 @@ import {
   AlertTriangle,
   Smartphone,
   Vibrate,
-  Database
+  Database,
+  LogIn,
+  LogOut,
+  Cloud,
+  CloudOff,
+  RefreshCcw
 } from 'lucide-react';
 import { UserSettings, UserProfile } from '../types';
+import type { AuthIdentity } from '../utils/auth';
 import { audioSynth } from '../utils/audio';
 import { TRANSLATIONS } from '../utils/language';
 
 interface SettingsScreenProps {
   settings: UserSettings;
   profile: UserProfile;
+  authIdentity: AuthIdentity;
+  syncState: {
+    status: 'local_only' | 'syncing' | 'synced' | 'error';
+    message?: string;
+  };
   onUpdateSettings: (settings: UserSettings) => void;
   onEditProfile: () => void;
+  onShowAuth: () => void;
+  onSignOut: () => void;
+  onSyncNow: () => void;
   onResetData: () => void;
   onBack: () => void;
 }
@@ -37,8 +51,13 @@ interface SettingsScreenProps {
 export default function SettingsScreen({
   settings,
   profile,
+  authIdentity,
+  syncState,
   onUpdateSettings,
   onEditProfile,
+  onShowAuth,
+  onSignOut,
+  onSyncNow,
   onResetData,
   onBack,
 }: SettingsScreenProps) {
@@ -50,7 +69,15 @@ export default function SettingsScreen({
     return TRANSLATIONS[lang][key] || TRANSLATIONS['vi'][key];
   };
 
+  const isAuthenticated = authIdentity.kind === 'authenticated';
   const notificationSupported = typeof window !== 'undefined' && 'Notification' in window;
+  const syncText = (() => {
+    if (!isAuthenticated) return lang === 'en' ? 'Local only' : 'Chỉ lưu cục bộ';
+    if (syncState.status === 'syncing') return lang === 'en' ? 'Syncing...' : 'Đang đồng bộ...';
+    if (syncState.status === 'synced') return lang === 'en' ? 'Cloud synced' : 'Đã đồng bộ cloud';
+    if (syncState.status === 'error') return lang === 'en' ? 'Cloud sync error' : 'Lỗi đồng bộ cloud';
+    return lang === 'en' ? 'Local only' : 'Chỉ lưu cục bộ';
+  })();
 
   useEffect(() => {
     if (notificationSupported) {
@@ -143,27 +170,74 @@ export default function SettingsScreen({
       {/* Account Settings profile launcher card */}
       <div className="p-5 bg-white dark:bg-zinc-900 border border-zinc-100 dark:border-zinc-800 rounded-3xl space-y-4">
         <h3 className="text-sm font-bold text-rose-500 uppercase tracking-wider font-sans">{t('section_account')}</h3>
-        <div className="flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <span className="text-4xl filter drop-shadow bg-rose-50 dark:bg-rose-950/20 p-2.5 rounded-2xl">
+        <div className="space-y-4">
+          <div className="flex items-start gap-3 min-w-0">
+            <span className="shrink-0 text-4xl filter drop-shadow bg-rose-50 dark:bg-rose-950/20 p-2.5 rounded-2xl">
               {profile.avatar}
             </span>
-            <div className="space-y-1">
+            <div className="space-y-1 min-w-0 flex-1">
               <span className="block text-base font-bold text-zinc-800 dark:text-zinc-100 leading-none">{profile.name}</span>
-              <span className="block text-sm text-zinc-500 dark:text-zinc-400 font-mono leading-snug">
-                {t('offline_mode')}
+              <span className="block text-sm text-zinc-500 dark:text-zinc-400 font-mono leading-snug break-all">
+                {isAuthenticated
+                  ? (authIdentity.email || authIdentity.label)
+                  : (lang === 'en' ? 'Guest data on this device' : 'Dữ liệu khách trên thiết bị này')}
               </span>
+              <span className="inline-flex max-w-full items-center gap-1 rounded-full bg-zinc-50 dark:bg-zinc-950/60 border border-zinc-100 dark:border-zinc-800 px-2 py-0.5 text-xs font-black text-zinc-500 dark:text-zinc-400">
+                <Database className="w-3 h-3 shrink-0" />
+                {isAuthenticated
+                  ? (lang === 'en' ? 'Separate account data' : 'Dữ liệu riêng theo tài khoản')
+                  : t('offline_mode')}
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  if (!isAuthenticated || syncState.status === 'syncing') return;
+                  audioSynth.playPop();
+                  onSyncNow();
+                }}
+                title={syncState.message}
+                className={`inline-flex max-w-full items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-black ${
+                  syncState.status === 'error'
+                    ? 'bg-rose-50 dark:bg-rose-950/25 border-rose-100 dark:border-rose-900/50 text-rose-600 dark:text-rose-300'
+                    : 'bg-emerald-50 dark:bg-emerald-950/20 border-emerald-100 dark:border-emerald-900/40 text-emerald-600 dark:text-emerald-300'
+                } ${isAuthenticated ? 'cursor-pointer' : 'cursor-default'}`}
+              >
+                {syncState.status === 'syncing'
+                  ? <RefreshCcw className="w-3 h-3 shrink-0 animate-spin" />
+                  : syncState.status === 'error'
+                    ? <CloudOff className="w-3 h-3 shrink-0" />
+                    : <Cloud className="w-3 h-3 shrink-0" />}
+                {syncText}
+              </button>
             </div>
           </div>
-          <button
-            onClick={() => {
-              audioSynth.playPop();
-              onEditProfile();
-            }}
-            className="px-4 py-2 border border-zinc-200 dark:border-zinc-800 hover:bg-rose-50 dark:hover:bg-zinc-800 hover:text-rose-500 hover:border-rose-200 text-sm font-bold text-zinc-600 dark:text-zinc-300 rounded-xl transition-all active:scale-95 cursor-pointer"
-          >
-            {t('edit_profile').replace(' ✏️', '')}
-          </button>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <button
+              onClick={() => {
+                audioSynth.playPop();
+                onEditProfile();
+              }}
+              className="px-4 py-2 border border-zinc-200 dark:border-zinc-800 hover:bg-rose-50 dark:hover:bg-zinc-800 hover:text-rose-500 hover:border-rose-200 text-sm font-bold text-zinc-600 dark:text-zinc-300 rounded-xl transition-all active:scale-95 cursor-pointer"
+            >
+              {t('edit_profile').replace(' ✏️', '')}
+            </button>
+            <button
+              onClick={() => {
+                audioSynth.playPop();
+                if (isAuthenticated) {
+                  onSignOut();
+                } else {
+                  onShowAuth();
+                }
+              }}
+              className="px-4 py-2 border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800 text-sm font-bold text-zinc-600 dark:text-zinc-300 rounded-xl transition-all active:scale-95 cursor-pointer flex items-center justify-center gap-1.5"
+            >
+              {isAuthenticated ? <LogOut className="w-3.5 h-3.5" /> : <LogIn className="w-3.5 h-3.5" />}
+              {isAuthenticated
+                ? (lang === 'en' ? 'Sign out' : 'Đăng xuất')
+                : (lang === 'en' ? 'Sign in' : 'Đăng nhập')}
+            </button>
+          </div>
         </div>
       </div>
 
@@ -411,16 +485,16 @@ export default function SettingsScreen({
                 <>
                   <p>The sacred privacy of your relationship is our highest protocol:</p>
                   <ul className="list-disc list-inside space-y-1">
-                    <li><strong>No Server Collection:</strong> Your answers are spoken directly to each other and are never sent to any server.</li>
-                    <li><strong>100% Client-Side:</strong> All data, including logins and logs, are stored exclusively on your local device memory space.</li>
+                    <li><strong>Conversation Privacy:</strong> Your spoken answers are not recorded or sent to a server by this app.</li>
+                    <li><strong>Separated Account Data:</strong> Progress, favorites, profile details, and love counter data are separated per account. Signed-in accounts can sync this app data to Supabase.</li>
                   </ul>
                 </>
               ) : (
                 <>
                   <p>Sự riêng tư trong tình yêu của hai bạn là ranh giới bất khả xâm phạm đối với chúng tôi:</p>
                   <ul className="list-disc list-inside space-y-1">
-                    <li><strong>Không thu thập câu trả lời:</strong> Mọi phản hồi, tâm sự của hai bạn chỉ được nói ra trực tiếp hoặc lưu cục bộ trên bộ nhớ thiết bị hiện hành.</li>
-                    <li><strong>Không máy chủ ghi âm:</strong> Hỏi Để Yêu tôn vinh mối dây kết nối tự nhiên, không lưu bất kỳ hành vi trái phép dữ liệu cá nhân nào lên cloud.</li>
+                    <li><strong>Không thu thập câu trả lời:</strong> Ứng dụng không ghi âm hoặc gửi câu trả lời trò chuyện của hai bạn lên máy chủ.</li>
+                    <li><strong>Dữ liệu tách biệt theo tài khoản:</strong> Tiến trình, yêu thích, hồ sơ và ngày yêu được lưu riêng theo từng tài khoản. Tài khoản đã đăng nhập có thể đồng bộ dữ liệu app này lên Supabase.</li>
                   </ul>
                 </>
               )}

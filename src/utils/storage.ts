@@ -5,12 +5,23 @@
 
 import { UserSettings, UserProfile, UserStats, HistoryEvent, LoveCounterData } from '../types';
 
-const STORAGE_KEYS = {
+const LEGACY_STORAGE_KEYS = {
   SETTINGS: 'hoideyeu_settings',
   PROFILE: 'hoideyeu_profile',
   STATS: 'hoideyeu_stats',
   LOVE_COUNTER: 'hoideyeu_love_counter',
 };
+
+const USER_DATA_KEYS = {
+  SETTINGS: 'settings',
+  PROFILE: 'profile',
+  STATS: 'stats',
+  LOVE_COUNTER: 'love_counter',
+  UPDATED_AT: 'updated_at',
+};
+
+const GUEST_USER_ID_KEY = 'hoideyeu_guest_user_id';
+const GUEST_LEGACY_MIGRATION_KEY = 'hoideyeu_guest_legacy_migrated';
 
 export const DEFAULT_SETTINGS: UserSettings = {
   theme: 'light',
@@ -19,15 +30,22 @@ export const DEFAULT_SETTINGS: UserSettings = {
   notificationEnabled: false,
   dailyReminderTime: '20:00',
   language: 'vi',
-  syncEnabled: false, // Turned off by default now that we removed custom logins
+  syncEnabled: false,
 };
 
-export const DEFAULT_PROFILE: UserProfile = {
-  userId: 'guest_' + Math.random().toString(36).substr(2, 9),
-  name: 'Người Thương',
-  avatar: '💖',
-  createdAt: new Date().toISOString(),
-};
+export function createDefaultProfile(userId: string, email?: string): UserProfile {
+  const emailName = email?.split('@')[0]?.trim();
+
+  return {
+    userId,
+    name: emailName || 'Người Thương',
+    email,
+    avatar: '💖',
+    createdAt: new Date().toISOString(),
+  };
+}
+
+export const DEFAULT_PROFILE: UserProfile = createDefaultProfile('guest:default');
 
 export const DEFAULT_LOVE_COUNTER: LoveCounterData = {
   partnerAName: 'Cậu',
@@ -47,61 +65,191 @@ export const DEFAULT_STATS: UserStats = {
   history: [],
 };
 
-export function loadSettings(): UserSettings {
+export interface UserDataSnapshot {
+  settings: UserSettings;
+  profile: UserProfile;
+  stats: UserStats;
+  loveCounter: LoveCounterData;
+  updatedAt: string;
+}
+
+function createGuestUserId(): string {
+  return 'guest:' + Math.random().toString(36).slice(2, 11);
+}
+
+export function getOrCreateGuestUserId(): string {
   try {
-    const data = localStorage.getItem(STORAGE_KEYS.SETTINGS);
-    return data ? { ...DEFAULT_SETTINGS, ...JSON.parse(data) } : DEFAULT_SETTINGS;
+    const existing = localStorage.getItem(GUEST_USER_ID_KEY);
+    if (existing) return existing;
+
+    const guestUserId = createGuestUserId();
+    localStorage.setItem(GUEST_USER_ID_KEY, guestUserId);
+    return guestUserId;
   } catch {
-    return DEFAULT_SETTINGS;
+    return 'guest:fallback';
   }
 }
 
-export function saveSettings(settings: UserSettings) {
-  try {
-    localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(settings));
-  } catch (e) {
-    console.error('Failed to save settings:', e);
-  }
+function getUserStorageKey(userId: string, key: string): string {
+  return `hoideyeu:${userId}:${key}`;
 }
 
-export function loadProfile(): UserProfile {
+function getLegacyMigrationDecisionKey(userId: string): string {
+  return getUserStorageKey(userId, 'legacy_migration_decision');
+}
+
+function getLocalUpdatedAtKey(userId: string): string {
+  return getUserStorageKey(userId, USER_DATA_KEYS.UPDATED_AT);
+}
+
+function readJson<T>(key: string, fallback: T): T {
   try {
-    const data = localStorage.getItem(STORAGE_KEYS.PROFILE);
-    return data ? JSON.parse(data) : DEFAULT_PROFILE;
+    const data = localStorage.getItem(key);
+    return data ? { ...fallback, ...JSON.parse(data) } : fallback;
   } catch {
-    return DEFAULT_PROFILE;
+    return fallback;
   }
 }
 
-export function saveProfile(profile: UserProfile) {
+function writeJson<T>(key: string, value: T) {
   try {
-    localStorage.setItem(STORAGE_KEYS.PROFILE, JSON.stringify(profile));
+    localStorage.setItem(key, JSON.stringify(value));
   } catch (e) {
-    console.error('Failed to save profile:', e);
+    console.error('Failed to save local data:', e);
   }
 }
 
-export function loadStats(): UserStats {
+export function getLocalUpdatedAt(userId: string): string | null {
   try {
-    const data = localStorage.getItem(STORAGE_KEYS.STATS);
-    return data ? { ...DEFAULT_STATS, ...JSON.parse(data) } : DEFAULT_STATS;
+    return localStorage.getItem(getLocalUpdatedAtKey(userId));
   } catch {
-    return DEFAULT_STATS;
+    return null;
   }
 }
 
-export function saveStats(stats: UserStats) {
+function setLocalUpdatedAt(userId: string, updatedAt = new Date().toISOString()) {
   try {
-    localStorage.setItem(STORAGE_KEYS.STATS, JSON.stringify(stats));
-  } catch (e) {
-    console.error('Failed to save stats:', e);
+    localStorage.setItem(getLocalUpdatedAtKey(userId), updatedAt);
+  } catch {
+    // Non-critical. Data itself is still written by callers.
   }
+}
+
+function removeKey(key: string) {
+  try {
+    localStorage.removeItem(key);
+  } catch (e) {
+    console.error('Failed to remove local data:', e);
+  }
+}
+
+function hasAnyKey(keys: string[]): boolean {
+  try {
+    return keys.some(key => localStorage.getItem(key) !== null);
+  } catch {
+    return false;
+  }
+}
+
+export function hasLegacyData(): boolean {
+  return hasAnyKey(Object.values(LEGACY_STORAGE_KEYS));
+}
+
+export function hasUserScopedData(userId: string): boolean {
+  return hasAnyKey([
+    getUserStorageKey(userId, USER_DATA_KEYS.SETTINGS),
+    getUserStorageKey(userId, USER_DATA_KEYS.PROFILE),
+    getUserStorageKey(userId, USER_DATA_KEYS.STATS),
+    getUserStorageKey(userId, USER_DATA_KEYS.LOVE_COUNTER),
+  ]);
+}
+
+export function shouldOfferLegacyMigration(userId: string): boolean {
+  try {
+    return (
+      hasLegacyData() &&
+      !hasUserScopedData(userId) &&
+      localStorage.getItem(getLegacyMigrationDecisionKey(userId)) === null
+    );
+  } catch {
+    return false;
+  }
+}
+
+export function markLegacyMigrationDecision(userId: string) {
+  try {
+    localStorage.setItem(getLegacyMigrationDecisionKey(userId), new Date().toISOString());
+  } catch {
+    // Non-critical. The app can still load isolated user data.
+  }
+}
+
+export function copyLegacyDataToUser(userId: string, email?: string) {
+  if (!hasLegacyData()) return;
+
+  const legacySettings = readJson<UserSettings>(LEGACY_STORAGE_KEYS.SETTINGS, DEFAULT_SETTINGS);
+  const legacyProfile = readJson<UserProfile>(
+    LEGACY_STORAGE_KEYS.PROFILE,
+    createDefaultProfile(userId, email)
+  );
+  const legacyStats = readJson<UserStats>(LEGACY_STORAGE_KEYS.STATS, DEFAULT_STATS);
+  const legacyLoveCounter = readJson<LoveCounterData>(LEGACY_STORAGE_KEYS.LOVE_COUNTER, DEFAULT_LOVE_COUNTER);
+
+  saveSettings(legacySettings, userId);
+  saveProfile({ ...legacyProfile, userId, email: email || legacyProfile.email }, userId);
+  saveStats(legacyStats, userId);
+  saveLoveCounter(legacyLoveCounter, userId);
+  markLegacyMigrationDecision(userId);
+}
+
+export function migrateLegacyDataToGuestIfNeeded(guestUserId: string) {
+  try {
+    if (localStorage.getItem(GUEST_LEGACY_MIGRATION_KEY) !== null) return;
+
+    if (hasLegacyData() && !hasUserScopedData(guestUserId)) {
+      copyLegacyDataToUser(guestUserId);
+    }
+
+    localStorage.setItem(GUEST_LEGACY_MIGRATION_KEY, new Date().toISOString());
+  } catch {
+    // Keep going with scoped defaults if localStorage cannot be read.
+  }
+}
+
+export function loadSettings(userId: string): UserSettings {
+  return readJson<UserSettings>(getUserStorageKey(userId, USER_DATA_KEYS.SETTINGS), DEFAULT_SETTINGS);
+}
+
+export function saveSettings(settings: UserSettings, userId: string) {
+  writeJson(getUserStorageKey(userId, USER_DATA_KEYS.SETTINGS), settings);
+  setLocalUpdatedAt(userId);
+}
+
+export function loadProfile(userId: string, email?: string): UserProfile {
+  const fallback = createDefaultProfile(userId, email);
+  const profile = readJson<UserProfile>(getUserStorageKey(userId, USER_DATA_KEYS.PROFILE), fallback);
+  return { ...fallback, ...profile, userId, email: email || profile.email };
+}
+
+export function saveProfile(profile: UserProfile, userId: string) {
+  writeJson(getUserStorageKey(userId, USER_DATA_KEYS.PROFILE), { ...profile, userId });
+  setLocalUpdatedAt(userId);
+}
+
+export function loadStats(userId: string): UserStats {
+  return readJson<UserStats>(getUserStorageKey(userId, USER_DATA_KEYS.STATS), DEFAULT_STATS);
+}
+
+export function saveStats(stats: UserStats, userId: string) {
+  writeJson(getUserStorageKey(userId, USER_DATA_KEYS.STATS), stats);
+  setLocalUpdatedAt(userId);
 }
 
 export function appendHistoryEvent(
   stats: UserStats,
   questionId: string,
-  type: HistoryEvent['type']
+  type: HistoryEvent['type'],
+  userId: string
 ): UserStats {
   const newEvent: HistoryEvent = {
     id: 'evt_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5),
@@ -110,7 +258,7 @@ export function appendHistoryEvent(
     timestamp: new Date().toISOString(),
   };
 
-  const updatedHistory = [newEvent, ...stats.history].slice(0, 200); // Preserve last 200 items
+  const updatedHistory = [newEvent, ...stats.history].slice(0, 200);
 
   let updatedAnswered = [...stats.answeredIds];
   let updatedSkipped = [...stats.skippedIds];
@@ -131,8 +279,6 @@ export function appendHistoryEvent(
     if (!updatedFavorite.includes(questionId)) updatedFavorite.push(questionId);
   } else if (type === 'favorite_removed') {
     updatedFavorite = updatedFavorite.filter(id => id !== questionId);
-  } else if (type === 'viewed') {
-    // Just viewed
   }
 
   const newStats: UserStats = {
@@ -143,34 +289,45 @@ export function appendHistoryEvent(
     history: updatedHistory,
   };
 
-  saveStats(newStats);
+  saveStats(newStats, userId);
   return newStats;
 }
 
-export function loadLoveCounter(): LoveCounterData {
-  try {
-    const data = localStorage.getItem(STORAGE_KEYS.LOVE_COUNTER);
-    return data ? { ...DEFAULT_LOVE_COUNTER, ...JSON.parse(data) } : DEFAULT_LOVE_COUNTER;
-  } catch {
-    return DEFAULT_LOVE_COUNTER;
-  }
+export function loadLoveCounter(userId: string): LoveCounterData {
+  return readJson<LoveCounterData>(
+    getUserStorageKey(userId, USER_DATA_KEYS.LOVE_COUNTER),
+    DEFAULT_LOVE_COUNTER
+  );
 }
 
-export function saveLoveCounter(data: LoveCounterData) {
-  try {
-    localStorage.setItem(STORAGE_KEYS.LOVE_COUNTER, JSON.stringify(data));
-  } catch (e) {
-    console.error('Failed to save love counter:', e);
-  }
+export function saveLoveCounter(data: LoveCounterData, userId: string) {
+  writeJson(getUserStorageKey(userId, USER_DATA_KEYS.LOVE_COUNTER), data);
+  setLocalUpdatedAt(userId);
 }
 
-export function resetAllData() {
-  try {
-    localStorage.removeItem(STORAGE_KEYS.SETTINGS);
-    localStorage.removeItem(STORAGE_KEYS.PROFILE);
-    localStorage.removeItem(STORAGE_KEYS.STATS);
-    localStorage.removeItem(STORAGE_KEYS.LOVE_COUNTER);
-  } catch (e) {
-    console.error('Failed to reset:', e);
-  }
+export function loadUserDataSnapshot(userId: string, email?: string): UserDataSnapshot {
+  return {
+    settings: loadSettings(userId),
+    profile: loadProfile(userId, email),
+    stats: loadStats(userId),
+    loveCounter: loadLoveCounter(userId),
+    updatedAt: getLocalUpdatedAt(userId) || new Date(0).toISOString(),
+  };
+}
+
+export function saveUserDataSnapshot(userId: string, snapshot: Omit<UserDataSnapshot, 'updatedAt'> & { updatedAt?: string }) {
+  const updatedAt = snapshot.updatedAt || new Date().toISOString();
+  writeJson(getUserStorageKey(userId, USER_DATA_KEYS.SETTINGS), snapshot.settings);
+  writeJson(getUserStorageKey(userId, USER_DATA_KEYS.PROFILE), { ...snapshot.profile, userId });
+  writeJson(getUserStorageKey(userId, USER_DATA_KEYS.STATS), snapshot.stats);
+  writeJson(getUserStorageKey(userId, USER_DATA_KEYS.LOVE_COUNTER), snapshot.loveCounter);
+  setLocalUpdatedAt(userId, updatedAt);
+}
+
+export function resetAllData(userId: string) {
+  removeKey(getUserStorageKey(userId, USER_DATA_KEYS.SETTINGS));
+  removeKey(getUserStorageKey(userId, USER_DATA_KEYS.PROFILE));
+  removeKey(getUserStorageKey(userId, USER_DATA_KEYS.STATS));
+  removeKey(getUserStorageKey(userId, USER_DATA_KEYS.LOVE_COUNTER));
+  removeKey(getLocalUpdatedAtKey(userId));
 }

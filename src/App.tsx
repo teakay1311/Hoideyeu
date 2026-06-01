@@ -15,23 +15,34 @@ import {
 
 import { StageId, LevelId, UserStats, UserProfile, UserSettings, Question, LoveCounterData } from './types';
 import { 
-  loadSettings, 
-  saveSettings, 
-  loadProfile, 
-  saveProfile, 
-  loadStats, 
-  saveStats, 
   appendHistoryEvent, 
   resetAllData,
-  loadLoveCounter,
-  saveLoveCounter,
   DEFAULT_PROFILE,
   DEFAULT_SETTINGS,
   DEFAULT_STATS,
-  DEFAULT_LOVE_COUNTER
+  DEFAULT_LOVE_COUNTER,
+  copyLegacyDataToUser,
+  createDefaultProfile,
+  hasUserScopedData,
+  loadUserDataSnapshot,
+  markLegacyMigrationDecision,
+  migrateLegacyDataToGuestIfNeeded,
+  saveUserDataSnapshot,
+  shouldOfferLegacyMigration,
+  UserDataSnapshot
 } from './utils/storage';
+import {
+  AuthIdentity,
+  clearRememberedAuthMode,
+  createAuthenticatedIdentity,
+  createGuestIdentity,
+  isGuestModeRemembered,
+  rememberGuestMode
+} from './utils/auth';
 import { audioSynth } from './utils/audio';
 import { TRANSLATIONS } from './utils/language';
+import { supabase } from './lib/supabase';
+import { deleteCloudSnapshot, loadCloudSnapshot, saveCloudSnapshot } from './utils/cloudSync';
 
 // Screens
 const HomeScreen = lazy(() => import('./components/HomeScreen'));
@@ -42,11 +53,27 @@ const HistoryScreen = lazy(() => import('./components/HistoryScreen'));
 const SettingsScreen = lazy(() => import('./components/SettingsScreen'));
 const LoveCounterScreen = lazy(() => import('./components/LoveCounterScreen'));
 const ProfileModal = lazy(() => import('./components/ProfileModal'));
+const AuthScreen = lazy(() => import('./components/AuthScreen'));
+const PasswordResetModal = lazy(() => import('./components/PasswordResetModal'));
+const LegacyMigrationModal = lazy(() => import('./components/LegacyMigrationModal'));
 
 type ScreenId = 'home' | 'stages' | 'game' | 'favorites' | 'history' | 'settings' | 'love_counter';
+type AuthenticatedIdentity = Extract<AuthIdentity, { kind: 'authenticated' }>;
+type SyncState = {
+  status: 'local_only' | 'syncing' | 'synced' | 'error';
+  message?: string;
+};
+
+const INITIAL_SYNC_STATE: SyncState = { status: 'local_only' };
 
 export default function App() {
   const [currentScreen, setCurrentScreen] = useState<ScreenId>('home');
+  const [authIdentity, setAuthIdentity] = useState<AuthIdentity | null>(null);
+  const [isAuthLoading, setIsAuthLoading] = useState(true);
+  const [cloudSyncState, setCloudSyncState] = useState<SyncState>(INITIAL_SYNC_STATE);
+  const [pendingLegacyMigration, setPendingLegacyMigration] = useState<AuthenticatedIdentity | null>(null);
+  const [isLegacyMigrationWorking, setIsLegacyMigrationWorking] = useState(false);
+  const [isPasswordResetOpen, setIsPasswordResetOpen] = useState(false);
   
   // App primary states loaded from storage
   const [profile, setProfile] = useState<UserProfile>(DEFAULT_PROFILE);
@@ -68,21 +95,179 @@ export default function App() {
     return TRANSLATIONS[lang][key] || TRANSLATIONS['vi'][key];
   };
 
-  // 1. Initial State Loading from LocalStorage
+  const storageUserId = authIdentity?.storageUserId;
+
+  const applyDataSnapshot = (snapshot: UserDataSnapshot) => {
+    setProfile(snapshot.profile);
+    setSettings(snapshot.settings);
+    setStats(snapshot.stats);
+    setLoveCounter(snapshot.loveCounter);
+    audioSynth.setMute(!snapshot.settings.soundEnabled);
+  };
+
+  const buildSnapshot = (overrides: Partial<Omit<UserDataSnapshot, 'updatedAt'>> = {}): UserDataSnapshot => ({
+    settings: overrides.settings || settings,
+    profile: overrides.profile || profile,
+    stats: overrides.stats || stats,
+    loveCounter: overrides.loveCounter || loveCounter,
+    updatedAt: new Date().toISOString(),
+  });
+
+  const isSnapshotNewerOrEqual = (candidate: UserDataSnapshot, reference: UserDataSnapshot) => {
+    return new Date(candidate.updatedAt).getTime() >= new Date(reference.updatedAt).getTime();
+  };
+
+  const pushCloudSnapshot = async (snapshot: UserDataSnapshot, identity = authIdentity) => {
+    if (identity?.kind !== 'authenticated') {
+      setCloudSyncState({ status: 'local_only' });
+      return;
+    }
+
+    setCloudSyncState({ status: 'syncing' });
+    const result = await saveCloudSnapshot(identity, snapshot);
+    if (result.ok === false) {
+      setCloudSyncState({ status: 'error', message: result.message });
+    } else {
+      setCloudSyncState({ status: 'synced' });
+    }
+  };
+
+  const persistSnapshot = (snapshot: UserDataSnapshot, identity = authIdentity) => {
+    if (!storageUserId) return;
+    saveUserDataSnapshot(storageUserId, snapshot);
+    void pushCloudSnapshot(snapshot, identity);
+  };
+
+  // 1. Initial auth state, either Supabase account, remembered guest, or auth screen.
   useEffect(() => {
-    const loadedProfile = loadProfile();
-    const loadedSettings = loadSettings();
-    const loadedStats = loadStats();
-    const loadedLoveCounter = loadLoveCounter();
+    let cancelled = false;
 
-    setProfile(loadedProfile);
-    setSettings(loadedSettings);
-    setStats(loadedStats);
-    setLoveCounter(loadedLoveCounter);
+    const resolveSignedOutIdentity = () => {
+      if (!supabase || isGuestModeRemembered()) {
+        return createGuestIdentity();
+      }
 
-    // Sync audio synthesizers mute status to current config
-    audioSynth.setMute(!loadedSettings.soundEnabled);
+      return null;
+    };
+
+    const initializeAuth = async () => {
+      if (!supabase) {
+        if (!cancelled) {
+          rememberGuestMode();
+          setAuthIdentity(createGuestIdentity());
+          setIsAuthLoading(false);
+        }
+        return;
+      }
+
+      const { data } = await supabase.auth.getSession();
+      if (cancelled) return;
+
+      if (data.session?.user) {
+        clearRememberedAuthMode();
+        setAuthIdentity(createAuthenticatedIdentity(data.session.user));
+        if (
+          window.location.hash.includes('type=recovery') ||
+          new URLSearchParams(window.location.search).has('reset_password')
+        ) {
+          setIsPasswordResetOpen(true);
+        }
+      } else {
+        setAuthIdentity(resolveSignedOutIdentity());
+      }
+
+      setIsAuthLoading(false);
+    };
+
+    const authListener = supabase?.auth.onAuthStateChange((event, session) => {
+      if (cancelled) return;
+
+      if (event === 'PASSWORD_RECOVERY') {
+        setIsPasswordResetOpen(true);
+      }
+
+      if (session?.user) {
+        clearRememberedAuthMode();
+        setAuthIdentity(createAuthenticatedIdentity(session.user));
+      } else {
+        setAuthIdentity(resolveSignedOutIdentity());
+      }
+
+      setIsAuthLoading(false);
+    });
+
+    initializeAuth();
+
+    return () => {
+      cancelled = true;
+      authListener?.data.subscription.unsubscribe();
+    };
   }, []);
+
+  // 1b. Load LocalStorage data from the active user namespace and cloud when signed in.
+  useEffect(() => {
+    if (!authIdentity) return;
+
+    let cancelled = false;
+
+    const loadActiveUserData = async () => {
+      if (authIdentity.kind === 'guest') {
+        migrateLegacyDataToGuestIfNeeded(authIdentity.storageUserId);
+        const localSnapshot = loadUserDataSnapshot(authIdentity.storageUserId);
+        if (cancelled) return;
+        applyDataSnapshot(localSnapshot);
+        setCloudSyncState({ status: 'local_only' });
+      } else {
+        const localSnapshot = loadUserDataSnapshot(authIdentity.storageUserId, authIdentity.email);
+        const localHasData = hasUserScopedData(authIdentity.storageUserId);
+        const shouldPromptLegacyMigration = shouldOfferLegacyMigration(authIdentity.storageUserId);
+
+        if (shouldPromptLegacyMigration) {
+          setPendingLegacyMigration(authIdentity);
+        } else {
+          setPendingLegacyMigration(null);
+        }
+
+        applyDataSnapshot(localSnapshot);
+        setCloudSyncState({ status: 'syncing' });
+
+        const cloudResult = await loadCloudSnapshot(authIdentity);
+        if (cancelled) return;
+
+        if (cloudResult.ok === false) {
+          setCloudSyncState({ status: 'error', message: cloudResult.message });
+          return;
+        }
+
+        const cloudSnapshot = cloudResult.data;
+        if (cloudSnapshot && (!localHasData || isSnapshotNewerOrEqual(cloudSnapshot, localSnapshot))) {
+          saveUserDataSnapshot(authIdentity.storageUserId, cloudSnapshot);
+          applyDataSnapshot(cloudSnapshot);
+          setCloudSyncState({ status: 'synced' });
+        } else {
+          const snapshotToUpload = localSnapshot.updatedAt === new Date(0).toISOString()
+            ? { ...localSnapshot, updatedAt: new Date().toISOString() }
+            : localSnapshot;
+          saveUserDataSnapshot(authIdentity.storageUserId, snapshotToUpload);
+          const saveResult = await saveCloudSnapshot(authIdentity, snapshotToUpload);
+          if (cancelled) return;
+          if (saveResult.ok === false) {
+            setCloudSyncState({ status: 'error', message: saveResult.message });
+          } else {
+            setCloudSyncState({ status: 'synced' });
+          }
+        }
+      }
+
+      setCurrentScreen('home');
+      setIsProfileModalOpen(false);
+    };
+
+    loadActiveUserData();
+    return () => {
+      cancelled = true;
+    };
+  }, [authIdentity?.storageUserId]);
 
   // 2. Dark Mode HTML class attachment
   useEffect(() => {
@@ -110,6 +295,7 @@ export default function App() {
   }, [settings.theme]);
 
   useEffect(() => {
+    if (!storageUserId) return;
     if (!settings.notificationEnabled) return;
     if (
       typeof window === 'undefined' ||
@@ -117,10 +303,11 @@ export default function App() {
       Notification.permission !== 'granted'
     ) {
       const nextSettings = { ...settings, notificationEnabled: false };
+      const nextSnapshot = buildSnapshot({ settings: nextSettings });
       setSettings(nextSettings);
-      saveSettings(nextSettings);
+      persistSnapshot(nextSnapshot);
     }
-  }, [settings]);
+  }, [settings, storageUserId]);
 
   // 2b. Daily reminder while the app is open and browser permission is granted.
   useEffect(() => {
@@ -178,13 +365,16 @@ export default function App() {
     questionId: string,
     type: 'answered' | 'skipped' | 'favorite_added' | 'favorite_removed' | 'viewed'
   ) => {
+    if (!storageUserId) return;
     setStats((prev) => {
-      const updated = appendHistoryEvent(prev, questionId, type);
+      const updated = appendHistoryEvent(prev, questionId, type, storageUserId);
+      persistSnapshot(buildSnapshot({ stats: updated }));
       return updated;
     });
   };
 
   const handleResetFilteredHistory = (questionIds: string[]) => {
+    if (!storageUserId) return;
     setStats((prev) => {
       // Exclude these items from completed and skipped lists
       const nextAnswered = prev.answeredIds.filter(id => !questionIds.includes(id));
@@ -200,12 +390,13 @@ export default function App() {
         ))
       };
 
-      saveStats(newStats);
+      persistSnapshot(buildSnapshot({ stats: newStats }));
       return newStats;
     });
   };
 
   const handleDeleteEvents = (eventIds: string[]) => {
+    if (!storageUserId) return;
     setStats((prev) => {
       const itemsToDelete = prev.history.filter(evt => eventIds.includes(evt.id));
       const nextHistory = prev.history.filter(evt => !eventIds.includes(evt.id));
@@ -251,12 +442,13 @@ export default function App() {
         history: nextHistory
       };
 
-      saveStats(nextStats);
+      persistSnapshot(buildSnapshot({ stats: nextStats }));
       return nextStats;
     });
   };
 
   const handleClearHistory = () => {
+    if (!storageUserId) return;
     setStats((prev) => {
       const cleared: UserStats = {
         ...prev,
@@ -265,34 +457,136 @@ export default function App() {
         viewedIds: [],
         history: []
       };
-      saveStats(cleared);
+      persistSnapshot(buildSnapshot({ stats: cleared }));
       return cleared;
     });
   };
 
   const handleResetAllData = () => {
-    resetAllData();
-    setProfile(DEFAULT_PROFILE);
+    if (!authIdentity || !storageUserId) return;
+    resetAllData(storageUserId);
+    const resetProfile = createDefaultProfile(storageUserId, authIdentity.kind === 'authenticated' ? authIdentity.email : undefined);
+    const resetSnapshot: UserDataSnapshot = {
+      profile: resetProfile,
+      settings: DEFAULT_SETTINGS,
+      stats: DEFAULT_STATS,
+      loveCounter: DEFAULT_LOVE_COUNTER,
+      updatedAt: new Date().toISOString(),
+    };
+    if (authIdentity.kind === 'authenticated') {
+      setCloudSyncState({ status: 'syncing' });
+      void deleteCloudSnapshot(authIdentity).then((result) => {
+        if (result.ok === false) {
+          setCloudSyncState({ status: 'error', message: result.message });
+        } else {
+          setCloudSyncState({ status: 'synced' });
+        }
+      });
+    } else {
+      setCloudSyncState({ status: 'local_only' });
+    }
+    setProfile(resetProfile);
     setSettings(DEFAULT_SETTINGS);
     setStats(DEFAULT_STATS);
     setLoveCounter(DEFAULT_LOVE_COUNTER);
+    saveUserDataSnapshot(storageUserId, resetSnapshot);
     audioSynth.setMute(false);
     setCurrentScreen('home');
   };
 
   const handleSaveProfile = (newProfile: UserProfile) => {
-    setProfile(newProfile);
-    saveProfile(newProfile);
+    if (!storageUserId) return;
+    const profileToSave = { ...newProfile, userId: storageUserId };
+    const nextSnapshot = buildSnapshot({ profile: profileToSave });
+    setProfile(profileToSave);
+    persistSnapshot(nextSnapshot);
   };
 
   const handleSaveSettings = (newSettings: UserSettings) => {
+    if (!storageUserId) return;
+    const nextSnapshot = buildSnapshot({ settings: newSettings });
     setSettings(newSettings);
-    saveSettings(newSettings);
+    persistSnapshot(nextSnapshot);
   };
 
   const handleSaveLoveCounter = (newData: LoveCounterData) => {
+    if (!storageUserId) return;
+    const nextSnapshot = buildSnapshot({ loveCounter: newData });
     setLoveCounter(newData);
-    saveLoveCounter(newData);
+    persistSnapshot(nextSnapshot);
+  };
+
+  const handleAuthenticated = (identity: AuthIdentity) => {
+    clearRememberedAuthMode();
+    setAuthIdentity(identity);
+    setIsAuthLoading(false);
+  };
+
+  const handleContinueGuest = () => {
+    rememberGuestMode();
+    setAuthIdentity(createGuestIdentity());
+    setIsAuthLoading(false);
+  };
+
+  const handleShowAuth = async () => {
+    clearRememberedAuthMode();
+    if (supabase) {
+      await supabase.auth.signOut();
+    }
+    setAuthIdentity(null);
+    setCurrentScreen('home');
+  };
+
+  const handleSignOut = async () => {
+    clearRememberedAuthMode();
+    if (supabase) {
+      await supabase.auth.signOut();
+    }
+    setAuthIdentity(null);
+    setCurrentScreen('home');
+  };
+
+  const handleManualCloudSync = () => {
+    if (!storageUserId || authIdentity?.kind !== 'authenticated') return;
+    const snapshot = loadUserDataSnapshot(storageUserId, authIdentity.email);
+    void pushCloudSnapshot(snapshot, authIdentity);
+  };
+
+  const handleClosePasswordReset = () => {
+    setIsPasswordResetOpen(false);
+    const url = new URL(window.location.href);
+    if (window.location.hash.includes('type=recovery') || url.searchParams.has('reset_password')) {
+      url.hash = '';
+      url.searchParams.delete('reset_password');
+      window.history.replaceState(null, '', `${url.pathname}${url.search}`);
+    }
+  };
+
+  const handleImportLegacyData = async () => {
+    if (!pendingLegacyMigration) return;
+
+    setIsLegacyMigrationWorking(true);
+    copyLegacyDataToUser(pendingLegacyMigration.storageUserId, pendingLegacyMigration.email);
+    const importedSnapshot = loadUserDataSnapshot(pendingLegacyMigration.storageUserId, pendingLegacyMigration.email);
+    applyDataSnapshot(importedSnapshot);
+    setCloudSyncState({ status: 'syncing' });
+
+    const cloudResult = await saveCloudSnapshot(pendingLegacyMigration, importedSnapshot);
+    if (cloudResult.ok === false) {
+      setCloudSyncState({ status: 'error', message: cloudResult.message });
+    } else {
+      setCloudSyncState({ status: 'synced' });
+    }
+    setIsLegacyMigrationWorking(false);
+    setPendingLegacyMigration(null);
+    audioSynth.playSuccess();
+  };
+
+  const handleSkipLegacyData = () => {
+    if (!pendingLegacyMigration) return;
+    markLegacyMigrationDecision(pendingLegacyMigration.storageUserId);
+    setPendingLegacyMigration(null);
+    audioSynth.playPop();
   };
 
   // Launch a game directly from an item (History or Favorites)
@@ -379,8 +673,13 @@ export default function App() {
           <SettingsScreen
             settings={settings}
             profile={profile}
+            authIdentity={authIdentity!}
+            syncState={cloudSyncState}
             onUpdateSettings={handleSaveSettings}
             onEditProfile={() => setIsProfileModalOpen(true)}
+            onShowAuth={handleShowAuth}
+            onSignOut={handleSignOut}
+            onSyncNow={handleManualCloudSync}
             onResetData={handleResetAllData}
             onBack={() => setCurrentScreen('home')}
           />
@@ -402,6 +701,34 @@ export default function App() {
         );
     }
   };
+
+  if (isAuthLoading) {
+    return (
+      <div className="w-full min-h-[100dvh] bg-warm-bg dark:bg-[#110a09] text-zinc-500 dark:text-zinc-300 font-sans flex items-center justify-center">
+        <div className="text-sm font-black animate-pulse">
+          {lang === 'en' ? 'Loading account...' : 'Đang tải tài khoản...'}
+        </div>
+      </div>
+    );
+  }
+
+  if (!authIdentity) {
+    return (
+      <Suspense fallback={null}>
+        <AuthScreen
+          language={settings.language}
+          onAuthenticated={handleAuthenticated}
+          onContinueGuest={handleContinueGuest}
+        />
+        {isPasswordResetOpen && (
+          <PasswordResetModal
+            language={settings.language}
+            onClose={handleClosePasswordReset}
+          />
+        )}
+      </Suspense>
+    );
+  }
 
   return (
     <div className="w-full h-[100dvh] min-h-[100dvh] overflow-hidden sm:h-auto sm:min-h-screen sm:overflow-visible bg-warm-bg dark:bg-[#110a09] text-text-main dark:text-zinc-200 transition-colors duration-300 font-sans flex items-stretch justify-center p-0 sm:p-6 lg:p-8">
@@ -585,6 +912,24 @@ export default function App() {
         )}
         </div>
       </div>
+      {pendingLegacyMigration && (
+        <Suspense fallback={null}>
+          <LegacyMigrationModal
+            language={settings.language}
+            isWorking={isLegacyMigrationWorking}
+            onImport={handleImportLegacyData}
+            onSkip={handleSkipLegacyData}
+          />
+        </Suspense>
+      )}
+      {isPasswordResetOpen && (
+        <Suspense fallback={null}>
+          <PasswordResetModal
+            language={settings.language}
+            onClose={handleClosePasswordReset}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }
