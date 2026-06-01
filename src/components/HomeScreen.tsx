@@ -219,7 +219,7 @@ export default function HomeScreen({
                     <h4 className="font-serif font-black text-[15px] sm:text-[16px] lg:text-lg text-zinc-900 dark:text-zinc-50 leading-tight group-hover:text-rose-500 transition-colors">
                       {localizedStage.title}
                     </h4>
-                    <span className="text-xs sm:text-sm text-zinc-550 dark:text-zinc-400 font-medium leading-none">
+                    <span className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 font-medium leading-none">
                       {progress.answered} / {progress.total} {t('questions_count')}
                     </span>
                   </div>
@@ -233,7 +233,7 @@ export default function HomeScreen({
                       style={{ width: `${percentage}%` }}
                     />
                   </div>
-                  <span className="text-xs font-bold text-zinc-550 group-hover:text-zinc-700 dark:group-hover:text-zinc-200 font-mono">
+                  <span className="text-xs font-bold text-zinc-500 group-hover:text-zinc-700 dark:group-hover:text-zinc-200 font-mono">
                     {percentage}%
                   </span>
                 </div>
@@ -245,13 +245,13 @@ export default function HomeScreen({
 
       {/* Special extra options: Random Selection & Romantic Date mode */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 pt-2">
-        <div className="p-4 bg-gradient-to-r from-orange-400/10 via-rose-450/10 to-pink-500/10 dark:from-orange-950/20 dark:via-rose-950/20 dark:to-pink-950/20 rounded-[28px] border border-orange-100/50 dark:border-pink-900/30 flex items-center justify-between gap-4">
+        <div className="p-4 bg-gradient-to-r from-orange-400/10 via-rose-500/10 to-pink-500/10 dark:from-orange-950/20 dark:via-rose-950/20 dark:to-pink-950/20 rounded-[28px] border border-orange-100/50 dark:border-pink-900/30 flex items-center justify-between gap-4">
           <div className="space-y-1 min-w-0">
             <h4 className="font-serif text-sm sm:text-[15px] font-black text-orange-600 dark:text-orange-300 flex items-center gap-1.5">
               <Shuffle className="w-4.5 h-4.5 text-orange-500 animate-spin-slow" />
               {t('quick_play')}
             </h4>
-            <p className="text-sm text-zinc-650 dark:text-zinc-350 leading-relaxed truncate lg:whitespace-normal lg:overflow-visible">
+            <p className="text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed truncate lg:whitespace-normal lg:overflow-visible">
               {t('quick_play_desc')}
             </p>
           </div>
@@ -260,7 +260,7 @@ export default function HomeScreen({
               audioSynth.playPop();
               onSelectStage('all');
             }}
-            className="px-4 py-2.5 bg-gradient-to-r from-orange-400 to-rose-450 text-white text-sm font-black uppercase rounded-xl shadow-md hover:from-orange-500 hover:to-rose-500 transition-all active:scale-95 whitespace-nowrap cursor-pointer"
+            className="px-4 py-2.5 bg-gradient-to-r from-orange-400 to-rose-500 text-white text-sm font-black uppercase rounded-xl shadow-md hover:from-orange-500 hover:to-rose-500 transition-all active:scale-95 whitespace-nowrap cursor-pointer"
           >
             {t('play_now')} ⚡
           </button>
@@ -268,11 +268,11 @@ export default function HomeScreen({
 
         <div className="p-4 bg-gradient-to-r from-indigo-500/10 via-purple-500/10 to-fuchsia-500/10 dark:from-indigo-950/20 dark:via-purple-950/20 dark:to-fuchsia-950/20 rounded-[28px] border border-indigo-100/50 dark:border-purple-900/30 flex items-center justify-between gap-4">
           <div className="space-y-1 min-w-0">
-            <h4 className="font-serif text-sm sm:text-[15px] font-black text-indigo-650 dark:text-indigo-300 flex items-center gap-1.5">
-              <Wine className="w-4.5 h-4.5 text-indigo-550 animate-pulse" />
+            <h4 className="font-serif text-sm sm:text-[15px] font-black text-indigo-600 dark:text-indigo-300 flex items-center gap-1.5">
+              <Wine className="w-4.5 h-4.5 text-indigo-500 animate-pulse" />
               {t('date_night_mode')}
             </h4>
-            <p className="text-sm text-zinc-650 dark:text-zinc-350 leading-relaxed truncate lg:whitespace-normal lg:overflow-visible">
+            <p className="text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed truncate lg:whitespace-normal lg:overflow-visible">
               {t('date_night_desc')}
             </p>
           </div>

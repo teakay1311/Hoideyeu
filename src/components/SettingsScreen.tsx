@@ -130,7 +130,7 @@ export default function SettingsScreen({
             audioSynth.playPop();
             onBack();
           }}
-          className="p-2 border border-zinc-100 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800 rounded-full text-zinc-650 dark:text-zinc-400 cursor-pointer"
+          className="p-2 border border-zinc-100 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800 rounded-full text-zinc-600 dark:text-zinc-400 cursor-pointer"
         >
           <ArrowLeft className="w-5 h-5" />
         </button>
@@ -160,7 +160,7 @@ export default function SettingsScreen({
               audioSynth.playPop();
               onEditProfile();
             }}
-            className="px-4 py-2 border border-zinc-200 dark:border-zinc-800 hover:bg-rose-50 dark:hover:bg-zinc-850 hover:text-rose-500 hover:border-rose-200 text-sm font-bold text-zinc-650 dark:text-zinc-300 rounded-xl transition-all active:scale-95 cursor-pointer"
+            className="px-4 py-2 border border-zinc-200 dark:border-zinc-800 hover:bg-rose-50 dark:hover:bg-zinc-800 hover:text-rose-500 hover:border-rose-200 text-sm font-bold text-zinc-600 dark:text-zinc-300 rounded-xl transition-all active:scale-95 cursor-pointer"
           >
             {t('edit_profile').replace(' ✏️', '')}
           </button>
@@ -168,7 +168,7 @@ export default function SettingsScreen({
       </div>
 
       {/* Interface Appearance settings */}
-      <div className="p-5 bg-white dark:bg-zinc-900 border border-zinc-105 dark:border-zinc-800 rounded-3xl space-y-4">
+      <div className="p-5 bg-white dark:bg-zinc-900 border border-zinc-100 dark:border-zinc-800 rounded-3xl space-y-4">
         <h3 className="text-sm font-bold text-rose-500 uppercase tracking-wider font-sans">{t('section_interface')}</h3>
         <div className="grid grid-cols-3 gap-2">
           {/* Light */}
@@ -189,7 +189,7 @@ export default function SettingsScreen({
             onClick={() => handleToggleTheme('dark')}
             className={`p-3 rounded-2xl border text-center flex flex-col items-center justify-center gap-1 transition-all cursor-pointer ${
               settings.theme === 'dark'
-                ? 'border-purple-400 bg-purple-550/[0.04] text-purple-400'
+                ? 'border-purple-400 bg-purple-500/[0.04] text-purple-400'
                 : 'border-zinc-100 dark:border-zinc-800 text-zinc-400 hover:bg-zinc-50 dark:hover:bg-zinc-950/20'
             }`}
           >
@@ -202,7 +202,7 @@ export default function SettingsScreen({
             onClick={() => handleToggleTheme('system')}
             className={`p-3 rounded-2xl border text-center flex flex-col items-center justify-center gap-1 transition-all cursor-pointer ${
               settings.theme === 'system'
-                ? 'border-zinc-300 dark:border-zinc-700 text-zinc-650 dark:text-zinc-300 bg-zinc-50 dark:bg-zinc-950'
+                ? 'border-zinc-300 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 bg-zinc-50 dark:bg-zinc-950'
                 : 'border-zinc-100 dark:border-zinc-800 text-zinc-400 hover:bg-zinc-50 dark:hover:bg-zinc-950/20'
             }`}
           >
@@ -213,7 +213,7 @@ export default function SettingsScreen({
       </div>
 
       {/* Audio and Haptic feedback */}
-      <div className="p-5 bg-white dark:bg-zinc-900 border border-zinc-105 dark:border-zinc-800 rounded-3xl space-y-4">
+      <div className="p-5 bg-white dark:bg-zinc-900 border border-zinc-100 dark:border-zinc-800 rounded-3xl space-y-4">
         <h3 className="text-sm font-bold text-rose-500 uppercase tracking-wider font-sans">{t('section_sound')}</h3>
         
         {/* Sound FX */}
@@ -238,7 +238,7 @@ export default function SettingsScreen({
         </div>
 
         {/* Haptic Feedback vibration toggle */}
-        <div className="border-t border-zinc-55 dark:border-zinc-850 pt-4 flex items-center justify-between gap-6">
+        <div className="border-t border-zinc-100 dark:border-zinc-800 pt-4 flex items-center justify-between gap-6">
           <div className="space-y-0.5 min-w-0 flex-1">
             <span className="block text-sm font-bold text-zinc-700 dark:text-zinc-300 flex items-center gap-1.5">
               <Vibrate className="w-4 h-4 text-rose-500" />
@@ -260,7 +260,7 @@ export default function SettingsScreen({
       </div>
 
       {/* Notifications system configuration */}
-      <div className="p-5 bg-white dark:bg-zinc-900 border border-zinc-105 dark:border-zinc-800 rounded-3xl space-y-4">
+      <div className="p-5 bg-white dark:bg-zinc-900 border border-zinc-100 dark:border-zinc-800 rounded-3xl space-y-4">
         <h3 className="text-sm font-bold text-rose-500 uppercase tracking-wider font-sans">{t('section_notification')}</h3>
         
         <div className="flex items-center justify-between gap-6">
@@ -299,14 +299,14 @@ export default function SettingsScreen({
               type="time"
               value={settings.dailyReminderTime}
               onChange={(e) => handleChangeReminderTime(e.target.value)}
-              className="px-3 py-1.5 text-sm font-black font-mono border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-800 dark:text-zinc-100 rounded-lg outline-none focus:border-rose-450"
+              className="px-3 py-1.5 text-sm font-black font-mono border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-800 dark:text-zinc-100 rounded-lg outline-none focus:border-rose-400"
             />
           </div>
         )}
       </div>
 
       {/* Languages preferences */}
-      <div className="p-5 bg-white dark:bg-zinc-900 border border-zinc-105 dark:border-zinc-800 rounded-3xl space-y-4">
+      <div className="p-5 bg-white dark:bg-zinc-900 border border-zinc-100 dark:border-zinc-800 rounded-3xl space-y-4">
         <h3 className="text-sm font-bold text-rose-500 uppercase tracking-wider font-sans">{t('section_language')}</h3>
         <div className="flex items-center justify-between flex-wrap gap-4">
           <span className="text-sm font-bold text-zinc-700 dark:text-zinc-300 flex items-center gap-1.5">
@@ -322,7 +322,7 @@ export default function SettingsScreen({
               }}
               className={`px-3 py-2 text-sm font-semibold rounded-xl border transition-all cursor-pointer ${
                 settings.language === 'vi'
-                  ? 'text-rose-500 bg-rose-50/50 dark:bg-rose-955/20 border-rose-200 font-extrabold'
+                  ? 'text-rose-500 bg-rose-50/50 dark:bg-rose-950/20 border-rose-200 font-extrabold'
                   : 'text-zinc-400 border-zinc-100 dark:border-zinc-800 hover:bg-zinc-50/50'
               }`}
             >
@@ -335,7 +335,7 @@ export default function SettingsScreen({
               }}
               className={`px-3 py-2 text-sm font-semibold rounded-xl border transition-all cursor-pointer ${
                 settings.language === 'en'
-                  ? 'text-rose-500 bg-rose-50/50 dark:bg-rose-955/20 border-rose-200 font-extrabold'
+                  ? 'text-rose-500 bg-rose-50/50 dark:bg-rose-950/20 border-rose-200 font-extrabold'
                   : 'text-zinc-400 border-zinc-100 dark:border-zinc-800 hover:bg-zinc-50/50'
               }`}
             >
@@ -364,7 +364,7 @@ export default function SettingsScreen({
           </button>
           
           {activeAccordion === 'terms' && (
-            <div className="mt-4 text-sm text-zinc-500 dark:text-zinc-400 leading-relaxed border-t border-zinc-50 dark:border-zinc-850 pt-3 space-y-2">
+            <div className="mt-4 text-sm text-zinc-500 dark:text-zinc-400 leading-relaxed border-t border-zinc-50 dark:border-zinc-800 pt-3 space-y-2">
               {lang === 'en' ? (
                 <>
                   <p>Welcome to <strong>Ask to Love</strong>. By accessing our application, both of you agree to these sweet sharing terms:</p>
@@ -406,7 +406,7 @@ export default function SettingsScreen({
           </button>
           
           {activeAccordion === 'privacy' && (
-            <div className="mt-4 text-sm text-zinc-500 dark:text-zinc-400 leading-relaxed border-t border-zinc-50 dark:border-zinc-850 pt-3 space-y-2">
+            <div className="mt-4 text-sm text-zinc-500 dark:text-zinc-400 leading-relaxed border-t border-zinc-50 dark:border-zinc-800 pt-3 space-y-2">
               {lang === 'en' ? (
                 <>
                   <p>The sacred privacy of your relationship is our highest protocol:</p>
@@ -448,7 +448,7 @@ export default function SettingsScreen({
                 onResetData();
               }
             }}
-            className="w-full py-3 bg-rose-50 dark:bg-[#200e0b] hover:bg-rose-100/60 dark:hover:bg-[#3d120a] text-sm font-bold text-rose-600 rounded-xl flex items-center justify-center gap-1.5 transition-colors cursor-pointer border border-rose-150"
+            className="w-full py-3 bg-rose-50 dark:bg-[#200e0b] hover:bg-rose-100/60 dark:hover:bg-[#3d120a] text-sm font-bold text-rose-600 rounded-xl flex items-center justify-center gap-1.5 transition-colors cursor-pointer border border-rose-200"
           >
             <Trash2 className="w-3.5 h-3.5" />
             {t('reset_button')}

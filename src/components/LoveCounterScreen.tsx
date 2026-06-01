@@ -4,6 +4,7 @@
  */
 
 import React, { useState, useMemo, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { motion } from 'motion/react';
 import { 
   Heart, 
@@ -23,6 +24,55 @@ import {
 import { LoveCounterData, UserSettings } from '../types';
 import { audioSynth } from '../utils/audio';
 import { TRANSLATIONS } from '../utils/language';
+
+const MS_PER_DAY = 1000 * 60 * 60 * 24;
+
+const parseDateValue = (dateVal: string | Date | null | undefined): Date | null => {
+  if (!dateVal) return null;
+
+  if (dateVal instanceof Date) {
+    return isNaN(dateVal.getTime()) ? null : new Date(dateVal.getTime());
+  }
+
+  const isoDate = dateVal.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (isoDate) {
+    const year = Number(isoDate[1]);
+    const monthIndex = Number(isoDate[2]) - 1;
+    const day = Number(isoDate[3]);
+    const localDate = new Date(year, monthIndex, day);
+    if (
+      localDate.getFullYear() === year &&
+      localDate.getMonth() === monthIndex &&
+      localDate.getDate() === day
+    ) {
+      return localDate;
+    }
+    return null;
+  }
+
+  const displayDate = dateVal.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (displayDate) {
+    const day = Number(displayDate[1]);
+    const monthIndex = Number(displayDate[2]) - 1;
+    const year = Number(displayDate[3]);
+    const localDate = new Date(year, monthIndex, day);
+    if (
+      localDate.getFullYear() === year &&
+      localDate.getMonth() === monthIndex &&
+      localDate.getDate() === day
+    ) {
+      return localDate;
+    }
+    return null;
+  }
+
+  const parsed = new Date(dateVal);
+  return isNaN(parsed.getTime()) ? null : parsed;
+};
+
+const getDateOnlyUtcTime = (dateVal: Date): number => {
+  return Date.UTC(dateVal.getFullYear(), dateVal.getMonth(), dateVal.getDate());
+};
 
 const formatDateToDDMMYYYY = (dateVal: string | Date | null | undefined): string => {
   if (!dateVal) return '';
@@ -59,9 +109,7 @@ const formatDateToDDMMYYYY = (dateVal: string | Date | null | undefined): string
 };
 
 const isValidDateValue = (dateVal: string | Date | null | undefined): boolean => {
-  if (!dateVal) return false;
-  const d = typeof dateVal === 'string' ? new Date(dateVal) : dateVal;
-  return !isNaN(d.getTime());
+  return parseDateValue(dateVal) !== null;
 };
 
 interface LoveCounterScreenProps {
@@ -117,14 +165,11 @@ export default function LoveCounterScreen({ data, settings, onSave, onBack }: Lo
   // Parse start date and calculate days together
   const daysInLove = useMemo(() => {
     try {
-      if (!isValidDateValue(startDate)) return 0;
-      const start = new Date(startDate);
+      const start = parseDateValue(startDate);
+      if (!start) return 0;
       const today = new Date();
-      // Reset hours to compare dates cleanly
-      start.setHours(0, 0, 0, 0);
-      today.setHours(0, 0, 0, 0);
-      const diffMs = today.getTime() - start.getTime();
-      const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+      const diffMs = getDateOnlyUtcTime(today) - getDateOnlyUtcTime(start);
+      const diffDays = Math.floor(diffMs / MS_PER_DAY);
       if (isNaN(diffDays)) return 0;
       return Math.max(0, diffDays);
     } catch {
@@ -195,13 +240,13 @@ export default function LoveCounterScreen({ data, settings, onSave, onBack }: Lo
     today.setHours(0, 0, 0, 0);
 
     const getDaysUntil = (targetDate: Date) => {
-      const diff = targetDate.getTime() - today.getTime();
-      return Math.ceil(diff / (1000 * 60 * 60 * 24));
+      const diff = getDateOnlyUtcTime(targetDate) - getDateOnlyUtcTime(today);
+      return Math.round(diff / MS_PER_DAY);
     };
 
     const getNextOccurrence = (birthStr: string) => {
-      if (!isValidDateValue(birthStr)) return { nextDate: null, isToday: false, daysLeft: 999 };
-      const birth = new Date(birthStr);
+      const birth = parseDateValue(birthStr);
+      if (!birth) return { nextDate: null, isToday: false, daysLeft: 999 };
       const next = new Date(today.getFullYear(), birth.getMonth(), birth.getDate());
       if (next.getTime() < today.getTime()) {
         next.setFullYear(today.getFullYear() + 1);
@@ -239,12 +284,12 @@ export default function LoveCounterScreen({ data, settings, onSave, onBack }: Lo
 
     // 3. Common milestones like 100, 200, 500, 1000 days
     const romanticDays = [100, 200, 300, 500, 1000, 1500, 2000, 3000, 5000];
-    const start = new Date(startDate);
+    const start = parseDateValue(startDate);
 
-    if (isValidDateValue(startDate)) {
+    if (start) {
       romanticDays.forEach(dayCount => {
         if (daysInLove <= dayCount) {
-          const milestoneDate = new Date(start.getTime() + dayCount * 24 * 60 * 60 * 1000);
+          const milestoneDate = new Date(start.getFullYear(), start.getMonth(), start.getDate() + dayCount);
           milestoneDate.setHours(0, 0, 0, 0);
           const daysLeft = getDaysUntil(milestoneDate);
           if (daysLeft >= 0 && !isNaN(daysLeft)) {
@@ -316,7 +361,7 @@ export default function LoveCounterScreen({ data, settings, onSave, onBack }: Lo
 
       {/* Celebratory Banner if active today */}
       {activeCelebrations.length > 0 && (
-        <div className="p-4 bg-gradient-to-r from-amber-450 via-rose-500 to-pink-500 rounded-2xl text-white shadow-lg flex items-center gap-3 border border-amber-300/40 relative overflow-hidden animate-fade-in">
+        <div className="p-4 bg-gradient-to-r from-amber-400 via-rose-500 to-pink-500 rounded-2xl text-white shadow-lg flex items-center gap-3 border border-amber-300/40 relative overflow-hidden animate-fade-in">
             {/* Ambient animating decor sparkles */}
             <div className="absolute right-2 -bottom-2 opacity-25 text-5xl">🎁</div>
             <Sparkles className="w-5 h-5 text-amber-200 animate-pulse shrink-0" />
@@ -334,7 +379,7 @@ export default function LoveCounterScreen({ data, settings, onSave, onBack }: Lo
       )}
 
       {/* Main Counter Graphic Box */}
-      <div className="relative p-8 lg:p-10 bg-gradient-to-br from-rose-500/90 to-pink-500/95 dark:from-[#35100f] dark:to-[#4e1518] rounded-[36px] text-white shadow-soft dark:shadow-soft-dark border border-rose-450/20 overflow-hidden flex flex-col items-center justify-center min-h-[260px] lg:min-h-[330px]">
+      <div className="relative p-8 lg:p-10 bg-gradient-to-br from-rose-500/90 to-pink-500/95 dark:from-[#35100f] dark:to-[#4e1518] rounded-[36px] text-white shadow-soft dark:shadow-soft-dark border border-rose-400/20 overflow-hidden flex flex-col items-center justify-center min-h-[260px] lg:min-h-[330px]">
         {/* Pulsing heart background halo */}
         <motion.div 
           animate={{ scale: [1, 1.15, 1] }} 
@@ -374,7 +419,7 @@ export default function LoveCounterScreen({ data, settings, onSave, onBack }: Lo
               className="p-3 bg-white rounded-full shadow-lg border border-rose-100 flex items-center justify-center relative"
             >
               <Heart className="w-6 h-6 fill-red-500 text-red-500 drop-shadow-sm" />
-              <span className="absolute inset-0 rounded-full bg-red-450/20 animate-ping -z-10" />
+              <span className="absolute inset-0 rounded-full bg-red-400/20 animate-ping -z-10" />
             </motion.div>
           </div>
 
@@ -433,7 +478,7 @@ export default function LoveCounterScreen({ data, settings, onSave, onBack }: Lo
                   {milestone.type.startsWith('birthday') ? <Gift className="w-4.5 h-4.5" /> : <Sparkles className="w-4.5 h-4.5" />}
                 </div>
                 <div className="space-y-1">
-                  <span className="block text-base font-black text-zinc-900 dark:text-zinc-105 leading-none">
+                  <span className="block text-base font-black text-zinc-900 dark:text-zinc-100 leading-none">
                     {milestone.title}
                   </span>
                   <span className="block text-sm text-zinc-500 dark:text-zinc-400 font-semibold leading-snug">
@@ -458,11 +503,11 @@ export default function LoveCounterScreen({ data, settings, onSave, onBack }: Lo
       </div>
 
       {/* Edit modal popup calendar form */}
-      {isEditModalOpen && (
+      {isEditModalOpen && typeof document !== 'undefined' && createPortal((
         <div id="love-edit-modal-overlay" className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
           <div
             id="love-edit-modal-box"
-            className="w-full max-w-sm overflow-hidden bg-white dark:bg-zinc-900 border border-zinc-100 dark:border-zinc-850 rounded-3xl shadow-2xl flex flex-col max-h-[90vh] animate-fade-in"
+            className="w-full max-w-sm overflow-hidden bg-white dark:bg-zinc-900 border border-zinc-100 dark:border-zinc-800 rounded-3xl shadow-2xl flex flex-col max-h-[calc(100dvh-2rem)] animate-fade-in"
           >
               <div className="p-5 pb-4 border-b border-rose-50 dark:border-zinc-800 flex items-center justify-between bg-gradient-to-r from-rose-50/20 to-pink-50/20">
                 <h4 className="font-serif text-lg font-bold text-zinc-900 dark:text-zinc-100">
@@ -487,7 +532,7 @@ export default function LoveCounterScreen({ data, settings, onSave, onBack }: Lo
                     <label className="text-xs font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-wide">{t('edit_name')}</label>
                     <input
                       type="text"
-                      className="w-full px-3 py-2.5 text-sm font-semibold bg-white dark:bg-zinc-900 text-zinc-800 dark:text-zinc-100 border border-zinc-200 dark:border-zinc-850 rounded-xl outline-none focus:border-rose-450"
+                      className="w-full px-3 py-2.5 text-sm font-semibold bg-white dark:bg-zinc-900 text-zinc-800 dark:text-zinc-100 border border-zinc-200 dark:border-zinc-800 rounded-xl outline-none focus:border-rose-400"
                       value={partnerAName}
                       onChange={(e) => setPartnerAName(e.target.value)}
                       maxLength={15}
@@ -498,7 +543,7 @@ export default function LoveCounterScreen({ data, settings, onSave, onBack }: Lo
                     <label className="text-xs font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-wide">{t('edit_birthday')}</label>
                     <input
                       type="date"
-                      className="w-full px-3 py-2.5 text-sm font-semibold bg-white dark:bg-zinc-900 text-zinc-800 dark:text-zinc-100 border border-zinc-200 dark:border-zinc-850 rounded-xl outline-none focus:border-rose-450"
+                      className="w-full px-3 py-2.5 text-sm font-semibold bg-white dark:bg-zinc-900 text-zinc-800 dark:text-zinc-100 border border-zinc-200 dark:border-zinc-800 rounded-xl outline-none focus:border-rose-400"
                       value={partnerABirthday}
                       onChange={(e) => setPartnerABirthday(e.target.value)}
                     />
@@ -525,7 +570,7 @@ export default function LoveCounterScreen({ data, settings, onSave, onBack }: Lo
                       <button
                         type="button"
                         onClick={() => fileInputRefA.current?.click()}
-                        className="px-3 py-2 bg-white dark:bg-zinc-900 hover:bg-zinc-100 text-xs font-bold border border-zinc-200 dark:border-zinc-800 text-zinc-650 dark:text-zinc-350 rounded-lg flex items-center gap-1 cursor-pointer"
+                        className="px-3 py-2 bg-white dark:bg-zinc-900 hover:bg-zinc-100 text-xs font-bold border border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400 rounded-lg flex items-center gap-1 cursor-pointer"
                       >
                         <Camera className="w-3 h-3" />
                         {lang === 'en' ? 'Upload Image' : 'Chọn hình ảnh'}
@@ -544,7 +589,7 @@ export default function LoveCounterScreen({ data, settings, onSave, onBack }: Lo
                     <label className="text-xs font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-wide">{t('edit_name')}</label>
                     <input
                       type="text"
-                      className="w-full px-3 py-2.5 text-sm font-semibold bg-white dark:bg-zinc-900 text-zinc-800 dark:text-zinc-100 border border-zinc-200 dark:border-zinc-850 rounded-xl outline-none focus:border-rose-450"
+                      className="w-full px-3 py-2.5 text-sm font-semibold bg-white dark:bg-zinc-900 text-zinc-800 dark:text-zinc-100 border border-zinc-200 dark:border-zinc-800 rounded-xl outline-none focus:border-rose-400"
                       value={partnerBName}
                       onChange={(e) => setPartnerBName(e.target.value)}
                       maxLength={15}
@@ -555,7 +600,7 @@ export default function LoveCounterScreen({ data, settings, onSave, onBack }: Lo
                     <label className="text-xs font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-wide">{t('edit_birthday')}</label>
                     <input
                       type="date"
-                      className="w-full px-3 py-2.5 text-sm font-semibold bg-white dark:bg-zinc-900 text-zinc-800 dark:text-zinc-100 border border-zinc-200 dark:border-zinc-850 rounded-xl outline-none focus:border-rose-450"
+                      className="w-full px-3 py-2.5 text-sm font-semibold bg-white dark:bg-zinc-900 text-zinc-800 dark:text-zinc-100 border border-zinc-200 dark:border-zinc-800 rounded-xl outline-none focus:border-rose-400"
                       value={partnerBBirthday}
                       onChange={(e) => setPartnerBBirthday(e.target.value)}
                     />
@@ -582,7 +627,7 @@ export default function LoveCounterScreen({ data, settings, onSave, onBack }: Lo
                       <button
                         type="button"
                         onClick={() => fileInputRefB.current?.click()}
-                        className="px-3 py-2 bg-white dark:bg-zinc-900 hover:bg-zinc-100 text-xs font-bold border border-zinc-200 dark:border-zinc-800 text-zinc-650 dark:text-zinc-350 rounded-lg flex items-center gap-1 cursor-pointer"
+                        className="px-3 py-2 bg-white dark:bg-zinc-900 hover:bg-zinc-100 text-xs font-bold border border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400 rounded-lg flex items-center gap-1 cursor-pointer"
                       >
                         <Camera className="w-3 h-3" />
                         {lang === 'en' ? 'Upload Image' : 'Chọn hình ảnh'}
@@ -601,7 +646,7 @@ export default function LoveCounterScreen({ data, settings, onSave, onBack }: Lo
                     <input
                       type="date"
                       required
-                      className="w-full pl-9 pr-3 py-3 text-sm font-bold bg-white dark:bg-zinc-900 text-zinc-800 dark:text-zinc-100 border border-rose-200 dark:border-zinc-800 rounded-xl outline-none focus:border-rose-450 focus:ring-1 focus:ring-rose-300"
+                      className="w-full pl-9 pr-3 py-3 text-sm font-bold bg-white dark:bg-zinc-900 text-zinc-800 dark:text-zinc-100 border border-rose-200 dark:border-zinc-800 rounded-xl outline-none focus:border-rose-400 focus:ring-1 focus:ring-rose-300"
                       value={startDate}
                       onChange={(e) => setStartDate(e.target.value)}
                     />
@@ -621,7 +666,7 @@ export default function LoveCounterScreen({ data, settings, onSave, onBack }: Lo
               </div>
           </div>
         </div>
-      )}
+      ), document.body)}
     </div>
   );
 }

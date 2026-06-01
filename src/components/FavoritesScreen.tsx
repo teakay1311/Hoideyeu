@@ -80,7 +80,7 @@ export default function FavoritesScreen({
             audioSynth.playPop();
             onBack();
           }}
-          className="p-2 border border-zinc-150 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800 rounded-full text-zinc-650 dark:text-zinc-400 cursor-pointer transition-colors"
+          className="p-2 border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800 rounded-full text-zinc-600 dark:text-zinc-400 cursor-pointer transition-colors"
         >
           <ArrowLeft className="w-5 h-5" />
         </button>
@@ -95,7 +95,7 @@ export default function FavoritesScreen({
       </div>
 
       {/* Main search and filter bento cards */}
-      <div className="p-5 bg-white dark:bg-zinc-900 border border-zinc-150 dark:border-zinc-805 rounded-[28px] space-y-4 shadow-soft">
+      <div className="p-5 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-[28px] space-y-4 shadow-soft">
         {/* Search bar input representation */}
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400" />
@@ -104,7 +104,7 @@ export default function FavoritesScreen({
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder={lang === 'en' ? "Search question phrases..." : "Tìm kiếm nội dung câu hỏi..."}
-            className="w-full pl-10 pr-4 py-3 bg-zinc-50 dark:bg-zinc-950/50 border border-zinc-200 dark:border-zinc-800 rounded-xl text-sm font-medium text-zinc-800 dark:text-zinc-200 focus:outline-none focus:border-rose-450 focus:ring-1 focus:ring-rose-400/20"
+            className="w-full pl-10 pr-4 py-3 bg-zinc-50 dark:bg-zinc-950/50 border border-zinc-200 dark:border-zinc-800 rounded-xl text-sm font-medium text-zinc-800 dark:text-zinc-200 focus:outline-none focus:border-rose-400 focus:ring-1 focus:ring-rose-400/20"
           />
         </div>
 
@@ -218,7 +218,7 @@ export default function FavoritesScreen({
             ))
           ) : (
             <div
-              className="py-16 bg-zinc-50/50 dark:bg-zinc-900/10 border border-dashed border-zinc-200 dark:border-zinc-850 rounded-3xl text-center space-y-3 lg:col-span-2 animate-fade-in"
+              className="py-16 bg-zinc-50/50 dark:bg-zinc-900/10 border border-dashed border-zinc-200 dark:border-zinc-800 rounded-3xl text-center space-y-3 lg:col-span-2 animate-fade-in"
             >
               <div className="inline-flex p-4 bg-zinc-100 dark:bg-zinc-900/50 rounded-full text-zinc-400">
                 <BookMarked className="w-6 h-6" />

@@ -190,7 +190,7 @@ export default function HistoryScreen({
               audioSynth.playPop();
               onBack();
             }}
-            className="p-2 border border-zinc-100 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800 rounded-full text-zinc-650 dark:text-zinc-400"
+            className="p-2 border border-zinc-100 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800 rounded-full text-zinc-600 dark:text-zinc-400"
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
@@ -247,7 +247,7 @@ export default function HistoryScreen({
 
       {/* Selection Tool Bar when active */}
       {filteredEvents.length > 0 && (
-        <div className="p-3 bg-zinc-50/60 dark:bg-zinc-900/40 border border-zinc-100 dark:border-zinc-805 rounded-2xl flex items-center justify-between gap-3 flex-wrap">
+        <div className="p-3 bg-zinc-50/60 dark:bg-zinc-900/40 border border-zinc-100 dark:border-zinc-800 rounded-2xl flex items-center justify-between gap-3 flex-wrap">
           <div className="flex items-center gap-2">
             <button
               onClick={handleSelectAll}
@@ -276,7 +276,7 @@ export default function HistoryScreen({
       )}
 
       {/* Tabs selectors for filters */}
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 select-none scrollbar-none">
+      <div className="flex flex-wrap items-center gap-1.5 pb-1 select-none">
         <button
           onClick={() => { audioSynth.playPop(); setActiveTab('all'); setSelectedIds([]); }}
           className={`px-3 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition-colors ${
@@ -351,7 +351,7 @@ export default function HistoryScreen({
                       {isSelected ? (
                         <CheckSquare className="w-4 h-4 text-rose-500 shrink-0" />
                       ) : (
-                        <Square className="w-4 h-4 text-zinc-350 shrink-0 hover:text-rose-350" />
+                        <Square className="w-4 h-4 text-zinc-400 shrink-0 hover:text-rose-400" />
                       )}
                     </div>
 
@@ -404,7 +404,7 @@ export default function HistoryScreen({
             })
           ) : (
             <div
-              className="py-12 bg-zinc-50/55 dark:bg-zinc-900/15 border border-dashed border-zinc-200 dark:border-zinc-850 rounded-3xl text-center space-y-2.5 lg:col-span-2 animate-fade-in"
+              className="py-12 bg-zinc-50/55 dark:bg-zinc-900/15 border border-dashed border-zinc-200 dark:border-zinc-800 rounded-3xl text-center space-y-2.5 lg:col-span-2 animate-fade-in"
             >
               <div className="inline-flex p-4 bg-zinc-100 dark:bg-zinc-900 rounded-full text-zinc-400">
                 <History className="w-6 h-6" />

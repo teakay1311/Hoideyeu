@@ -78,7 +78,7 @@ export default function StagesScreen({ onBack, onLaunchGame, answeredIds, settin
             audioSynth.playPop();
             onBack();
           }}
-          className="p-2 border border-zinc-150 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800 rounded-full text-zinc-650 dark:text-zinc-400 cursor-pointer"
+          className="p-2 border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800 rounded-full text-zinc-600 dark:text-zinc-400 cursor-pointer"
         >
           <ArrowLeft className="w-5 h-5" />
         </button>
@@ -111,7 +111,7 @@ export default function StagesScreen({ onBack, onLaunchGame, answeredIds, settin
                 className={`w-full p-4 border text-left rounded-[28px] transition-all relative overflow-hidden flex flex-col md:flex-row md:items-center justify-between gap-4 cursor-pointer ${
                   isSelected 
                     ? 'bg-gradient-to-tr from-red-50/10 to-rose-50/15 dark:from-[#2e1917]/40 dark:to-zinc-900 border-red-400/80 dark:border-red-900/60 ring-2 ring-red-400/10 shadow-soft'
-                    : 'bg-white dark:bg-zinc-900 hover:bg-zinc-50 dark:hover:bg-zinc-800/60 border-zinc-150/60 dark:border-zinc-800'
+                    : 'bg-white dark:bg-zinc-900 hover:bg-zinc-50 dark:hover:bg-zinc-800/60 border-zinc-200/60 dark:border-zinc-800'
                 }`}
               >
                 {/* Highlight bar inside card */}
@@ -124,7 +124,7 @@ export default function StagesScreen({ onBack, onLaunchGame, answeredIds, settin
                   <div className="space-y-1">
                     <h3 className="font-serif text-lg font-bold text-zinc-800 dark:text-zinc-100 flex items-center gap-2">
                       {localizedStageInfo.title}
-                      {isSelected && <span className="text-red-450 text-xs px-2 py-0.5 rounded-full bg-red-50 dark:bg-red-950/40 border border-red-100/40 dark:border-red-900/50 font-bold">{lang === 'en' ? 'Selected' : 'Đang chọn'}</span>}
+                      {isSelected && <span className="text-red-500 text-xs px-2 py-0.5 rounded-full bg-red-50 dark:bg-red-950/40 border border-red-100/40 dark:border-red-900/50 font-bold">{lang === 'en' ? 'Selected' : 'Đang chọn'}</span>}
                     </h3>
                     <p className="text-sm text-zinc-500 dark:text-zinc-400 leading-relaxed pr-2">
                       {localizedStageInfo.description}
@@ -154,7 +154,7 @@ export default function StagesScreen({ onBack, onLaunchGame, answeredIds, settin
         {/* Options and Launch Settings */}
         <div 
           key={selectedStage}
-          className="p-6 bg-zinc-50 dark:bg-zinc-900/40 border border-zinc-150 dark:border-zinc-800 rounded-[28px] space-y-6 shadow-soft lg:sticky lg:top-0 animate-fade-in"
+          className="p-6 bg-zinc-50 dark:bg-zinc-900/40 border border-zinc-200 dark:border-zinc-800 rounded-[28px] space-y-6 shadow-soft lg:sticky lg:top-0 animate-fade-in"
         >
         <div className="space-y-1">
           <h4 className="text-sm font-bold text-red-400 uppercase tracking-wider font-sans">{t('deep_filter')}</h4>
@@ -172,7 +172,7 @@ export default function StagesScreen({ onBack, onLaunchGame, answeredIds, settin
             className={`p-3.5 border rounded-2xl text-center flex flex-col items-center justify-center gap-1 transition-all cursor-pointer ${
               selectedLevel === 'all'
                 ? 'bg-white dark:bg-zinc-900 border-red-400 dark:border-red-900 text-red-500 font-bold shadow-soft'
-                : 'bg-white/40 dark:bg-zinc-950/20 border-zinc-150/40 dark:border-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-900 text-zinc-500 dark:text-zinc-400'
+                : 'bg-white/40 dark:bg-zinc-950/20 border-zinc-200/40 dark:border-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-900 text-zinc-500 dark:text-zinc-400'
             }`}
           >
             <span className="text-sm font-semibold">{t('tab_all')}</span>
@@ -188,7 +188,7 @@ export default function StagesScreen({ onBack, onLaunchGame, answeredIds, settin
             className={`p-3.5 border rounded-2xl text-center flex flex-col items-center justify-center gap-1 transition-all cursor-pointer ${
               selectedLevel === 'nhe_nhang'
                 ? 'bg-white dark:bg-zinc-900 border-red-400 dark:border-red-900 text-red-500 font-bold shadow-soft'
-                : 'bg-white/40 dark:bg-zinc-950/20 border-zinc-150/40 dark:border-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-900 text-zinc-500 dark:text-zinc-400'
+                : 'bg-white/40 dark:bg-zinc-950/20 border-zinc-200/40 dark:border-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-900 text-zinc-500 dark:text-zinc-400'
             }`}
           >
             <span className="text-sm font-semibold flex items-center gap-1">
@@ -206,7 +206,7 @@ export default function StagesScreen({ onBack, onLaunchGame, answeredIds, settin
             className={`p-3.5 border rounded-2xl text-center flex flex-col items-center justify-center gap-1 transition-all cursor-pointer ${
               selectedLevel === 'sau_sac'
                 ? 'bg-white dark:bg-zinc-900 border-red-400 dark:border-red-900 text-red-500 font-bold shadow-soft'
-                : 'bg-white/40 dark:bg-zinc-950/20 border-zinc-150/40 dark:border-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-900 text-zinc-500 dark:text-zinc-400'
+                : 'bg-white/40 dark:bg-zinc-950/20 border-zinc-200/40 dark:border-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-900 text-zinc-500 dark:text-zinc-400'
             }`}
           >
             <span className="text-sm font-semibold flex items-center gap-1 text-purple-600 dark:text-purple-400">

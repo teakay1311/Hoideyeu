@@ -374,7 +374,7 @@ export default function QuestionScreen({
             audioSynth.playPop();
             onBack();
           }}
-          className="flex items-center gap-1.5 text-sm font-semibold text-zinc-500 hover:text-zinc-750 px-3 py-1.5 border border-zinc-150 dark:border-zinc-805 rounded-full bg-white dark:bg-zinc-900 transition-colors cursor-pointer"
+          className="flex items-center gap-1.5 text-sm font-semibold text-zinc-500 hover:text-zinc-700 px-3 py-1.5 border border-zinc-200 dark:border-zinc-800 rounded-full bg-white dark:bg-zinc-900 transition-colors cursor-pointer"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           {t('leave_room')}
@@ -386,10 +386,10 @@ export default function QuestionScreen({
       </div>
 
       <div className="hidden lg:flex flex-wrap items-center justify-end gap-2 -mt-1 text-xs font-bold text-zinc-400 dark:text-zinc-500">
-        <span className="px-2 py-1 rounded-lg border border-zinc-100 dark:border-zinc-850 bg-white/70 dark:bg-zinc-900/70">← {lang === 'en' ? 'Skip' : 'Bỏ qua'}</span>
-        <span className="px-2 py-1 rounded-lg border border-zinc-100 dark:border-zinc-850 bg-white/70 dark:bg-zinc-900/70">→ {lang === 'en' ? 'Answered' : 'Đã trả lời'}</span>
-        <span className="px-2 py-1 rounded-lg border border-zinc-100 dark:border-zinc-850 bg-white/70 dark:bg-zinc-900/70">F {lang === 'en' ? 'Favorite' : 'Lưu'}</span>
-        <span className="px-2 py-1 rounded-lg border border-zinc-100 dark:border-zinc-850 bg-white/70 dark:bg-zinc-900/70">C {lang === 'en' ? 'Copy' : 'Sao chép'}</span>
+        <span className="px-2 py-1 rounded-lg border border-zinc-100 dark:border-zinc-800 bg-white/70 dark:bg-zinc-900/70">← {lang === 'en' ? 'Skip' : 'Bỏ qua'}</span>
+        <span className="px-2 py-1 rounded-lg border border-zinc-100 dark:border-zinc-800 bg-white/70 dark:bg-zinc-900/70">→ {lang === 'en' ? 'Answered' : 'Đã trả lời'}</span>
+        <span className="px-2 py-1 rounded-lg border border-zinc-100 dark:border-zinc-800 bg-white/70 dark:bg-zinc-900/70">F {lang === 'en' ? 'Favorite' : 'Lưu'}</span>
+        <span className="px-2 py-1 rounded-lg border border-zinc-100 dark:border-zinc-800 bg-white/70 dark:bg-zinc-900/70">C {lang === 'en' ? 'Copy' : 'Sao chép'}</span>
       </div>
 
       <>
@@ -415,7 +415,7 @@ export default function QuestionScreen({
                 setDragX(0);
               }}
               style={{ x: dragX, rotate: dragX * 0.04 }}
-              className="relative p-5 sm:p-7 lg:p-8 min-h-[300px] sm:min-h-[330px] lg:min-h-[360px] lg:h-[46vh] lg:max-h-[430px] bg-white dark:bg-zinc-900 border border-zinc-150/65 dark:border-zinc-800/80 rounded-[28px] lg:rounded-[32px] shadow-soft dark:shadow-soft-dark flex flex-col justify-between overflow-hidden cursor-grab active:cursor-grabbing select-none touch-pan-y"
+              className="relative p-5 sm:p-7 lg:p-8 min-h-[300px] sm:min-h-[330px] lg:min-h-[360px] lg:h-[46vh] lg:max-h-[430px] bg-white dark:bg-zinc-900 border border-zinc-200/65 dark:border-zinc-800/80 rounded-[28px] lg:rounded-[32px] shadow-soft dark:shadow-soft-dark flex flex-col justify-between overflow-hidden cursor-grab active:cursor-grabbing select-none touch-pan-y"
             >
               {/* Swipe Indicators */}
               {dragX > 15 && (
@@ -459,7 +459,7 @@ export default function QuestionScreen({
                   <span className={`px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider border border-dashed ${
                     currentQuestion.level === 'sau_sac'
                       ? 'border-purple-300 text-purple-600 bg-purple-50/20'
-                      : 'border-zinc-200 text-zinc-500 dark:border-zinc-800 dark:text-zinc-550'
+                      : 'border-zinc-200 text-zinc-500 dark:border-zinc-800 dark:text-zinc-500'
                   }`}>
                     {currentQuestion.level === 'sau_sac' ? `${t('type_deep')} 🌌` : `${t('type_light')} 🧸`}
                   </span>
@@ -493,7 +493,7 @@ export default function QuestionScreen({
               </div>
 
               {/* Bottom Utilities row */}
-              <div className="flex items-center justify-between gap-3 border-t border-zinc-100 dark:border-zinc-805 pt-4">
+              <div className="flex items-center justify-between gap-3 border-t border-zinc-100 dark:border-zinc-800 pt-4">
                 <span className="text-xs text-zinc-400 dark:text-zinc-500 font-mono flex items-center gap-1">
                   <Activity className="w-3.5 h-3.5 text-zinc-400" />
                   {lang === 'en' ? 'Category: ' : 'Chủ đề: '}{TRANSLATE_CATEGORY[lang][currentQuestion.category] || (activeCategoryDetails?.label)}
@@ -502,7 +502,7 @@ export default function QuestionScreen({
                 <button
                   onClick={handleShareQuestion}
                   title="Chia sẻ câu hỏi này"
-                  className="p-2 border border-zinc-150 dark:border-zinc-800 rounded-xl text-zinc-500 hover:text-red-400 hover:bg-red-50/10 dark:hover:bg-red-950/10 transition-colors flex items-center gap-1 text-xs font-bold cursor-pointer"
+                  className="p-2 border border-zinc-200 dark:border-zinc-800 rounded-xl text-zinc-500 hover:text-red-400 hover:bg-red-50/10 dark:hover:bg-red-950/10 transition-colors flex items-center gap-1 text-xs font-bold cursor-pointer"
                 >
                   <Share2 className="w-3.5 h-3.5" />
                   {lang === 'en' ? 'Copy Question' : 'Sao chép câu hỏi'}
@@ -520,8 +520,8 @@ export default function QuestionScreen({
                   disabled={currIndex === 0}
                   className={`min-h-12 p-3 border rounded-[18px] flex items-center justify-center transition-all cursor-pointer ${
                     currIndex === 0
-                      ? 'border-zinc-100 text-zinc-300 cursor-not-allowed dark:border-zinc-900 dark:text-zinc-808'
-                      : 'border-zinc-150 bg-white hover:bg-zinc-50 text-zinc-650 dark:border-zinc-850 dark:bg-zinc-900 dark:text-zinc-400 shadow-soft'
+                      ? 'border-zinc-100 text-zinc-300 cursor-not-allowed dark:border-zinc-900 dark:text-zinc-700'
+                      : 'border-zinc-200 bg-white hover:bg-zinc-50 text-zinc-600 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400 shadow-soft'
                   }`}
                   title={lang === 'en' ? "Back" : "Quay lại câu trước"}
                 >
@@ -531,7 +531,7 @@ export default function QuestionScreen({
                 {/* 2. Bỏ qua option */}
                 <button
                   onClick={handleSkip}
-                  className="min-h-12 py-3 px-3 border border-zinc-150 bg-white hover:bg-zinc-50 text-zinc-650 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400 text-center text-sm font-extrabold rounded-[18px] transition-all shadow-soft cursor-pointer"
+                  className="min-h-12 py-3 px-3 border border-zinc-200 bg-white hover:bg-zinc-50 text-zinc-600 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400 text-center text-sm font-extrabold rounded-[18px] transition-all shadow-soft cursor-pointer"
                 >
                   {lang === 'en' ? "Skip Question 👀" : "Bỏ qua câu này 👀"}
                 </button>
@@ -548,7 +548,7 @@ export default function QuestionScreen({
                 {/* 4. Câu tiếp theo trigger if you just want to progress without marking */}
                 <button
                   onClick={handleNext}
-                  className="min-h-12 py-3 px-3 bg-zinc-50 hover:bg-zinc-100 dark:bg-zinc-900 dark:hover:bg-zinc-800 select-none text-zinc-650 dark:text-zinc-300 text-sm font-bold rounded-[18px] border border-zinc-150 dark:border-zinc-800 flex items-center justify-center gap-1 transition-colors cursor-pointer col-span-2 sm:col-span-1"
+                  className="min-h-12 py-3 px-3 bg-zinc-50 hover:bg-zinc-100 dark:bg-zinc-900 dark:hover:bg-zinc-800 select-none text-zinc-600 dark:text-zinc-300 text-sm font-bold rounded-[18px] border border-zinc-200 dark:border-zinc-800 flex items-center justify-center gap-1 transition-colors cursor-pointer col-span-2 sm:col-span-1"
                 >
                   {lang === 'en' ? 'Next Question' : 'Câu tiếp theo'}
                   <ChevronRight className="w-4 h-4" />
@@ -560,7 +560,7 @@ export default function QuestionScreen({
                   className={`min-h-12 p-3 border rounded-[18px] flex items-center justify-center transition-all cursor-pointer col-span-2 sm:col-span-1 ${
                     isFavorited
                       ? 'bg-rose-500 border-rose-500 text-white shadow-soft'
-                      : 'border-zinc-150 bg-white hover:bg-red-50/50 text-red-400 dark:border-zinc-800 dark:bg-zinc-900'
+                      : 'border-zinc-200 bg-white hover:bg-red-50/50 text-red-400 dark:border-zinc-800 dark:bg-zinc-900'
                   }`}
                   title={isFavorited ? "Bỏ lưu" : "Lưu yêu thích"}
                 >
@@ -573,7 +573,7 @@ export default function QuestionScreen({
           /* State 2: Reach the end boundary menu */
           <div
             key="completion-card"
-            className="p-8 bg-white dark:bg-zinc-900 border border-zinc-150 dark:border-zinc-800 rounded-[32px] shadow-soft text-center space-y-6 animate-fade-in"
+            className="p-8 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-[32px] shadow-soft text-center space-y-6 animate-fade-in"
           >
             <div className="flex justify-center">
               <div className="w-16 h-16 bg-red-50/50 dark:bg-red-950/40 rounded-full flex items-center justify-center text-4xl animate-bounce">
@@ -585,7 +585,7 @@ export default function QuestionScreen({
               <h3 className="font-serif text-xl font-bold text-zinc-900 dark:text-zinc-100">
                 {lang === 'en' ? "Congratulations!" : "Chúc mừng hai bạn!"}
               </h3>
-              <p className="text-sm text-zinc-500 dark:text-zinc-405 px-6 leading-relaxed">
+              <p className="text-sm text-zinc-500 dark:text-zinc-400 px-6 leading-relaxed">
                 {lang === 'en' 
                   ? "You have browsed all matching questions of this relationship chapter. Every conversation builds stronger trust and love."
                   : "Bạn đã lướt hết danh sách câu hỏi hoạt động của giai đoạn này rồi. Từng buổi chuyện trò là từng viên gạch xây đắp tin yêu bền vững."}
@@ -593,7 +593,7 @@ export default function QuestionScreen({
             </div>
 
             {/* List of active results indicators */}
-            <div className="grid grid-cols-2 gap-3 p-4 bg-zinc-50 dark:bg-zinc-950/50 rounded-2xl border border-zinc-150 dark:border-zinc-800">
+            <div className="grid grid-cols-2 gap-3 p-4 bg-zinc-50 dark:bg-zinc-950/50 rounded-2xl border border-zinc-200 dark:border-zinc-800">
               <div className="text-center">
                 <span className="block text-xl font-black text-zinc-800 dark:text-zinc-200">
                   {baseQuestions.filter(q => stats.answeredIds.includes(q.id)).length}
@@ -623,7 +623,7 @@ export default function QuestionScreen({
               {/* 1. Chơi lại từ đầu */}
               <button
                 onClick={handleResetProgress}
-                className="w-full py-3 bg-white hover:bg-zinc-50 dark:bg-zinc-950 dark:hover:bg-zinc-900 text-zinc-750 dark:text-zinc-300 text-sm font-bold rounded-xl border border-zinc-200 dark:border-zinc-800 flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                className="w-full py-3 bg-white hover:bg-zinc-50 dark:bg-zinc-950 dark:hover:bg-zinc-900 text-zinc-700 dark:text-zinc-300 text-sm font-bold rounded-xl border border-zinc-200 dark:border-zinc-800 flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
               >
                 <RotateCw className="w-3.5 h-3.5" />
                 {lang === 'en' ? "Restart & Reset Progress" : "Chơi lại từ đầu (Hoàn tác trả lời)"}
@@ -635,8 +635,8 @@ export default function QuestionScreen({
                 disabled={baseQuestions.filter(q => stats.skippedIds.includes(q.id)).length === 0}
                 className={`w-full py-3 text-sm font-bold rounded-xl border flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
                   baseQuestions.filter(q => stats.skippedIds.includes(q.id)).length === 0
-                    ? 'border-zinc-100 text-zinc-350 bg-zinc-50 dark:border-zinc-900 dark:text-zinc-808 cursor-not-allowed'
-                    : 'bg-white hover:bg-amber-50 dark:bg-zinc-950 dark:hover:bg-zinc-900 border-zinc-200 dark:border-zinc-850 text-zinc-700 dark:text-zinc-300'
+                    ? 'border-zinc-100 text-zinc-400 bg-zinc-50 dark:border-zinc-900 dark:text-zinc-700 cursor-not-allowed'
+                    : 'bg-white hover:bg-amber-50 dark:bg-zinc-950 dark:hover:bg-zinc-900 border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300'
                 }`}
               >
                 <Eye className="w-3.5 h-3.5" />
@@ -649,8 +649,8 @@ export default function QuestionScreen({
                 disabled={baseQuestions.filter(q => stats.favoriteIds.includes(q.id)).length === 0}
                 className={`w-full py-3 text-sm font-bold rounded-xl border flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
                   baseQuestions.filter(q => stats.favoriteIds.includes(q.id)).length === 0
-                    ? 'border-zinc-100 text-zinc-350 bg-zinc-50 dark:border-zinc-900 dark:text-zinc-808 cursor-not-allowed'
-                    : 'bg-white hover:bg-red-50 dark:bg-zinc-950 dark:hover:bg-zinc-900 border-zinc-200 dark:border-zinc-850 text-zinc-700 dark:text-zinc-300'
+                    ? 'border-zinc-100 text-zinc-400 bg-zinc-50 dark:border-zinc-900 dark:text-zinc-700 cursor-not-allowed'
+                    : 'bg-white hover:bg-red-50 dark:bg-zinc-950 dark:hover:bg-zinc-900 border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300'
                 }`}
               >
                 <Heart className="w-3.5 h-3.5 text-red-500 fill-red-500" />
@@ -658,7 +658,7 @@ export default function QuestionScreen({
               </button>
             </div>
 
-            <div className="border-t border-zinc-100 dark:border-zinc-805 pt-4 flex flex-wrap justify-center gap-4">
+            <div className="border-t border-zinc-100 dark:border-zinc-800 pt-4 flex flex-wrap justify-center gap-4">
               <button
                 onClick={() => {
                   audioSynth.playPop();

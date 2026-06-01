@@ -404,11 +404,11 @@ export default function App() {
   };
 
   return (
-    <div className="w-full min-h-screen bg-warm-bg dark:bg-[#110a09] text-text-main dark:text-zinc-200 transition-colors duration-300 font-sans flex items-stretch justify-center p-0 sm:p-6 lg:p-8">
+    <div className="w-full h-[100dvh] min-h-[100dvh] overflow-hidden sm:h-auto sm:min-h-screen sm:overflow-visible bg-warm-bg dark:bg-[#110a09] text-text-main dark:text-zinc-200 transition-colors duration-300 font-sans flex items-stretch justify-center p-0 sm:p-6 lg:p-8">
       {/* Dynamic Shell Frame */}
       <div 
         id="applet-shell"
-        className="w-full max-w-full sm:max-w-lg md:max-w-3xl lg:max-w-7xl min-w-0 h-screen sm:h-[calc(100vh-3rem)] sm:min-h-[850px] sm:max-h-[920px] lg:min-h-[calc(100vh-4rem)] lg:max-h-[calc(100vh-4rem)] sm:rounded-[40px] lg:rounded-[32px] bg-white dark:bg-[#140b0a] shadow-soft dark:shadow-soft-dark border-x sm:border border-red-100/40 dark:border-zinc-900/60 flex lg:grid lg:grid-cols-[280px_minmax(0,1fr)] flex-col justify-between overflow-hidden relative"
+        className="w-full max-w-full sm:max-w-lg md:max-w-3xl lg:max-w-7xl min-w-0 h-[100dvh] max-h-[100dvh] sm:h-[calc(100dvh-3rem)] sm:max-h-[calc(100dvh-3rem)] lg:min-h-[calc(100dvh-4rem)] lg:max-h-[calc(100dvh-4rem)] sm:rounded-[40px] lg:rounded-[32px] bg-white dark:bg-[#140b0a] shadow-soft dark:shadow-soft-dark border-x sm:border border-red-100/40 dark:border-zinc-900/60 flex lg:grid lg:grid-cols-[280px_minmax(0,1fr)] flex-col justify-between overflow-hidden relative"
       >
         {/* Desktop Sidebar Navigation */}
         <aside className="hidden lg:flex flex-col justify-between border-r border-red-100/40 dark:border-zinc-900/80 bg-gradient-to-b from-rose-50/55 via-white to-white dark:from-[#1b0d0b] dark:via-[#140b0a] dark:to-[#140b0a] p-6 select-none">
@@ -475,7 +475,7 @@ export default function App() {
           </div>
 
           <div className="space-y-4">
-            <div className="flex items-center gap-2 text-sm text-zinc-450 dark:text-zinc-500 font-mono">
+            <div className="flex items-center gap-2 text-sm text-zinc-500 dark:text-zinc-500 font-mono">
               <span className="w-2 h-2 bg-red-400 rounded-full animate-ping" />
               <span>{lang === 'en' ? "Offline Safety" : "Góc thấu cảm"}</span>
             </div>
@@ -497,7 +497,7 @@ export default function App() {
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 text-xs sm:text-sm text-zinc-450 dark:text-zinc-500 font-mono">
+          <div className="flex items-center gap-1.5 text-xs sm:text-sm text-zinc-500 dark:text-zinc-500 font-mono">
             <span className="w-2 h-2 bg-red-400 rounded-full animate-ping" />
             <span className="hidden sm:inline">{lang === 'en' ? "Offline Safety" : "Góc thấu cảm"}</span>
           </div>
@@ -523,50 +523,50 @@ export default function App() {
 
         {/* Global Bottom Navigation Bar floating - only shows when NOT actively in game screen, for single-view focus! */}
         {currentScreen !== 'game' && (
-          <nav className="lg:hidden border-t border-red-100/50 dark:border-zinc-900 p-4 bg-white/95 dark:bg-[#140b0a]/95 backdrop-blur-md flex items-center justify-around z-30 shrink-0 select-none">
+          <nav className="lg:hidden border-t border-red-100/50 dark:border-zinc-900 px-2 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] sm:p-4 bg-white/95 dark:bg-[#140b0a]/95 backdrop-blur-md flex items-center justify-around z-30 shrink-0 select-none">
             {/* 1. Home Toggle */}
             <button
               onClick={() => { audioSynth.playPop(); setCurrentScreen('home'); }}
-              className={`flex flex-col items-center gap-0.5 p-2 rounded-xl transition-all cursor-pointer ${navButtonClass('home')}`}
+              className={`flex flex-1 min-w-0 flex-col items-center gap-0.5 p-1.5 sm:p-2 rounded-xl transition-all cursor-pointer ${navButtonClass('home')}`}
             >
-              <Home className="w-5.5 h-5.5" />
-              <span className="text-xs font-black tracking-wide">{t('tab_home')}</span>
+              <Home className="w-5 h-5 sm:w-5.5 sm:h-5.5" />
+              <span className="text-[11px] sm:text-xs font-black tracking-wide leading-tight text-center">{t('tab_home')}</span>
             </button>
 
             {/* 2. Stages Selection Toggle */}
             <button
               onClick={() => { audioSynth.playPop(); setCurrentScreen('stages'); }}
-              className={`flex flex-col items-center gap-0.5 p-2 rounded-xl transition-all cursor-pointer ${navButtonClass('stages')}`}
+              className={`flex flex-1 min-w-0 flex-col items-center gap-0.5 p-1.5 sm:p-2 rounded-xl transition-all cursor-pointer ${navButtonClass('stages')}`}
             >
-              <Layers className="w-5.5 h-5.5" />
-              <span className="text-xs font-black tracking-wide">{t('tab_stages')}</span>
+              <Layers className="w-5 h-5 sm:w-5.5 sm:h-5.5" />
+              <span className="text-[11px] sm:text-xs font-black tracking-wide leading-tight text-center">{t('tab_stages')}</span>
             </button>
 
             {/* 3. Love Counter Toggle (NEW!) */}
             <button
               onClick={() => { audioSynth.playPop(); setCurrentScreen('love_counter'); }}
-              className={`flex flex-col items-center gap-0.5 p-2 rounded-xl transition-all cursor-pointer ${navButtonClass('love_counter')}`}
+              className={`flex flex-1 min-w-0 flex-col items-center gap-0.5 p-1.5 sm:p-2 rounded-xl transition-all cursor-pointer ${navButtonClass('love_counter')}`}
             >
-              <Heart className="w-5.5 h-5.5 fill-current" />
-              <span className="text-xs font-black tracking-wide">{t('tab_love')}</span>
+              <Heart className="w-5 h-5 sm:w-5.5 sm:h-5.5 fill-current" />
+              <span className="text-[11px] sm:text-xs font-black tracking-wide leading-tight text-center">{t('tab_love')}</span>
             </button>
 
             {/* 4. History Logs Toggle */}
             <button
               onClick={() => { audioSynth.playPop(); setCurrentScreen('history'); }}
-              className={`flex flex-col items-center gap-0.5 p-2 rounded-xl transition-all cursor-pointer ${navButtonClass('history')}`}
+              className={`flex flex-1 min-w-0 flex-col items-center gap-0.5 p-1.5 sm:p-2 rounded-xl transition-all cursor-pointer ${navButtonClass('history')}`}
             >
-              <HistoryIcon className="w-5.5 h-5.5" />
-              <span className="text-xs font-black tracking-wide">{t('tab_history')}</span>
+              <HistoryIcon className="w-5 h-5 sm:w-5.5 sm:h-5.5" />
+              <span className="text-[11px] sm:text-xs font-black tracking-wide leading-tight text-center">{t('tab_history')}</span>
             </button>
 
             {/* 5. Cài đặt Toggle */}
             <button
               onClick={() => { audioSynth.playPop(); setCurrentScreen('settings'); }}
-              className={`flex flex-col items-center gap-0.5 p-2 rounded-xl transition-all cursor-pointer ${navButtonClass('settings')}`}
+              className={`flex flex-1 min-w-0 flex-col items-center gap-0.5 p-1.5 sm:p-2 rounded-xl transition-all cursor-pointer ${navButtonClass('settings')}`}
             >
-              <SettingsIcon className="w-5.5 h-5.5" />
-              <span className="text-xs font-black tracking-wide">{t('tab_settings')}</span>
+              <SettingsIcon className="w-5 h-5 sm:w-5.5 sm:h-5.5" />
+              <span className="text-[11px] sm:text-xs font-black tracking-wide leading-tight text-center">{t('tab_settings')}</span>
             </button>
           </nav>
         )}
