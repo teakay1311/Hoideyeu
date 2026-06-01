@@ -33,12 +33,13 @@ export const DEFAULT_SETTINGS: UserSettings = {
   syncEnabled: false,
 };
 
-export function createDefaultProfile(userId: string, email?: string): UserProfile {
+export function createDefaultProfile(userId: string, email?: string, displayName?: string): UserProfile {
   const emailName = email?.split('@')[0]?.trim();
+  const profileName = displayName?.trim() || emailName || 'Người Thương';
 
   return {
     userId,
-    name: emailName || 'Người Thương',
+    name: profileName,
     email,
     avatar: '💖',
     createdAt: new Date().toISOString(),
@@ -225,8 +226,8 @@ export function saveSettings(settings: UserSettings, userId: string) {
   setLocalUpdatedAt(userId);
 }
 
-export function loadProfile(userId: string, email?: string): UserProfile {
-  const fallback = createDefaultProfile(userId, email);
+export function loadProfile(userId: string, email?: string, displayName?: string): UserProfile {
+  const fallback = createDefaultProfile(userId, email, displayName);
   const profile = readJson<UserProfile>(getUserStorageKey(userId, USER_DATA_KEYS.PROFILE), fallback);
   return { ...fallback, ...profile, userId, email: email || profile.email };
 }
@@ -305,10 +306,10 @@ export function saveLoveCounter(data: LoveCounterData, userId: string) {
   setLocalUpdatedAt(userId);
 }
 
-export function loadUserDataSnapshot(userId: string, email?: string): UserDataSnapshot {
+export function loadUserDataSnapshot(userId: string, email?: string, displayName?: string): UserDataSnapshot {
   return {
     settings: loadSettings(userId),
-    profile: loadProfile(userId, email),
+    profile: loadProfile(userId, email, displayName),
     stats: loadStats(userId),
     loveCounter: loadLoveCounter(userId),
     updatedAt: getLocalUpdatedAt(userId) || new Date(0).toISOString(),

@@ -38,7 +38,7 @@ function normalizeCloudSnapshot(
   return {
     settings: { ...DEFAULT_SETTINGS, ...(row.settings as object) },
     profile: {
-      ...createDefaultProfile(identity.storageUserId, identity.email),
+      ...createDefaultProfile(identity.storageUserId, identity.email, identity.displayName),
       ...(row.profile as object),
       userId: identity.storageUserId,
       email: identity.email || (row.profile as { email?: string } | null)?.email,

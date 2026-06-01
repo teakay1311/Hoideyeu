@@ -19,6 +19,7 @@ export type AuthIdentity =
       storageUserId: string;
       supabaseUserId: string;
       email?: string;
+      displayName?: string;
       label: string;
     };
 
@@ -32,13 +33,18 @@ export function createGuestIdentity(): AuthIdentity {
 
 export function createAuthenticatedIdentity(user: User): AuthIdentity {
   const email = user.email || undefined;
+  const metadataName = typeof user.user_metadata?.full_name === 'string'
+    ? user.user_metadata.full_name.trim()
+    : undefined;
+  const displayName = metadataName || undefined;
 
   return {
     kind: 'authenticated',
     storageUserId: `auth:${user.id}`,
     supabaseUserId: user.id,
     email,
-    label: email || 'Authenticated user',
+    displayName,
+    label: displayName || email || 'Authenticated user',
   };
 }
 

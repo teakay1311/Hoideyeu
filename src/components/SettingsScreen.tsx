@@ -24,12 +24,14 @@ import {
   LogOut,
   Cloud,
   CloudOff,
-  RefreshCcw
+  RefreshCcw,
+  KeyRound
 } from 'lucide-react';
 import { UserSettings, UserProfile } from '../types';
 import type { AuthIdentity } from '../utils/auth';
 import { audioSynth } from '../utils/audio';
 import { TRANSLATIONS } from '../utils/language';
+import ChangePasswordModal from './ChangePasswordModal';
 
 interface SettingsScreenProps {
   settings: UserSettings;
@@ -63,6 +65,7 @@ export default function SettingsScreen({
 }: SettingsScreenProps) {
   const [activeAccordion, setActiveAccordion] = useState<'none' | 'terms' | 'privacy'>('none');
   const [notificationPermission, setNotificationPermission] = useState<NotificationPermission>('default');
+  const [isChangePasswordOpen, setIsChangePasswordOpen] = useState(false);
 
   const lang = settings.language;
   const t = (key: keyof typeof TRANSLATIONS['vi']) => {
@@ -211,7 +214,7 @@ export default function SettingsScreen({
               </button>
             </div>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div className={`grid grid-cols-1 ${isAuthenticated ? 'sm:grid-cols-3' : 'sm:grid-cols-2'} gap-2`}>
             <button
               onClick={() => {
                 audioSynth.playPop();
@@ -221,6 +224,18 @@ export default function SettingsScreen({
             >
               {t('edit_profile').replace(' ✏️', '')}
             </button>
+            {isAuthenticated && (
+              <button
+                onClick={() => {
+                  audioSynth.playPop();
+                  setIsChangePasswordOpen(true);
+                }}
+                className="px-4 py-2 border border-zinc-200 dark:border-zinc-800 hover:bg-rose-50 dark:hover:bg-zinc-800 hover:text-rose-500 hover:border-rose-200 text-sm font-bold text-zinc-600 dark:text-zinc-300 rounded-xl transition-all active:scale-95 cursor-pointer flex items-center justify-center gap-1.5"
+              >
+                <KeyRound className="w-3.5 h-3.5" />
+                {lang === 'en' ? 'Change password' : 'Đổi mật khẩu'}
+              </button>
+            )}
             <button
               onClick={() => {
                 audioSynth.playPop();
@@ -529,6 +544,13 @@ export default function SettingsScreen({
           </button>
         </div>
       </div>
+
+      {isChangePasswordOpen && (
+        <ChangePasswordModal
+          language={settings.language}
+          onClose={() => setIsChangePasswordOpen(false)}
+        />
+      )}
     </div>
   );
 }

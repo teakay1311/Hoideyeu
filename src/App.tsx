@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { Suspense, lazy, useState, useEffect } from 'react';
+import React, { Suspense, lazy, useState, useEffect, useRef } from 'react';
 import { 
   Home, 
   Layers, 
@@ -36,7 +36,6 @@ import {
   clearRememberedAuthMode,
   createAuthenticatedIdentity,
   createGuestIdentity,
-  isGuestModeRemembered,
   rememberGuestMode
 } from './utils/auth';
 import { audioSynth } from './utils/audio';
@@ -74,6 +73,7 @@ export default function App() {
   const [pendingLegacyMigration, setPendingLegacyMigration] = useState<AuthenticatedIdentity | null>(null);
   const [isLegacyMigrationWorking, setIsLegacyMigrationWorking] = useState(false);
   const [isPasswordResetOpen, setIsPasswordResetOpen] = useState(false);
+  const isAuthScreenRequestedRef = useRef(false);
   
   // App primary states loaded from storage
   const [profile, setProfile] = useState<UserProfile>(DEFAULT_PROFILE);
@@ -143,11 +143,12 @@ export default function App() {
     let cancelled = false;
 
     const resolveSignedOutIdentity = () => {
-      if (!supabase || isGuestModeRemembered()) {
-        return createGuestIdentity();
+      if (isAuthScreenRequestedRef.current) {
+        return null;
       }
 
-      return null;
+      rememberGuestMode();
+      return createGuestIdentity();
     };
 
     const initializeAuth = async () => {
@@ -164,6 +165,7 @@ export default function App() {
       if (cancelled) return;
 
       if (data.session?.user) {
+        isAuthScreenRequestedRef.current = false;
         clearRememberedAuthMode();
         setAuthIdentity(createAuthenticatedIdentity(data.session.user));
         if (
@@ -187,6 +189,7 @@ export default function App() {
       }
 
       if (session?.user) {
+        isAuthScreenRequestedRef.current = false;
         clearRememberedAuthMode();
         setAuthIdentity(createAuthenticatedIdentity(session.user));
       } else {
@@ -218,7 +221,11 @@ export default function App() {
         applyDataSnapshot(localSnapshot);
         setCloudSyncState({ status: 'local_only' });
       } else {
-        const localSnapshot = loadUserDataSnapshot(authIdentity.storageUserId, authIdentity.email);
+        const localSnapshot = loadUserDataSnapshot(
+          authIdentity.storageUserId,
+          authIdentity.email,
+          authIdentity.displayName
+        );
         const localHasData = hasUserScopedData(authIdentity.storageUserId);
         const shouldPromptLegacyMigration = shouldOfferLegacyMigration(authIdentity.storageUserId);
 
@@ -465,7 +472,11 @@ export default function App() {
   const handleResetAllData = () => {
     if (!authIdentity || !storageUserId) return;
     resetAllData(storageUserId);
-    const resetProfile = createDefaultProfile(storageUserId, authIdentity.kind === 'authenticated' ? authIdentity.email : undefined);
+    const resetProfile = createDefaultProfile(
+      storageUserId,
+      authIdentity.kind === 'authenticated' ? authIdentity.email : undefined,
+      authIdentity.kind === 'authenticated' ? authIdentity.displayName : undefined
+    );
     const resetSnapshot: UserDataSnapshot = {
       profile: resetProfile,
       settings: DEFAULT_SETTINGS,
@@ -517,18 +528,21 @@ export default function App() {
   };
 
   const handleAuthenticated = (identity: AuthIdentity) => {
+    isAuthScreenRequestedRef.current = false;
     clearRememberedAuthMode();
     setAuthIdentity(identity);
     setIsAuthLoading(false);
   };
 
   const handleContinueGuest = () => {
+    isAuthScreenRequestedRef.current = false;
     rememberGuestMode();
     setAuthIdentity(createGuestIdentity());
     setIsAuthLoading(false);
   };
 
   const handleShowAuth = async () => {
+    isAuthScreenRequestedRef.current = true;
     clearRememberedAuthMode();
     if (supabase) {
       await supabase.auth.signOut();
@@ -538,17 +552,18 @@ export default function App() {
   };
 
   const handleSignOut = async () => {
-    clearRememberedAuthMode();
+    isAuthScreenRequestedRef.current = false;
+    rememberGuestMode();
     if (supabase) {
       await supabase.auth.signOut();
     }
-    setAuthIdentity(null);
+    setAuthIdentity(createGuestIdentity());
     setCurrentScreen('home');
   };
 
   const handleManualCloudSync = () => {
     if (!storageUserId || authIdentity?.kind !== 'authenticated') return;
-    const snapshot = loadUserDataSnapshot(storageUserId, authIdentity.email);
+    const snapshot = loadUserDataSnapshot(storageUserId, authIdentity.email, authIdentity.displayName);
     void pushCloudSnapshot(snapshot, authIdentity);
   };
 
@@ -567,7 +582,11 @@ export default function App() {
 
     setIsLegacyMigrationWorking(true);
     copyLegacyDataToUser(pendingLegacyMigration.storageUserId, pendingLegacyMigration.email);
-    const importedSnapshot = loadUserDataSnapshot(pendingLegacyMigration.storageUserId, pendingLegacyMigration.email);
+    const importedSnapshot = loadUserDataSnapshot(
+      pendingLegacyMigration.storageUserId,
+      pendingLegacyMigration.email,
+      pendingLegacyMigration.displayName
+    );
     applyDataSnapshot(importedSnapshot);
     setCloudSyncState({ status: 'syncing' });
 
