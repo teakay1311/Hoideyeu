@@ -398,9 +398,9 @@ export default function LoveCounterScreen({ data, settings, onSave, onBack }: Lo
         </div>
 
         {/* Partner Avatars Inline Grid */}
-        <div className="flex items-center gap-6 z-10 mb-5 relative">
+        <div className="grid w-full max-w-sm grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-4 sm:gap-6 z-10 mb-5 relative">
           {/* Partner A representation */}
-          <div className="flex flex-col items-center space-y-1">
+          <div className="flex min-w-0 flex-col items-center space-y-1">
             <div className="w-16 h-16 rounded-full border-2 border-white/60 shadow-md bg-white/20 overflow-hidden flex items-center justify-center bg-cover bg-center"
               style={partnerAAvatar.startsWith('data:') ? { backgroundImage: `url(${partnerAAvatar})` } : undefined}
             >
@@ -408,11 +408,11 @@ export default function LoveCounterScreen({ data, settings, onSave, onBack }: Lo
                 <span className="text-3xl">{partnerAAvatar || '🧸'}</span>
               )}
             </div>
-            <span className="text-base font-black drop-shadow-xs max-w-[96px] truncate">{partnerAName}</span>
+            <span className="max-w-[116px] text-center text-base font-black leading-tight drop-shadow-xs whitespace-normal break-words">{partnerAName}</span>
           </div>
 
           {/* Central Heart Link */}
-          <div className="flex flex-col items-center">
+          <div className="flex flex-col items-center pt-2">
             <motion.div
               animate={{ rotate: [0, 8, -8, 0], scale: [1, 1.05, 0.95, 1] }}
               transition={{ duration: 3, repeat: Infinity }}
@@ -424,7 +424,7 @@ export default function LoveCounterScreen({ data, settings, onSave, onBack }: Lo
           </div>
 
           {/* Partner B representation */}
-          <div className="flex flex-col items-center space-y-1">
+          <div className="flex min-w-0 flex-col items-center space-y-1">
             <div className="w-16 h-16 rounded-full border-2 border-white/60 shadow-md bg-white/20 overflow-hidden flex items-center justify-center bg-cover bg-center"
               style={partnerBAvatar.startsWith('data:') ? { backgroundImage: `url(${partnerBAvatar})` } : undefined}
             >
@@ -432,7 +432,7 @@ export default function LoveCounterScreen({ data, settings, onSave, onBack }: Lo
                 <span className="text-3xl">{partnerBAvatar || '🦢'}</span>
               )}
             </div>
-            <span className="text-base font-black drop-shadow-xs max-w-[96px] truncate">{partnerBName}</span>
+            <span className="max-w-[116px] text-center text-base font-black leading-tight drop-shadow-xs whitespace-normal break-words">{partnerBName}</span>
           </div>
         </div>
 
