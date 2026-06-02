@@ -73,6 +73,7 @@ export default function App() {
   const [pendingLegacyMigration, setPendingLegacyMigration] = useState<AuthenticatedIdentity | null>(null);
   const [isLegacyMigrationWorking, setIsLegacyMigrationWorking] = useState(false);
   const [isPasswordResetOpen, setIsPasswordResetOpen] = useState(false);
+  const [authSuccessMessage, setAuthSuccessMessage] = useState('');
   const isAuthScreenRequestedRef = useRef(false);
   
   // App primary states loaded from storage
@@ -94,6 +95,9 @@ export default function App() {
   const t = (key: keyof typeof TRANSLATIONS['vi']) => {
     return TRANSLATIONS[lang][key] || TRANSLATIONS['vi'][key];
   };
+  const emailConfirmedMessage = lang === 'en'
+    ? 'Email confirmed. You can now sign in to use the app.'
+    : 'Email đã được xác nhận. Bạn có thể đăng nhập để sử dụng.';
 
   const storageUserId = authIdentity?.storageUserId;
 
@@ -151,11 +155,41 @@ export default function App() {
       return createGuestIdentity();
     };
 
+    const consumeEmailConfirmationRedirect = () => {
+      const url = new URL(window.location.href);
+      if (!url.searchParams.has('email_confirmed')) {
+        return false;
+      }
+
+      isAuthScreenRequestedRef.current = true;
+      clearRememberedAuthMode();
+      setAuthSuccessMessage(emailConfirmedMessage);
+      url.searchParams.delete('email_confirmed');
+      url.hash = '';
+      window.history.replaceState(null, '', `${url.pathname}${url.search}`);
+      return true;
+    };
+
     const initializeAuth = async () => {
+      const isEmailConfirmationRedirect = consumeEmailConfirmationRedirect();
+
       if (!supabase) {
         if (!cancelled) {
-          rememberGuestMode();
-          setAuthIdentity(createGuestIdentity());
+          if (isEmailConfirmationRedirect) {
+            setAuthIdentity(null);
+          } else {
+            rememberGuestMode();
+            setAuthIdentity(createGuestIdentity());
+          }
+          setIsAuthLoading(false);
+        }
+        return;
+      }
+
+      if (isEmailConfirmationRedirect) {
+        await supabase.auth.signOut();
+        if (!cancelled) {
+          setAuthIdentity(null);
           setIsAuthLoading(false);
         }
         return;
@@ -529,6 +563,7 @@ export default function App() {
 
   const handleAuthenticated = (identity: AuthIdentity) => {
     isAuthScreenRequestedRef.current = false;
+    setAuthSuccessMessage('');
     clearRememberedAuthMode();
     setAuthIdentity(identity);
     setIsAuthLoading(false);
@@ -536,6 +571,7 @@ export default function App() {
 
   const handleContinueGuest = () => {
     isAuthScreenRequestedRef.current = false;
+    setAuthSuccessMessage('');
     rememberGuestMode();
     setAuthIdentity(createGuestIdentity());
     setIsAuthLoading(false);
@@ -543,6 +579,7 @@ export default function App() {
 
   const handleShowAuth = async () => {
     isAuthScreenRequestedRef.current = true;
+    setAuthSuccessMessage('');
     clearRememberedAuthMode();
     if (supabase) {
       await supabase.auth.signOut();
@@ -553,6 +590,7 @@ export default function App() {
 
   const handleSignOut = async () => {
     isAuthScreenRequestedRef.current = false;
+    setAuthSuccessMessage('');
     rememberGuestMode();
     if (supabase) {
       await supabase.auth.signOut();
@@ -736,6 +774,7 @@ export default function App() {
       <Suspense fallback={null}>
         <AuthScreen
           language={settings.language}
+          initialSuccessMessage={authSuccessMessage}
           onAuthenticated={handleAuthenticated}
           onContinueGuest={handleContinueGuest}
         />

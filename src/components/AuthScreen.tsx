@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { AlertCircle, ArrowRight, Heart, Lock, Mail, User } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { AuthIdentity, createAuthenticatedIdentity } from '../utils/auth';
@@ -11,20 +11,26 @@ import { audioSynth } from '../utils/audio';
 
 interface AuthScreenProps {
   language: 'vi' | 'en';
+  initialSuccessMessage?: string;
   onAuthenticated: (identity: AuthIdentity) => void;
   onContinueGuest: () => void;
 }
 
 type AuthMode = 'sign_in' | 'sign_up' | 'forgot_password';
 
-export default function AuthScreen({ language, onAuthenticated, onContinueGuest }: AuthScreenProps) {
+export default function AuthScreen({
+  language,
+  initialSuccessMessage = '',
+  onAuthenticated,
+  onContinueGuest
+}: AuthScreenProps) {
   const [mode, setMode] = useState<AuthMode>('sign_in');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
-  const [successMessage, setSuccessMessage] = useState('');
+  const [successMessage, setSuccessMessage] = useState(initialSuccessMessage);
 
   const isEnglish = language === 'en';
   const authAvailable = Boolean(supabase);
@@ -55,12 +61,19 @@ export default function AuthScreen({ language, onAuthenticated, onContinueGuest 
       ? 'Reset link sent. Open it from your email to choose a new password.'
       : 'Đã gửi link đặt lại. Hãy mở link trong email để chọn mật khẩu mới.',
     emailConfirm: isEnglish
-      ? 'Account created. Please check your email if confirmation is required, then sign in.'
-      : 'Đã tạo tài khoản. Nếu hệ thống yêu cầu xác nhận, hãy kiểm tra email rồi đăng nhập.',
+      ? 'Confirmation email sent. Please check your inbox and open the confirmation link before signing in.'
+      : 'Đã gửi email xác nhận. Vui lòng kiểm tra hộp thư và bấm link xác nhận trước khi đăng nhập.',
     submitError: isEnglish
       ? 'Could not complete authentication. Please try again.'
       : 'Chưa thể xác thực. Vui lòng thử lại.',
   };
+
+  useEffect(() => {
+    if (!initialSuccessMessage) return;
+    setMode('sign_in');
+    setError('');
+    setSuccessMessage(initialSuccessMessage);
+  }, [initialSuccessMessage]);
 
   const switchMode = (nextMode: AuthMode) => {
     audioSynth.playPop();
@@ -125,10 +138,14 @@ export default function AuthScreen({ language, onAuthenticated, onContinueGuest 
           onAuthenticated(createAuthenticatedIdentity(data.user));
         }
       } else {
+        const redirectUrl = new URL(window.location.origin);
+        redirectUrl.searchParams.set('email_confirmed', '1');
+
         const { data, error: signUpError } = await supabase.auth.signUp({
           email: email.trim(),
           password,
           options: {
+            emailRedirectTo: redirectUrl.toString(),
             data: {
               full_name: displayName.trim() || undefined,
             },
