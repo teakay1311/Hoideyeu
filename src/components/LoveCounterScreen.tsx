@@ -504,12 +504,12 @@ export default function LoveCounterScreen({ data, settings, onSave, onBack }: Lo
 
       {/* Edit modal popup calendar form */}
       {isEditModalOpen && typeof document !== 'undefined' && createPortal((
-        <div id="love-edit-modal-overlay" className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
+        <div id="love-edit-modal-overlay" className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs overflow-hidden">
           <div
             id="love-edit-modal-box"
-            className="w-full max-w-sm overflow-hidden bg-white dark:bg-zinc-900 border border-zinc-100 dark:border-zinc-800 rounded-3xl shadow-2xl flex flex-col max-h-[calc(100dvh-2rem)] animate-fade-in"
+            className="w-[calc(100dvw-2rem)] max-w-md min-w-0 overflow-hidden bg-white dark:bg-zinc-900 border border-zinc-100 dark:border-zinc-800 rounded-3xl shadow-2xl flex flex-col max-h-[calc(100dvh-2rem)] animate-fade-in"
           >
-              <div className="p-5 pb-4 border-b border-rose-50 dark:border-zinc-800 flex items-center justify-between bg-gradient-to-r from-rose-50/20 to-pink-50/20">
+              <div className="p-5 pb-4 border-b border-rose-50 dark:border-zinc-800 flex items-center justify-between gap-4 bg-gradient-to-r from-rose-50/20 to-pink-50/20 shrink-0">
                 <h4 className="font-serif text-lg font-bold text-zinc-900 dark:text-zinc-100">
                   {t('edit_counter')}
                 </h4>
@@ -521,9 +521,9 @@ export default function LoveCounterScreen({ data, settings, onSave, onBack }: Lo
                 </button>
               </div>
 
-              <div className="p-5 space-y-4 overflow-y-auto flex-1 scrollbar-none">
+              <div className="p-4 sm:p-5 space-y-4 overflow-y-auto overflow-x-hidden flex-1 min-h-0 min-w-0 scrollbar-none">
                 {/* Inputs for Partner A */}
-                <div className="p-4 bg-zinc-50 dark:bg-zinc-950/60 rounded-2xl border border-zinc-100 dark:border-zinc-800/40 space-y-3">
+                <div className="p-4 bg-zinc-50 dark:bg-zinc-950/60 rounded-2xl border border-zinc-100 dark:border-zinc-800/40 space-y-3 min-w-0 max-w-full overflow-hidden">
                   <span className="block text-xs font-extrabold uppercase tracking-wider text-[#d85e5d]">
                     {t('partner_a')}
                   </span>
@@ -532,7 +532,7 @@ export default function LoveCounterScreen({ data, settings, onSave, onBack }: Lo
                     <label className="text-xs font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-wide">{t('edit_name')}</label>
                     <input
                       type="text"
-                      className="w-full px-3 py-2.5 text-sm font-semibold bg-white dark:bg-zinc-900 text-zinc-800 dark:text-zinc-100 border border-zinc-200 dark:border-zinc-800 rounded-xl outline-none focus:border-rose-400"
+                      className="block w-full min-w-0 max-w-full box-border appearance-none px-3 py-2.5 text-sm font-semibold bg-white dark:bg-zinc-900 text-zinc-800 dark:text-zinc-100 border border-zinc-200 dark:border-zinc-800 rounded-xl outline-none focus:border-rose-400"
                       value={partnerAName}
                       onChange={(e) => setPartnerAName(e.target.value)}
                       maxLength={15}
@@ -543,7 +543,7 @@ export default function LoveCounterScreen({ data, settings, onSave, onBack }: Lo
                     <label className="text-xs font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-wide">{t('edit_birthday')}</label>
                     <input
                       type="date"
-                      className="w-full px-3 py-2.5 text-sm font-semibold bg-white dark:bg-zinc-900 text-zinc-800 dark:text-zinc-100 border border-zinc-200 dark:border-zinc-800 rounded-xl outline-none focus:border-rose-400"
+                      className="block w-full min-w-0 max-w-full box-border appearance-none px-3 py-2.5 text-sm font-semibold bg-white dark:bg-zinc-900 text-zinc-800 dark:text-zinc-100 border border-zinc-200 dark:border-zinc-800 rounded-xl outline-none focus:border-rose-400"
                       value={partnerABirthday}
                       onChange={(e) => setPartnerABirthday(e.target.value)}
                     />
@@ -552,7 +552,7 @@ export default function LoveCounterScreen({ data, settings, onSave, onBack }: Lo
                   {/* Upload photo representation */}
                   <div className="space-y-1">
                     <label className="text-xs font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-wide block">{t('upload_avatar')}</label>
-                    <div className="flex items-center gap-3">
+                    <div className="grid grid-cols-[40px_minmax(0,1fr)] items-center gap-3 min-w-0">
                       <div className="w-10 h-10 rounded-full border border-dashed border-zinc-200 dark:border-zinc-800 flex items-center justify-center bg-cover bg-center overflow-hidden shrink-0 bg-white dark:bg-zinc-900"
                         style={partnerAAvatar.startsWith('data:') ? { backgroundImage: `url(${partnerAAvatar})` } : undefined}
                       >
@@ -570,17 +570,17 @@ export default function LoveCounterScreen({ data, settings, onSave, onBack }: Lo
                       <button
                         type="button"
                         onClick={() => fileInputRefA.current?.click()}
-                        className="px-3 py-2 bg-white dark:bg-zinc-900 hover:bg-zinc-100 text-xs font-bold border border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400 rounded-lg flex items-center gap-1 cursor-pointer"
+                        className="w-fit max-w-full min-w-0 px-3 py-2 bg-white dark:bg-zinc-900 hover:bg-zinc-100 text-xs font-bold border border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400 rounded-lg flex items-center gap-1 cursor-pointer"
                       >
                         <Camera className="w-3 h-3" />
-                        {lang === 'en' ? 'Upload Image' : 'Chọn hình ảnh'}
+                        <span className="truncate">{lang === 'en' ? 'Upload Image' : 'Chọn hình ảnh'}</span>
                       </button>
                     </div>
                   </div>
                 </div>
 
                 {/* Inputs for Partner B */}
-                <div className="p-4 bg-zinc-50 dark:bg-zinc-950/60 rounded-2xl border border-zinc-100 dark:border-zinc-800/40 space-y-3">
+                <div className="p-4 bg-zinc-50 dark:bg-zinc-950/60 rounded-2xl border border-zinc-100 dark:border-zinc-800/40 space-y-3 min-w-0 max-w-full overflow-hidden">
                   <span className="block text-xs font-extrabold uppercase tracking-wider text-[#d85e5d]">
                     {t('partner_b')}
                   </span>
@@ -589,7 +589,7 @@ export default function LoveCounterScreen({ data, settings, onSave, onBack }: Lo
                     <label className="text-xs font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-wide">{t('edit_name')}</label>
                     <input
                       type="text"
-                      className="w-full px-3 py-2.5 text-sm font-semibold bg-white dark:bg-zinc-900 text-zinc-800 dark:text-zinc-100 border border-zinc-200 dark:border-zinc-800 rounded-xl outline-none focus:border-rose-400"
+                      className="block w-full min-w-0 max-w-full box-border appearance-none px-3 py-2.5 text-sm font-semibold bg-white dark:bg-zinc-900 text-zinc-800 dark:text-zinc-100 border border-zinc-200 dark:border-zinc-800 rounded-xl outline-none focus:border-rose-400"
                       value={partnerBName}
                       onChange={(e) => setPartnerBName(e.target.value)}
                       maxLength={15}
@@ -600,7 +600,7 @@ export default function LoveCounterScreen({ data, settings, onSave, onBack }: Lo
                     <label className="text-xs font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-wide">{t('edit_birthday')}</label>
                     <input
                       type="date"
-                      className="w-full px-3 py-2.5 text-sm font-semibold bg-white dark:bg-zinc-900 text-zinc-800 dark:text-zinc-100 border border-zinc-200 dark:border-zinc-800 rounded-xl outline-none focus:border-rose-400"
+                      className="block w-full min-w-0 max-w-full box-border appearance-none px-3 py-2.5 text-sm font-semibold bg-white dark:bg-zinc-900 text-zinc-800 dark:text-zinc-100 border border-zinc-200 dark:border-zinc-800 rounded-xl outline-none focus:border-rose-400"
                       value={partnerBBirthday}
                       onChange={(e) => setPartnerBBirthday(e.target.value)}
                     />
@@ -609,7 +609,7 @@ export default function LoveCounterScreen({ data, settings, onSave, onBack }: Lo
                   {/* Upload photo representation for B */}
                   <div className="space-y-1">
                     <label className="text-xs font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-wide block">{t('upload_avatar')}</label>
-                    <div className="flex items-center gap-3">
+                    <div className="grid grid-cols-[40px_minmax(0,1fr)] items-center gap-3 min-w-0">
                       <div className="w-10 h-10 rounded-full border border-dashed border-zinc-200 dark:border-zinc-800 flex items-center justify-center bg-cover bg-center overflow-hidden shrink-0 bg-white dark:bg-zinc-900"
                         style={partnerBAvatar.startsWith('data:') ? { backgroundImage: `url(${partnerBAvatar})` } : undefined}
                       >
@@ -627,26 +627,26 @@ export default function LoveCounterScreen({ data, settings, onSave, onBack }: Lo
                       <button
                         type="button"
                         onClick={() => fileInputRefB.current?.click()}
-                        className="px-3 py-2 bg-white dark:bg-zinc-900 hover:bg-zinc-100 text-xs font-bold border border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400 rounded-lg flex items-center gap-1 cursor-pointer"
+                        className="w-fit max-w-full min-w-0 px-3 py-2 bg-white dark:bg-zinc-900 hover:bg-zinc-100 text-xs font-bold border border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400 rounded-lg flex items-center gap-1 cursor-pointer"
                       >
                         <Camera className="w-3 h-3" />
-                        {lang === 'en' ? 'Upload Image' : 'Chọn hình ảnh'}
+                        <span className="truncate">{lang === 'en' ? 'Upload Image' : 'Chọn hình ảnh'}</span>
                       </button>
                     </div>
                   </div>
                 </div>
 
                 {/* Anniversary Start date field */}
-                <div className="p-4 bg-rose-50/25 dark:bg-rose-950/15 border border-rose-100/30 rounded-2xl space-y-2">
+                <div className="p-4 bg-rose-50/25 dark:bg-rose-950/15 border border-rose-100/30 rounded-2xl space-y-2 min-w-0 max-w-full overflow-hidden">
                   <label className="text-xs font-bold text-rose-500 uppercase tracking-wider block">
                     {t('start_love_date')}
                   </label>
-                  <div className="relative">
+                  <div className="relative min-w-0">
                     <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-rose-400" />
                     <input
                       type="date"
                       required
-                      className="w-full pl-9 pr-3 py-3 text-sm font-bold bg-white dark:bg-zinc-900 text-zinc-800 dark:text-zinc-100 border border-rose-200 dark:border-zinc-800 rounded-xl outline-none focus:border-rose-400 focus:ring-1 focus:ring-rose-300"
+                      className="block w-full min-w-0 max-w-full box-border appearance-none pl-9 pr-3 py-3 text-sm font-bold bg-white dark:bg-zinc-900 text-zinc-800 dark:text-zinc-100 border border-rose-200 dark:border-zinc-800 rounded-xl outline-none focus:border-rose-400 focus:ring-1 focus:ring-rose-300"
                       value={startDate}
                       onChange={(e) => setStartDate(e.target.value)}
                     />
@@ -655,7 +655,7 @@ export default function LoveCounterScreen({ data, settings, onSave, onBack }: Lo
               </div>
 
               {/* Submit Save button */}
-              <div className="p-5 border-t border-zinc-100 dark:border-zinc-800">
+              <div className="p-4 sm:p-5 border-t border-zinc-100 dark:border-zinc-800 bg-white dark:bg-zinc-900 shrink-0">
                 <button
                   onClick={handleSave}
                   className="w-full py-3 bg-gradient-to-r from-rose-500 to-pink-500 hover:from-rose-600 hover:to-pink-600 font-bold text-white text-sm rounded-2xl flex items-center justify-center gap-1.5 transition shadow-md active:scale-[0.98]"
