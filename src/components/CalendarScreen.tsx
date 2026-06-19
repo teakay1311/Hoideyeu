@@ -13,11 +13,14 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
+  Copy,
   Edit3,
   List,
   Mail,
   Plus,
   RefreshCcw,
+  Search,
+  Star,
   Trash2,
   UserPlus,
   Wifi,
@@ -46,6 +49,15 @@ import {
   updateCalendarEvent,
 } from '../utils/calendarSync';
 import { audioSynth } from '../utils/audio';
+import {
+  calendarEventOccursOn,
+  filterCalendarEvents,
+  findCalendarConflicts,
+  getCalendarQuickPreset,
+  sortCalendarEvents,
+  type CalendarOwnerFilter,
+  type CalendarQuickPreset,
+} from '../utils/calendarFeatures';
 
 const DEFAULT_START = '09:00';
 const DEFAULT_END = '10:00';
@@ -56,6 +68,7 @@ const WEEKDAY_LABELS = {
 const WEEKDAY_VALUES = [1, 2, 3, 4, 5, 6, 7] as const;
 
 type ViewMode = 'calendar' | 'list';
+type EventModalMode = 'create' | 'edit' | 'duplicate';
 
 interface CalendarScreenProps {
   authIdentity: AuthIdentity;
@@ -72,6 +85,7 @@ interface EventDraft {
   startTime: string;
   endTime: string;
   allDay: boolean;
+  isImportant: boolean;
   recurrence: CalendarRecurrence;
   recurrenceUntil: string;
   recurrenceWeekdays: number[];
@@ -171,30 +185,9 @@ function formatWeekdayList(weekdays: number[], lang: 'vi' | 'en') {
     .join(', ');
 }
 
-function eventOccursOn(event: CalendarEvent, dateKey: string) {
-  if (event.deletedAt) return false;
-  if (event.recurrence === 'none') return event.date === dateKey;
-  if (dateKey < event.date) return false;
-  if (event.recurrenceUntil && dateKey > event.recurrenceUntil) return false;
-  if (event.recurrence === 'daily') return true;
-  if (event.recurrence === 'custom') {
-    return event.recurrenceWeekdays.includes(getIsoWeekday(dateKey));
-  }
-
-  const start = parseDateKey(event.date);
-  const current = parseDateKey(dateKey);
-  return start.getDay() === current.getDay();
-}
-
-function sortEvents(a: CalendarEvent, b: CalendarEvent) {
-  if (a.allDay !== b.allDay) return a.allDay ? -1 : 1;
-  if (a.startTime !== b.startTime) return a.startTime.localeCompare(b.startTime);
-  return a.title.localeCompare(b.title);
-}
-
 function sortOccurrences(a: CalendarOccurrence, b: CalendarOccurrence) {
   if (a.dateKey !== b.dateKey) return a.dateKey.localeCompare(b.dateKey);
-  return sortEvents(a.event, b.event);
+  return sortCalendarEvents(a.event, b.event);
 }
 
 function createEmptyDraft(date: string): EventDraft {
@@ -205,6 +198,7 @@ function createEmptyDraft(date: string): EventDraft {
     startTime: DEFAULT_START,
     endTime: DEFAULT_END,
     allDay: false,
+    isImportant: false,
     recurrence: 'none',
     recurrenceUntil: '',
     recurrenceWeekdays: [],
@@ -227,6 +221,7 @@ function eventToDraft(event: CalendarEvent): EventDraft {
     startTime: event.startTime,
     endTime: event.endTime,
     allDay: event.allDay,
+    isImportant: event.isImportant,
     recurrence,
     recurrenceUntil: event.recurrenceUntil || '',
     recurrenceWeekdays,
@@ -263,6 +258,8 @@ export default function CalendarScreen({
   const todayKey = toDateKey(today);
 
   const [viewMode, setViewMode] = useState<ViewMode>('calendar');
+  const [ownerFilter, setOwnerFilter] = useState<CalendarOwnerFilter>('all');
+  const [searchQuery, setSearchQuery] = useState('');
   const [monthCursor, setMonthCursor] = useState(() => getMonthStart(today));
   const [selectedDate, setSelectedDate] = useState(todayKey);
   const [spaceId, setSpaceId] = useState<string | null>(null);
@@ -275,8 +272,11 @@ export default function CalendarScreen({
   );
   const [error, setError] = useState('');
   const [isEventModalOpen, setIsEventModalOpen] = useState(false);
+  const [eventModalMode, setEventModalMode] = useState<EventModalMode>('create');
   const [editingEvent, setEditingEvent] = useState<CalendarEvent | null>(null);
   const [draft, setDraft] = useState<EventDraft>(() => createEmptyDraft(todayKey));
+  const [conflicts, setConflicts] = useState<CalendarEvent[]>([]);
+  const [isCheckingConflicts, setIsCheckingConflicts] = useState(false);
   const [isSavingEvent, setIsSavingEvent] = useState(false);
   const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
   const [inviteEmail, setInviteEmail] = useState('');
@@ -301,34 +301,40 @@ export default function CalendarScreen({
 
   const currentMember = isAuthenticated ? memberById[authIdentity.supabaseUserId] : undefined;
   const currentColor = currentMember?.color || '#f43f5e';
+  const currentUserId = isAuthenticated ? authIdentity.supabaseUserId : '';
+  const filteredEvents = useMemo(
+    () => filterCalendarEvents(events, ownerFilter, currentUserId, searchQuery),
+    [currentUserId, events, ownerFilter, searchQuery]
+  );
+  const hasActiveCalendarFilters = ownerFilter !== 'all' || searchQuery.trim().length > 0;
 
   const occurrencesByDate = useMemo(() => {
     const map: Record<string, CalendarOccurrence[]> = {};
     visibleDays.forEach(day => {
-      map[day.key] = events
-        .filter(event => eventOccursOn(event, day.key))
-        .sort(sortEvents)
+      map[day.key] = filteredEvents
+        .filter(event => calendarEventOccursOn(event, day.key))
+        .sort(sortCalendarEvents)
         .map(event => ({ event, dateKey: day.key }));
     });
     return map;
-  }, [events, visibleDays]);
+  }, [filteredEvents, visibleDays]);
 
   const selectedOccurrences = useMemo(() => {
-    return events
-      .filter(event => eventOccursOn(event, selectedDate))
-      .sort(sortEvents)
+    return filteredEvents
+      .filter(event => calendarEventOccursOn(event, selectedDate))
+      .sort(sortCalendarEvents)
       .map(event => ({ event, dateKey: selectedDate }));
-  }, [events, selectedDate]);
+  }, [filteredEvents, selectedDate]);
 
   const monthOccurrences = useMemo(() => {
     return monthDateKeys
       .flatMap(dateKey => {
-        return events
-          .filter(event => eventOccursOn(event, dateKey))
+        return filteredEvents
+          .filter(event => calendarEventOccursOn(event, dateKey))
           .map(event => ({ event, dateKey }));
       })
       .sort(sortOccurrences);
-  }, [events, monthDateKeys]);
+  }, [filteredEvents, monthDateKeys]);
 
   const refreshBundle = useCallback(async () => {
     if (!isAuthenticated) return;
@@ -456,23 +462,101 @@ export default function CalendarScreen({
     };
   }, [isEventModalOpen]);
 
+  useEffect(() => {
+    if (
+      !isEventModalOpen
+      || !isAuthenticated
+      || !spaceId
+      || !draft.date
+      || (!draft.allDay && draft.endTime <= draft.startTime)
+    ) {
+      setConflicts([]);
+      setIsCheckingConflicts(false);
+      return;
+    }
+
+    let isActive = true;
+    const timer = window.setTimeout(async () => {
+      setIsCheckingConflicts(true);
+      let candidates = events;
+
+      if (draft.date < rangeStart || draft.date > rangeEnd) {
+        const result = await loadCalendarEvents(authIdentity, spaceId, draft.date, draft.date);
+        if (!isActive) return;
+        candidates = result.ok ? result.data : [];
+      }
+
+      if (!isActive) return;
+      setConflicts(findCalendarConflicts(
+        candidates,
+        {
+          date: draft.date,
+          startTime: draft.startTime,
+          endTime: draft.endTime,
+          allDay: draft.allDay,
+          kind: 'busy',
+        },
+        eventModalMode === 'edit' ? editingEvent?.id : undefined
+      ));
+      setIsCheckingConflicts(false);
+    }, 180);
+
+    return () => {
+      isActive = false;
+      window.clearTimeout(timer);
+    };
+  }, [
+    authIdentity,
+    draft.allDay,
+    draft.date,
+    draft.endTime,
+    draft.startTime,
+    editingEvent?.id,
+    eventModalMode,
+    events,
+    isAuthenticated,
+    isEventModalOpen,
+    rangeEnd,
+    rangeStart,
+    spaceId,
+  ]);
+
   const openCreateModal = (dateKey = selectedDate) => {
     audioSynth.playPop();
+    setEventModalMode('create');
     setEditingEvent(null);
     setDraft(createEmptyDraft(dateKey));
+    setConflicts([]);
     setIsEventModalOpen(true);
   };
 
   const openEditModal = (event: CalendarEvent) => {
     audioSynth.playPop();
+    setEventModalMode('edit');
     setEditingEvent(event);
     setDraft(eventToDraft(event));
+    setConflicts([]);
+    setIsEventModalOpen(true);
+  };
+
+  const openDuplicateModal = (event: CalendarEvent, occurrenceDate: string) => {
+    audioSynth.playPop();
+    setEventModalMode('duplicate');
+    setEditingEvent(null);
+    setDraft({
+      ...eventToDraft(event),
+      date: occurrenceDate,
+    });
+    setConflicts([]);
     setIsEventModalOpen(true);
   };
 
   const closeEventModal = () => {
     setIsEventModalOpen(false);
+    setEventModalMode('create');
     setEditingEvent(null);
+    setConflicts([]);
+    setIsCheckingConflicts(false);
     setDraft(createEmptyDraft(selectedDate));
   };
 
@@ -506,6 +590,19 @@ export default function CalendarScreen({
       recurrenceWeekdays:
         prev.recurrence === 'custom' && prev.recurrenceWeekdays.length === 0
           ? [getIsoWeekday(date)]
+          : prev.recurrenceWeekdays,
+    }));
+  };
+
+  const handleQuickPreset = (preset: CalendarQuickPreset) => {
+    audioSynth.playPop();
+    const presetValue = getCalendarQuickPreset(preset);
+    setDraft(prev => ({
+      ...prev,
+      ...presetValue,
+      recurrenceWeekdays:
+        prev.recurrence === 'custom' && prev.recurrenceWeekdays.length === 0
+          ? [getIsoWeekday(presetValue.date)]
           : prev.recurrenceWeekdays,
     }));
   };
@@ -556,7 +653,7 @@ export default function CalendarScreen({
       allDay: draft.allDay,
       kind: 'busy',
       color: currentColor,
-      isImportant: false,
+      isImportant: draft.isImportant,
       recurrence: draft.recurrence,
       recurrenceUntil: draft.recurrence === 'none' ? null : draft.recurrenceUntil || null,
       recurrenceWeekdays: draft.recurrence === 'custom' ? draft.recurrenceWeekdays : [],
@@ -773,7 +870,7 @@ export default function CalendarScreen({
 
       <section
         className="flex min-h-0 flex-col overflow-hidden rounded-[24px] border border-zinc-200/70 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-soft"
-        style={{ height: 'clamp(420px, calc(100dvh - 16rem), 760px)' }}
+        style={{ height: 'clamp(580px, calc(100dvh - 16rem), 820px)' }}
       >
         <div className="shrink-0 flex flex-col gap-3 border-b border-zinc-200/70 dark:border-zinc-800 p-3 lg:p-4">
           <div className="flex flex-col gap-3 xl:flex-row xl:items-start xl:justify-between">
@@ -837,6 +934,54 @@ export default function CalendarScreen({
             </div>
           </div>
 
+          <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <div className="grid min-w-0 grid-cols-3 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950/50 p-0.5">
+              {([
+                ['all', isEnglish ? 'All' : 'Tất cả'],
+                ['mine', isEnglish ? 'Mine' : 'Của tôi'],
+                ['others', isEnglish ? 'Partner' : 'Người ấy'],
+              ] as Array<[CalendarOwnerFilter, string]>).map(([filter, label]) => (
+                <button
+                  key={filter}
+                  type="button"
+                  onClick={() => {
+                    audioSynth.playPop();
+                    setOwnerFilter(filter);
+                  }}
+                  className={`min-w-0 rounded-lg px-2.5 py-1.5 text-xs font-black transition-colors cursor-pointer ${
+                    ownerFilter === filter
+                      ? 'bg-white dark:bg-zinc-900 text-rose-500 shadow-2xs'
+                      : 'text-zinc-500 dark:text-zinc-400 hover:text-rose-500'
+                  }`}
+                >
+                  <span className="block truncate">{label}</span>
+                </button>
+              ))}
+            </div>
+
+            <label className="relative block min-w-0 flex-1 sm:max-w-xs">
+              <span className="sr-only">{isEnglish ? 'Search schedules' : 'Tìm kiếm lịch'}</span>
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(event) => setSearchQuery(event.target.value)}
+                placeholder={isEnglish ? 'Search this month...' : 'Tìm lịch trong tháng...'}
+                className="block w-full min-w-0 rounded-xl border border-zinc-200 bg-white py-2 pl-9 pr-9 text-base sm:text-sm font-semibold text-zinc-700 outline-none focus:border-rose-300 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-200"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-lg p-1.5 text-zinc-400 hover:text-rose-500 cursor-pointer"
+                  title={isEnglish ? 'Clear search' : 'Xóa tìm kiếm'}
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </label>
+          </div>
+
           <div className="flex min-h-7 flex-wrap items-center gap-1.5">
             {members.map(member => (
               <span
@@ -879,6 +1024,7 @@ export default function CalendarScreen({
             <div className="grid min-h-0 flex-1 grid-cols-7 grid-rows-6">
               {visibleDays.map((day, index) => {
                 const dayOccurrences = occurrencesByDate[day.key] || [];
+                const hasImportantOccurrence = dayOccurrences.some(({ event }) => event.isImportant);
                 const selected = selectedDate === day.key;
                 const isToday = isSameDate(day.date, today);
                 const rightEdge = (index + 1) % 7 === 0;
@@ -918,11 +1064,16 @@ export default function CalendarScreen({
                           day.date.getDate()
                         )}
                       </span>
-                      {dayOccurrences.length > 0 && (
-                        <span className="rounded-full bg-zinc-100 dark:bg-zinc-950 px-1.5 py-0.5 text-[10px] font-black text-zinc-500">
-                          {dayOccurrences.length}
-                        </span>
-                      )}
+                      <span className="flex shrink-0 items-center gap-1">
+                        {hasImportantOccurrence && (
+                          <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
+                        )}
+                        {dayOccurrences.length > 0 && (
+                          <span className="rounded-full bg-zinc-100 dark:bg-zinc-950 px-1.5 py-0.5 text-[10px] font-black text-zinc-500">
+                            {dayOccurrences.length}
+                          </span>
+                        )}
+                      </span>
                     </div>
 
                     <div className="mt-1 hidden md:block space-y-0.5">
@@ -932,6 +1083,7 @@ export default function CalendarScreen({
                           className="block truncate rounded-md px-1.5 py-0.5 text-[10px] font-black leading-tight text-white shadow-2xs"
                           style={{ backgroundColor: event.color }}
                         >
+                          {event.isImportant ? '★ ' : ''}
                           {event.allDay ? '' : `${event.startTime} `}
                           {event.title}
                         </span>
@@ -947,7 +1099,7 @@ export default function CalendarScreen({
                       {dayOccurrences.slice(0, 4).map(({ event, dateKey }) => (
                         <span
                           key={`${event.id}-${dateKey}-dot`}
-                          className="h-1.5 w-1.5 rounded-full"
+                          className={`h-1.5 w-1.5 rounded-full ${event.isImportant ? 'ring-1 ring-amber-400 ring-offset-1 dark:ring-offset-zinc-900' : ''}`}
                           style={{ backgroundColor: event.color }}
                         />
                       ))}
@@ -965,7 +1117,9 @@ export default function CalendarScreen({
                   <List className="w-5 h-5" />
                 </div>
                 <p className="mt-3 text-sm font-black text-zinc-500 dark:text-zinc-400">
-                  {isEnglish ? 'No schedules this month.' : 'Tháng này chưa có lịch.'}
+                  {hasActiveCalendarFilters
+                    ? (isEnglish ? 'No matching schedules this month.' : 'Không tìm thấy lịch phù hợp trong tháng này.')
+                    : (isEnglish ? 'No schedules this month.' : 'Tháng này chưa có lịch.')}
                 </p>
               </div>
             ) : (
@@ -985,6 +1139,7 @@ export default function CalendarScreen({
                     <span className="mt-2 h-3 w-3 rounded-full shrink-0" style={{ backgroundColor: event.color }} />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1.5 flex-wrap">
+                        {event.isImportant && <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />}
                         <h4 className="text-sm font-black text-zinc-900 dark:text-zinc-100">{event.title}</h4>
                       </div>
                       <p className="mt-1 text-xs font-bold text-zinc-500 dark:text-zinc-400 flex items-center gap-1.5 flex-wrap">
@@ -1003,8 +1158,16 @@ export default function CalendarScreen({
                         <p className="mt-2 text-sm font-medium text-zinc-600 dark:text-zinc-300 leading-relaxed">{event.note}</p>
                       )}
                     </div>
-                    {isMine && (
-                      <div className="flex items-center gap-1 shrink-0">
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        onClick={() => openDuplicateModal(event, dateKey)}
+                        className="p-2 rounded-lg text-zinc-400 hover:text-teal-500 hover:bg-white dark:hover:bg-zinc-900 cursor-pointer"
+                        title={isEnglish ? 'Duplicate' : 'Nhân bản'}
+                      >
+                        <Copy className="w-4 h-4" />
+                      </button>
+                      {isMine && (
+                        <>
                         <button
                           onClick={() => openEditModal(event)}
                           className="p-2 rounded-lg text-zinc-400 hover:text-rose-500 hover:bg-white dark:hover:bg-zinc-900 cursor-pointer"
@@ -1019,8 +1182,9 @@ export default function CalendarScreen({
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
-                      </div>
-                    )}
+                        </>
+                      )}
+                    </div>
                   </div>
                 );
               })
@@ -1052,7 +1216,9 @@ export default function CalendarScreen({
 
           {selectedOccurrences.length === 0 ? (
             <div className="mt-2 rounded-xl border border-dashed border-zinc-200 dark:border-zinc-800 px-3 py-2 text-center text-xs font-semibold text-zinc-400">
-              {isEnglish ? 'Tap add to make a simple plan.' : 'Bấm thêm để ghi nhanh lịch nhé.'}
+              {hasActiveCalendarFilters
+                ? (isEnglish ? 'No matching schedules on this day.' : 'Ngày này không có lịch phù hợp bộ lọc.')
+                : (isEnglish ? 'Tap add to make a simple plan.' : 'Bấm thêm để ghi nhanh lịch nhé.')}
             </div>
           ) : (
             <div className="mt-2 flex gap-2 overflow-x-auto pb-1 scrollbar-none">
@@ -1068,6 +1234,7 @@ export default function CalendarScreen({
                       <span className="mt-1 h-2.5 w-2.5 rounded-full shrink-0" style={{ backgroundColor: event.color }} />
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1.5">
+                          {event.isImportant && <Star className="h-3 w-3 shrink-0 fill-amber-400 text-amber-400" />}
                           <h4 className="truncate text-xs font-black text-zinc-900 dark:text-zinc-100">{event.title}</h4>
                         </div>
                         <p className="mt-1 truncate text-[11px] font-bold text-zinc-500 dark:text-zinc-400">
@@ -1080,8 +1247,16 @@ export default function CalendarScreen({
                           <p className="mt-1 line-clamp-1 text-[11px] font-medium text-zinc-600 dark:text-zinc-300">{event.note}</p>
                         )}
                       </div>
-                      {isMine && (
-                        <div className="flex shrink-0 items-center gap-0.5">
+                      <div className="flex shrink-0 items-center gap-0.5">
+                        <button
+                          onClick={() => openDuplicateModal(event, dateKey)}
+                          className="p-1 rounded-md text-zinc-400 hover:text-teal-500 hover:bg-white dark:hover:bg-zinc-900 cursor-pointer"
+                          title={isEnglish ? 'Duplicate' : 'Nhân bản'}
+                        >
+                          <Copy className="w-3.5 h-3.5" />
+                        </button>
+                        {isMine && (
+                          <>
                           <button
                             onClick={() => openEditModal(event)}
                             className="p-1 rounded-md text-zinc-400 hover:text-rose-500 hover:bg-white dark:hover:bg-zinc-900 cursor-pointer"
@@ -1096,8 +1271,9 @@ export default function CalendarScreen({
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
-                        </div>
-                      )}
+                          </>
+                        )}
+                      </div>
                     </div>
                   </div>
                 );
@@ -1130,7 +1306,11 @@ export default function CalendarScreen({
             <div className="flex min-w-0 shrink-0 items-start justify-between gap-4 border-b border-zinc-100 p-4 dark:border-zinc-800">
               <div className="min-w-0">
                 <h3 className="font-serif text-xl sm:text-2xl font-black text-zinc-900 dark:text-zinc-100">
-                  {editingEvent ? (isEnglish ? 'Edit schedule' : 'Sửa lịch') : (isEnglish ? 'Add schedule' : 'Thêm lịch')}
+                  {eventModalMode === 'edit'
+                    ? (isEnglish ? 'Edit schedule' : 'Sửa lịch')
+                    : eventModalMode === 'duplicate'
+                      ? (isEnglish ? 'Duplicate schedule' : 'Nhân bản lịch')
+                      : (isEnglish ? 'Add schedule' : 'Thêm lịch')}
                 </h3>
                 <p className="text-xs sm:text-sm font-semibold text-zinc-500 dark:text-zinc-400">
                   {isEnglish ? 'Keep it short and easy to read.' : 'Ghi ngắn gọn để cả hai dễ nhìn.'}
@@ -1156,6 +1336,50 @@ export default function CalendarScreen({
                   className="block w-full min-w-0 max-w-full box-border px-3 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-base sm:text-sm font-semibold focus:outline-none focus:border-rose-400"
                 />
               </label>
+
+              <div className="min-w-0 space-y-1.5">
+                <span className="text-[11px] font-black uppercase tracking-wider text-zinc-500">
+                  {isEnglish ? 'Quick pick' : 'Chọn nhanh'}
+                </span>
+                <div className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-4">
+                  {([
+                    ['today', isEnglish ? 'Today' : 'Hôm nay'],
+                    ['tomorrow', isEnglish ? 'Tomorrow' : 'Ngày mai'],
+                    ['tonight', isEnglish ? 'Tonight' : 'Tối nay'],
+                    ['weekend', isEnglish ? 'Weekend' : 'Cuối tuần'],
+                  ] as Array<[CalendarQuickPreset, string]>).map(([preset, label]) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      onClick={() => handleQuickPreset(preset)}
+                      className="min-w-0 rounded-xl border border-zinc-200 px-2 py-2 text-xs font-black text-zinc-600 transition-colors hover:border-rose-200 hover:bg-rose-50 hover:text-rose-500 dark:border-zinc-800 dark:text-zinc-300 dark:hover:bg-rose-950/20 cursor-pointer"
+                    >
+                      <span className="block truncate">{label}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <button
+                type="button"
+                aria-pressed={draft.isImportant}
+                onClick={() => {
+                  audioSynth.playPop();
+                  setDraft(prev => ({ ...prev, isImportant: !prev.isImportant }));
+                }}
+                className={`flex min-w-0 w-full items-center gap-2 rounded-xl border px-3 py-2.5 text-left transition-colors cursor-pointer ${
+                  draft.isImportant
+                    ? 'border-amber-300 bg-amber-50 text-amber-700 dark:border-amber-800 dark:bg-amber-950/25 dark:text-amber-200'
+                    : 'border-zinc-200 bg-zinc-50 text-zinc-600 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300'
+                }`}
+              >
+                <Star className={`h-4 w-4 shrink-0 ${draft.isImportant ? 'fill-amber-400 text-amber-400' : 'text-zinc-400'}`} />
+                <span className="min-w-0 text-sm font-black">
+                  {draft.isImportant
+                    ? (isEnglish ? 'Important schedule' : 'Lịch quan trọng')
+                    : (isEnglish ? 'Mark as important' : 'Đánh dấu quan trọng')}
+                </span>
+              </button>
 
               <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
                 <label className="block min-w-0 max-w-full overflow-hidden space-y-1.5">
@@ -1199,6 +1423,51 @@ export default function CalendarScreen({
                       className="calendar-native-picker block w-full min-w-0 max-w-full box-border px-3 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-base sm:text-sm font-semibold focus:outline-none focus:border-rose-400"
                     />
                   </label>
+                </div>
+              )}
+
+              {(isCheckingConflicts || conflicts.length > 0) && (
+                <div className="min-w-0 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/25 dark:text-amber-200">
+                  {isCheckingConflicts ? (
+                    <p className="text-xs font-bold">
+                      {isEnglish ? 'Checking overlapping schedules...' : 'Đang kiểm tra lịch trùng...'}
+                    </p>
+                  ) : (
+                    <>
+                      <div className="flex items-start gap-2">
+                        <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                        <div className="min-w-0">
+                          <p className="text-xs font-black">
+                            {isEnglish ? 'This time overlaps with:' : 'Thời gian này đang trùng với:'}
+                          </p>
+                          <ul className="mt-1 space-y-0.5 text-xs font-semibold">
+                            {conflicts.slice(0, 2).map(conflict => {
+                              const owner = memberById[conflict.ownerUserId];
+                              return (
+                                <li key={conflict.id} className="truncate">
+                                  “{conflict.title}” · {conflict.allDay
+                                    ? (isEnglish ? 'All day' : 'Cả ngày')
+                                    : `${conflict.startTime}–${conflict.endTime}`}
+                                  {' · '}
+                                  {owner?.displayName || (isEnglish ? 'Partner' : 'Người ấy')}
+                                </li>
+                              );
+                            })}
+                          </ul>
+                          {conflicts.length > 2 && (
+                            <p className="mt-1 text-[11px] font-bold opacity-75">
+                              {isEnglish
+                                ? `And ${conflicts.length - 2} more.`
+                                : `Và ${conflicts.length - 2} lịch khác.`}
+                            </p>
+                          )}
+                          <p className="mt-1 text-[11px] font-bold opacity-75">
+                            {isEnglish ? 'You can still save this schedule.' : 'Bạn vẫn có thể lưu lịch này.'}
+                          </p>
+                        </div>
+                      </div>
+                    </>
+                  )}
                 </div>
               )}
 

@@ -1,0 +1,151 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+import type { CalendarEvent, CalendarEventKind } from '../types';
+
+export type CalendarOwnerFilter = 'all' | 'mine' | 'others';
+export type CalendarQuickPreset = 'today' | 'tomorrow' | 'tonight' | 'weekend';
+
+export interface CalendarConflictDraft {
+  date: string;
+  startTime: string;
+  endTime: string;
+  allDay: boolean;
+  kind?: CalendarEventKind;
+}
+
+export interface CalendarQuickPresetValue {
+  date: string;
+  startTime?: string;
+  endTime?: string;
+  allDay?: boolean;
+}
+
+function pad(value: number) {
+  return String(value).padStart(2, '0');
+}
+
+export function toCalendarDateKey(date: Date) {
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+function parseCalendarDateKey(dateKey: string) {
+  const [year, month, day] = dateKey.split('-').map(Number);
+  return new Date(year, month - 1, day);
+}
+
+function addCalendarDays(date: Date, amount: number) {
+  const next = new Date(date);
+  next.setDate(next.getDate() + amount);
+  return next;
+}
+
+function getIsoWeekday(dateKey: string) {
+  const day = parseCalendarDateKey(dateKey).getDay();
+  return day === 0 ? 7 : day;
+}
+
+export function normalizeCalendarSearch(value: string) {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'D')
+    .toLowerCase()
+    .trim();
+}
+
+export function calendarEventOccursOn(event: CalendarEvent, dateKey: string) {
+  if (event.deletedAt) return false;
+  if (event.recurrence === 'none') return event.date === dateKey;
+  if (dateKey < event.date) return false;
+  if (event.recurrenceUntil && dateKey > event.recurrenceUntil) return false;
+  if (event.recurrence === 'daily') return true;
+  if (event.recurrence === 'custom') {
+    return event.recurrenceWeekdays.includes(getIsoWeekday(dateKey));
+  }
+
+  return getIsoWeekday(event.date) === getIsoWeekday(dateKey);
+}
+
+export function sortCalendarEvents(a: CalendarEvent, b: CalendarEvent) {
+  if (a.isImportant !== b.isImportant) return a.isImportant ? -1 : 1;
+  if (a.allDay !== b.allDay) return a.allDay ? -1 : 1;
+  if (a.startTime !== b.startTime) return a.startTime.localeCompare(b.startTime);
+  return a.title.localeCompare(b.title);
+}
+
+export function filterCalendarEvents(
+  events: CalendarEvent[],
+  ownerFilter: CalendarOwnerFilter,
+  currentUserId: string,
+  searchQuery: string
+) {
+  const normalizedQuery = normalizeCalendarSearch(searchQuery);
+
+  return events.filter(event => {
+    const matchesOwner =
+      ownerFilter === 'all'
+      || (ownerFilter === 'mine' && event.ownerUserId === currentUserId)
+      || (ownerFilter === 'others' && event.ownerUserId !== currentUserId);
+    if (!matchesOwner) return false;
+    if (!normalizedQuery) return true;
+
+    return normalizeCalendarSearch(`${event.title} ${event.note}`).includes(normalizedQuery);
+  });
+}
+
+export function timeRangesOverlap(
+  startTime: string,
+  endTime: string,
+  otherStartTime: string,
+  otherEndTime: string
+) {
+  return startTime < otherEndTime && endTime > otherStartTime;
+}
+
+export function findCalendarConflicts(
+  events: CalendarEvent[],
+  draft: CalendarConflictDraft,
+  excludedEventId?: string
+) {
+  if ((draft.kind || 'busy') !== 'busy') return [];
+
+  return events
+    .filter(event => {
+      if (event.id === excludedEventId || event.kind !== 'busy') return false;
+      if (!calendarEventOccursOn(event, draft.date)) return false;
+      if (draft.allDay || event.allDay) return true;
+      return timeRangesOverlap(draft.startTime, draft.endTime, event.startTime, event.endTime);
+    })
+    .sort(sortCalendarEvents);
+}
+
+export function getCalendarQuickPreset(
+  preset: CalendarQuickPreset,
+  now = new Date()
+): CalendarQuickPresetValue {
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+
+  if (preset === 'tomorrow') {
+    return { date: toCalendarDateKey(addCalendarDays(startOfToday, 1)) };
+  }
+
+  if (preset === 'tonight') {
+    return {
+      date: toCalendarDateKey(startOfToday),
+      startTime: '19:00',
+      endTime: '20:00',
+      allDay: false,
+    };
+  }
+
+  if (preset === 'weekend') {
+    const daysUntilSaturday = (6 - startOfToday.getDay() + 7) % 7;
+    return { date: toCalendarDateKey(addCalendarDays(startOfToday, daysUntilSaturday)) };
+  }
+
+  return { date: toCalendarDateKey(startOfToday) };
+}
