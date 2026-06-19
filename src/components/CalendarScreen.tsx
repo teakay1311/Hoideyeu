@@ -1158,14 +1158,14 @@ export default function CalendarScreen({
               </label>
 
               <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-                <label className="block min-w-0 space-y-1.5">
+                <label className="block min-w-0 max-w-full overflow-hidden space-y-1.5">
                   <span className="text-[11px] font-black uppercase tracking-wider text-zinc-500">{isEnglish ? 'Date' : 'Ngày'}</span>
                   <input
                     type="date"
                     value={draft.date}
                     onChange={(event) => handleDraftDateChange(event.target.value)}
                     required
-                    className="block w-full min-w-0 max-w-full box-border px-3 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-base sm:text-sm font-semibold focus:outline-none focus:border-rose-400"
+                    className="calendar-native-picker block w-full min-w-0 max-w-full box-border px-3 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-base sm:text-sm font-semibold focus:outline-none focus:border-rose-400"
                   />
                 </label>
                 <label className="flex min-w-0 items-center gap-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 px-3 py-2.5 sm:mt-[22px] cursor-pointer">
@@ -1181,22 +1181,22 @@ export default function CalendarScreen({
 
               {!draft.allDay && (
                 <div className="grid min-w-0 grid-cols-1 gap-3 min-[360px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-                  <label className="block min-w-0 space-y-1.5">
+                  <label className="block min-w-0 max-w-full overflow-hidden space-y-1.5">
                     <span className="text-[11px] font-black uppercase tracking-wider text-zinc-500">{isEnglish ? 'Start' : 'Bắt đầu'}</span>
                     <input
                       type="time"
                       value={draft.startTime}
                       onChange={(event) => setDraft(prev => ({ ...prev, startTime: event.target.value }))}
-                      className="block w-full min-w-0 max-w-full box-border px-3 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-base sm:text-sm font-semibold focus:outline-none focus:border-rose-400"
+                      className="calendar-native-picker block w-full min-w-0 max-w-full box-border px-3 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-base sm:text-sm font-semibold focus:outline-none focus:border-rose-400"
                     />
                   </label>
-                  <label className="block min-w-0 space-y-1.5">
+                  <label className="block min-w-0 max-w-full overflow-hidden space-y-1.5">
                     <span className="text-[11px] font-black uppercase tracking-wider text-zinc-500">{isEnglish ? 'End' : 'Kết thúc'}</span>
                     <input
                       type="time"
                       value={draft.endTime}
                       onChange={(event) => setDraft(prev => ({ ...prev, endTime: event.target.value }))}
-                      className="block w-full min-w-0 max-w-full box-border px-3 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-base sm:text-sm font-semibold focus:outline-none focus:border-rose-400"
+                      className="calendar-native-picker block w-full min-w-0 max-w-full box-border px-3 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-base sm:text-sm font-semibold focus:outline-none focus:border-rose-400"
                     />
                   </label>
                 </div>
@@ -1257,13 +1257,13 @@ export default function CalendarScreen({
               )}
 
               {draft.recurrence !== 'none' && (
-                <label className="block min-w-0 space-y-1.5">
+                <label className="block min-w-0 max-w-full overflow-hidden space-y-1.5">
                   <span className="text-[11px] font-black uppercase tracking-wider text-zinc-500">{isEnglish ? 'Until' : 'Đến ngày'}</span>
                   <input
                     type="date"
                     value={draft.recurrenceUntil}
                     onChange={(event) => setDraft(prev => ({ ...prev, recurrenceUntil: event.target.value }))}
-                    className="block w-full min-w-0 max-w-full box-border px-3 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-base sm:text-sm font-semibold focus:outline-none focus:border-rose-400"
+                    className="calendar-native-picker block w-full min-w-0 max-w-full box-border px-3 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-base sm:text-sm font-semibold focus:outline-none focus:border-rose-400"
                   />
                 </label>
               )}
