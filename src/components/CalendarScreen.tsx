@@ -400,6 +400,62 @@ export default function CalendarScreen({
     };
   }, [refreshBundle, refreshEvents, spaceId]);
 
+  useEffect(() => {
+    if (!isEventModalOpen && !isInviteModalOpen) return;
+
+    const body = document.body;
+    const scrollY = window.scrollY;
+    const previousStyles = {
+      overflow: body.style.overflow,
+      position: body.style.position,
+      top: body.style.top,
+      width: body.style.width,
+    };
+
+    body.style.overflow = 'hidden';
+    body.style.position = 'fixed';
+    body.style.top = `-${scrollY}px`;
+    body.style.width = '100%';
+
+    return () => {
+      body.style.overflow = previousStyles.overflow;
+      body.style.position = previousStyles.position;
+      body.style.top = previousStyles.top;
+      body.style.width = previousStyles.width;
+      window.scrollTo(0, scrollY);
+    };
+  }, [isEventModalOpen, isInviteModalOpen]);
+
+  useEffect(() => {
+    if (!isEventModalOpen) return;
+
+    const root = document.documentElement;
+    const visualViewport = window.visualViewport;
+    const updateModalViewport = () => {
+      root.style.setProperty(
+        '--calendar-modal-height',
+        `${visualViewport?.height || window.innerHeight}px`
+      );
+      root.style.setProperty(
+        '--calendar-modal-top',
+        `${visualViewport?.offsetTop || 0}px`
+      );
+    };
+
+    updateModalViewport();
+    visualViewport?.addEventListener('resize', updateModalViewport);
+    visualViewport?.addEventListener('scroll', updateModalViewport);
+    window.addEventListener('orientationchange', updateModalViewport);
+
+    return () => {
+      visualViewport?.removeEventListener('resize', updateModalViewport);
+      visualViewport?.removeEventListener('scroll', updateModalViewport);
+      window.removeEventListener('orientationchange', updateModalViewport);
+      root.style.removeProperty('--calendar-modal-height');
+      root.style.removeProperty('--calendar-modal-top');
+    };
+  }, [isEventModalOpen]);
+
   const openCreateModal = (dateKey = selectedDate) => {
     audioSynth.playPop();
     setEditingEvent(null);
@@ -1058,17 +1114,21 @@ export default function CalendarScreen({
       </section>
 
       {isEventModalOpen && typeof document !== 'undefined' && createPortal(
-        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-zinc-950/45 p-3 backdrop-blur-sm">
+        <div
+          id="calendar-event-modal-overlay"
+          style={{
+            top: 'var(--calendar-modal-top, 0px)',
+            height: 'var(--calendar-modal-height, 100dvh)',
+          }}
+          className="fixed inset-x-0 z-[80] flex w-full min-w-0 items-center justify-center overflow-hidden overscroll-none touch-pan-y bg-zinc-950/45 pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-sm"
+        >
           <form
+            id="calendar-event-modal-form"
             onSubmit={handleSaveEvent}
-            style={{
-              width: 'min(720px, calc(100vw - 24px))',
-              maxHeight: 'calc(100dvh - 24px)',
-            }}
-            className="flex flex-col overflow-hidden rounded-3xl bg-white dark:bg-zinc-950 border border-zinc-100 dark:border-zinc-800 shadow-soft dark:shadow-soft-dark"
+            className="flex max-h-full w-full max-w-[720px] min-w-0 flex-col overflow-hidden rounded-3xl border border-zinc-100 bg-white shadow-soft dark:border-zinc-800 dark:bg-zinc-950 dark:shadow-soft-dark"
           >
-            <div className="shrink-0 flex items-start justify-between gap-4 border-b border-zinc-100 dark:border-zinc-800 p-4">
-              <div>
+            <div className="flex min-w-0 shrink-0 items-start justify-between gap-4 border-b border-zinc-100 p-4 dark:border-zinc-800">
+              <div className="min-w-0">
                 <h3 className="font-serif text-xl sm:text-2xl font-black text-zinc-900 dark:text-zinc-100">
                   {editingEvent ? (isEnglish ? 'Edit schedule' : 'Sửa lịch') : (isEnglish ? 'Add schedule' : 'Thêm lịch')}
                 </h3>
@@ -1076,13 +1136,16 @@ export default function CalendarScreen({
                   {isEnglish ? 'Keep it short and easy to read.' : 'Ghi ngắn gọn để cả hai dễ nhìn.'}
                 </p>
               </div>
-              <button type="button" onClick={closeEventModal} className="p-2 rounded-full text-zinc-400 hover:text-rose-500 cursor-pointer">
+              <button type="button" onClick={closeEventModal} className="shrink-0 p-2 rounded-full text-zinc-400 hover:text-rose-500 cursor-pointer">
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4 scrollbar-none">
-              <label className="block space-y-1.5">
+            <div
+              id="calendar-event-modal-scroll"
+              className="min-h-0 min-w-0 flex-1 space-y-3 overflow-x-hidden overflow-y-auto overscroll-contain scroll-pb-28 p-4 [-webkit-overflow-scrolling:touch] scrollbar-none"
+            >
+              <label className="block min-w-0 space-y-1.5">
                 <span className="text-[11px] font-black uppercase tracking-wider text-zinc-500">{isEnglish ? 'Title' : 'Nội dung'}</span>
                 <input
                   value={draft.title}
@@ -1090,22 +1153,22 @@ export default function CalendarScreen({
                   maxLength={80}
                   required
                   placeholder={isEnglish ? 'Class, work, date night...' : 'Đi học, đi làm, hẹn hò...'}
-                  className="w-full px-3 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-sm font-semibold focus:outline-none focus:border-rose-400"
+                  className="block w-full min-w-0 max-w-full box-border px-3 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-base sm:text-sm font-semibold focus:outline-none focus:border-rose-400"
                 />
               </label>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <label className="block space-y-1.5">
+              <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+                <label className="block min-w-0 space-y-1.5">
                   <span className="text-[11px] font-black uppercase tracking-wider text-zinc-500">{isEnglish ? 'Date' : 'Ngày'}</span>
                   <input
                     type="date"
                     value={draft.date}
                     onChange={(event) => handleDraftDateChange(event.target.value)}
                     required
-                    className="w-full px-3 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-sm font-semibold focus:outline-none focus:border-rose-400"
+                    className="block w-full min-w-0 max-w-full box-border px-3 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-base sm:text-sm font-semibold focus:outline-none focus:border-rose-400"
                   />
                 </label>
-                <label className="flex items-center gap-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 px-3 py-2.5 sm:mt-[22px] cursor-pointer">
+                <label className="flex min-w-0 items-center gap-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 px-3 py-2.5 sm:mt-[22px] cursor-pointer">
                   <input
                     type="checkbox"
                     checked={draft.allDay}
@@ -1117,37 +1180,37 @@ export default function CalendarScreen({
               </div>
 
               {!draft.allDay && (
-                <div className="grid grid-cols-2 gap-3">
-                  <label className="block space-y-1.5">
+                <div className="grid min-w-0 grid-cols-1 gap-3 min-[360px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+                  <label className="block min-w-0 space-y-1.5">
                     <span className="text-[11px] font-black uppercase tracking-wider text-zinc-500">{isEnglish ? 'Start' : 'Bắt đầu'}</span>
                     <input
                       type="time"
                       value={draft.startTime}
                       onChange={(event) => setDraft(prev => ({ ...prev, startTime: event.target.value }))}
-                      className="w-full px-3 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-sm font-semibold focus:outline-none focus:border-rose-400"
+                      className="block w-full min-w-0 max-w-full box-border px-3 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-base sm:text-sm font-semibold focus:outline-none focus:border-rose-400"
                     />
                   </label>
-                  <label className="block space-y-1.5">
+                  <label className="block min-w-0 space-y-1.5">
                     <span className="text-[11px] font-black uppercase tracking-wider text-zinc-500">{isEnglish ? 'End' : 'Kết thúc'}</span>
                     <input
                       type="time"
                       value={draft.endTime}
                       onChange={(event) => setDraft(prev => ({ ...prev, endTime: event.target.value }))}
-                      className="w-full px-3 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-sm font-semibold focus:outline-none focus:border-rose-400"
+                      className="block w-full min-w-0 max-w-full box-border px-3 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-base sm:text-sm font-semibold focus:outline-none focus:border-rose-400"
                     />
                   </label>
                 </div>
               )}
 
-              <div className="space-y-2">
+              <div className="min-w-0 space-y-2">
                 <span className="text-[11px] font-black uppercase tracking-wider text-zinc-500">{isEnglish ? 'Repeat' : 'Lặp lại'}</span>
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid min-w-0 grid-cols-[repeat(3,minmax(0,1fr))] gap-2">
                   {(['none', 'daily', 'custom'] as CalendarRecurrence[]).map(recurrence => (
                     <button
                       key={recurrence}
                       type="button"
                       onClick={() => handleRecurrenceChange(recurrence)}
-                      className={`min-h-10 rounded-xl border px-2 text-xs sm:text-sm font-black cursor-pointer transition-colors ${
+                      className={`min-h-10 min-w-0 rounded-xl border px-1.5 text-xs sm:text-sm leading-tight font-black cursor-pointer transition-colors ${
                         draft.recurrence === recurrence
                           ? 'border-rose-300 bg-rose-50 text-rose-500 dark:bg-rose-950/20 dark:border-rose-900/50'
                           : 'border-zinc-200 dark:border-zinc-800 text-zinc-500 hover:border-zinc-300 dark:hover:border-zinc-700'
@@ -1160,18 +1223,18 @@ export default function CalendarScreen({
               </div>
 
               {draft.recurrence === 'custom' && (
-                <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-900/70 p-3 space-y-2">
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="text-[11px] font-black uppercase tracking-wider text-zinc-500">
+                <div className="min-w-0 max-w-full overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-900/70 p-3 space-y-2">
+                  <div className="flex min-w-0 items-center justify-between gap-3">
+                    <span className="shrink-0 text-[11px] font-black uppercase tracking-wider text-zinc-500">
                       {isEnglish ? 'Weekdays' : 'Thứ trong tuần'}
                     </span>
-                    <span className="truncate text-[11px] font-bold text-zinc-400">
+                    <span className="min-w-0 max-w-[58%] truncate text-right text-[11px] font-bold text-zinc-400">
                       {draft.recurrenceWeekdays.length > 0
                         ? formatWeekdayList(draft.recurrenceWeekdays, lang)
                         : (isEnglish ? 'Pick days' : 'Chọn thứ')}
                     </span>
                   </div>
-                  <div className="grid grid-cols-7 gap-1.5">
+                  <div className="grid min-w-0 grid-cols-[repeat(7,minmax(0,1fr))] gap-1 sm:gap-1.5">
                     {WEEKDAY_VALUES.map((weekday, index) => {
                       const selected = draft.recurrenceWeekdays.includes(weekday);
                       return (
@@ -1179,7 +1242,7 @@ export default function CalendarScreen({
                           key={weekday}
                           type="button"
                           onClick={() => handleToggleWeekday(weekday)}
-                          className={`h-9 min-w-0 rounded-xl border text-[11px] sm:text-xs font-black cursor-pointer transition-colors ${
+                          className={`h-9 min-w-0 overflow-hidden rounded-xl border px-0.5 text-[10px] min-[360px]:text-[11px] sm:text-xs font-black cursor-pointer transition-colors ${
                             selected
                               ? 'border-rose-400 bg-rose-500 text-white shadow-2xs'
                               : 'border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-500 hover:border-rose-200'
@@ -1194,30 +1257,30 @@ export default function CalendarScreen({
               )}
 
               {draft.recurrence !== 'none' && (
-                <label className="block space-y-1.5">
+                <label className="block min-w-0 space-y-1.5">
                   <span className="text-[11px] font-black uppercase tracking-wider text-zinc-500">{isEnglish ? 'Until' : 'Đến ngày'}</span>
                   <input
                     type="date"
                     value={draft.recurrenceUntil}
                     onChange={(event) => setDraft(prev => ({ ...prev, recurrenceUntil: event.target.value }))}
-                    className="w-full px-3 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-sm font-semibold focus:outline-none focus:border-rose-400"
+                    className="block w-full min-w-0 max-w-full box-border px-3 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-base sm:text-sm font-semibold focus:outline-none focus:border-rose-400"
                   />
                 </label>
               )}
 
-              <label className="block space-y-1.5">
+              <label className="block min-w-0 space-y-1.5">
                 <span className="text-[11px] font-black uppercase tracking-wider text-zinc-500">{isEnglish ? 'Note' : 'Ghi chú'}</span>
                 <textarea
                   value={draft.note}
                   onChange={(event) => setDraft(prev => ({ ...prev, note: event.target.value }))}
                   rows={2}
                   maxLength={240}
-                  className="w-full px-3 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-sm font-semibold focus:outline-none focus:border-rose-400 resize-none"
+                  className="block w-full min-w-0 max-w-full box-border px-3 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-base sm:text-sm font-semibold focus:outline-none focus:border-rose-400 resize-none"
                 />
               </label>
             </div>
 
-            <div className="shrink-0 border-t border-zinc-100 dark:border-zinc-800 p-3">
+            <div className="min-w-0 shrink-0 border-t border-zinc-100 dark:border-zinc-800 p-3">
               <button
                 type="submit"
                 disabled={isSavingEvent}
@@ -1232,14 +1295,17 @@ export default function CalendarScreen({
         document.body
       )}
 
-      {isInviteModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/45 backdrop-blur-sm p-4">
+      {isInviteModalOpen && typeof document !== 'undefined' && createPortal(
+        <div
+          id="calendar-invite-modal-overlay"
+          className="fixed inset-0 z-[80] flex min-w-0 items-center justify-center overflow-hidden overscroll-none bg-zinc-950/45 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur-sm"
+        >
           <form
             onSubmit={handleCreateInvite}
-            className="w-full max-w-md rounded-3xl bg-white dark:bg-zinc-950 border border-zinc-100 dark:border-zinc-800 p-5 shadow-soft dark:shadow-soft-dark space-y-4"
+            className="w-full max-w-md min-w-0 max-h-full overflow-y-auto overscroll-contain rounded-3xl bg-white dark:bg-zinc-950 border border-zinc-100 dark:border-zinc-800 p-5 shadow-soft dark:shadow-soft-dark space-y-4"
           >
-            <div className="flex items-start justify-between gap-4">
-              <div>
+            <div className="flex min-w-0 items-start justify-between gap-4">
+              <div className="min-w-0">
                 <h3 className="font-serif text-2xl font-black text-zinc-900 dark:text-zinc-100">
                   {isEnglish ? 'Invite partner' : 'Mời người ấy'}
                 </h3>
@@ -1250,22 +1316,22 @@ export default function CalendarScreen({
               <button
                 type="button"
                 onClick={() => setIsInviteModalOpen(false)}
-                className="p-2 rounded-full text-zinc-400 hover:text-rose-500 cursor-pointer"
+                className="shrink-0 p-2 rounded-full text-zinc-400 hover:text-rose-500 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <label className="block space-y-1.5">
+            <label className="block min-w-0 space-y-1.5">
               <span className="text-xs font-black uppercase tracking-wider text-zinc-500">Email</span>
-              <span className="relative block">
+              <span className="relative block min-w-0">
                 <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400" />
                 <input
                   type="email"
                   value={inviteEmail}
                   onChange={(event) => setInviteEmail(event.target.value)}
                   required
-                  className="w-full pl-10 pr-4 py-3 rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-sm font-semibold focus:outline-none focus:border-rose-400"
+                  className="block w-full min-w-0 max-w-full box-border pl-10 pr-4 py-3 rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-base sm:text-sm font-semibold focus:outline-none focus:border-rose-400"
                 />
               </span>
             </label>
@@ -1278,7 +1344,8 @@ export default function CalendarScreen({
               {isInviting ? (isEnglish ? 'Inviting...' : 'Đang mời...') : (isEnglish ? 'Send invitation' : 'Gửi lời mời')}
             </button>
           </form>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );
