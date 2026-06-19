@@ -26,6 +26,9 @@ import { audioSynth } from '../utils/audio';
 import { TRANSLATIONS } from '../utils/language';
 
 const MS_PER_DAY = 1000 * 60 * 60 * 24;
+const MAX_AVATAR_SOURCE_SIZE_BYTES = 5 * 1024 * 1024;
+const MAX_AVATAR_DIMENSION = 512;
+const AVATAR_JPEG_QUALITY = 0.82;
 
 const parseDateValue = (dateVal: string | Date | null | undefined): Date | null => {
   if (!dateVal) return null;
@@ -112,14 +115,67 @@ const isValidDateValue = (dateVal: string | Date | null | undefined): boolean =>
   return parseDateValue(dateVal) !== null;
 };
 
+const readFileAsDataUrl = (file: File): Promise<string> => {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        resolve(reader.result);
+      } else {
+        reject(new Error('Could not read image data.'));
+      }
+    };
+    reader.onerror = () => reject(reader.error || new Error('Could not read image data.'));
+    reader.readAsDataURL(file);
+  });
+};
+
+const loadImageFromDataUrl = (dataUrl: string): Promise<HTMLImageElement> => {
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    image.onload = () => resolve(image);
+    image.onerror = () => reject(new Error('Could not load image.'));
+    image.src = dataUrl;
+  });
+};
+
+const createCompressedAvatarDataUrl = async (file: File): Promise<string> => {
+  const sourceDataUrl = await readFileAsDataUrl(file);
+  const image = await loadImageFromDataUrl(sourceDataUrl);
+  const sourceWidth = image.naturalWidth || image.width;
+  const sourceHeight = image.naturalHeight || image.height;
+
+  if (!sourceWidth || !sourceHeight) {
+    throw new Error('Invalid image dimensions.');
+  }
+
+  const scale = Math.min(1, MAX_AVATAR_DIMENSION / Math.max(sourceWidth, sourceHeight));
+  const width = Math.max(1, Math.round(sourceWidth * scale));
+  const height = Math.max(1, Math.round(sourceHeight * scale));
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+
+  const context = canvas.getContext('2d');
+  if (!context) {
+    throw new Error('Could not prepare image canvas.');
+  }
+
+  context.fillStyle = '#ffffff';
+  context.fillRect(0, 0, width, height);
+  context.drawImage(image, 0, 0, width, height);
+  return canvas.toDataURL('image/jpeg', AVATAR_JPEG_QUALITY);
+};
+
 interface LoveCounterScreenProps {
   data: LoveCounterData;
   settings: UserSettings;
+  isLocalOnly?: boolean;
   onSave: (data: LoveCounterData) => void;
   onBack: () => void;
 }
 
-export default function LoveCounterScreen({ data, settings, onSave, onBack }: LoveCounterScreenProps) {
+export default function LoveCounterScreen({ data, settings, isLocalOnly = false, onSave, onBack }: LoveCounterScreenProps) {
   const lang = settings.language;
   const t = (key: keyof typeof TRANSLATIONS['vi']) => {
     return TRANSLATIONS[lang][key] || TRANSLATIONS['vi'][key];
@@ -178,26 +234,37 @@ export default function LoveCounterScreen({ data, settings, onSave, onBack }: Lo
   }, [startDate]);
 
   // Handle image conversion to Base64
-  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>, partner: 'A' | 'B') => {
-    const file = e.target.files?.[0];
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>, partner: 'A' | 'B') => {
+    const input = e.currentTarget;
+    const file = input.files?.[0];
     if (!file) return;
 
-    if (file.size > 2 * 1024 * 1024) {
-      alert(lang === 'en' ? 'Image should be smaller than 2MB' : 'Ảnh tải lên cần có dung lượng dưới 2MB');
+    if (!file.type.startsWith('image/') || file.type === 'image/svg+xml') {
+      alert(lang === 'en' ? 'Please choose a JPG, PNG, GIF, or WebP image.' : 'Vui lòng chọn ảnh JPG, PNG, GIF hoặc WebP.');
+      input.value = '';
       return;
     }
 
-    const reader = new FileReader();
-    reader.onload = () => {
+    if (file.size > MAX_AVATAR_SOURCE_SIZE_BYTES) {
+      alert(lang === 'en' ? 'Image should be smaller than 5MB.' : 'Ảnh tải lên cần có dung lượng dưới 5MB.');
+      input.value = '';
+      return;
+    }
+
+    try {
+      const avatarDataUrl = await createCompressedAvatarDataUrl(file);
       audioSynth.playSuccess();
-      const base64String = reader.result as string;
       if (partner === 'A') {
-        setPartnerAAvatar(base64String);
+        setPartnerAAvatar(avatarDataUrl);
       } else {
-        setPartnerBAvatar(base64String);
+        setPartnerBAvatar(avatarDataUrl);
       }
-    };
-    reader.readAsDataURL(file);
+    } catch (error) {
+      console.warn('Failed to process avatar image:', error);
+      alert(lang === 'en' ? 'Could not use this image. Please try another one.' : 'Chưa thể dùng ảnh này. Bạn thử chọn ảnh khác nhé.');
+    } finally {
+      input.value = '';
+    }
   };
 
   const handleSave = () => {
@@ -358,6 +425,14 @@ export default function LoveCounterScreen({ data, settings, onSave, onBack }: Lo
           <Settings className="w-4 h-4" />
         </button>
       </div>
+
+      {isLocalOnly && (
+        <div className="rounded-2xl border border-amber-100 bg-amber-50/80 px-4 py-3 text-sm font-semibold leading-relaxed text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/25 dark:text-amber-100">
+          {lang === 'en'
+            ? 'Guest mode only saves love days on this device. Sign in from Settings to keep a cloud backup.'
+            : 'Chế độ khách chỉ lưu ngày yêu trên thiết bị này. Hãy đăng nhập trong Cài đặt để có bản sao lưu cloud.'}
+        </div>
+      )}
 
       {/* Celebratory Banner if active today */}
       {activeCelebrations.length > 0 && (

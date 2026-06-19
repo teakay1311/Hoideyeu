@@ -205,7 +205,7 @@ export default function QuestionScreen({
     }
   };
 
-  const handleShareQuestion = () => {
+  const handleShareQuestion = async () => {
     if (!currentQuestion) return;
     audioSynth.playPop();
     const translatedText = getQuestionText(currentQuestion, lang);
@@ -213,11 +213,16 @@ export default function QuestionScreen({
       ? `“${translatedText}” - A meaningful question from Ask to Love application. Deep conversations await! ❤️`
       : `“${translatedText}” - Câu hỏi ý nghĩa trong ứng dụng Hỏi Để Yêu. Trò chuyện sâu hơn cùng tụi mình nhé! ❤️`;
     
-    if (navigator.clipboard) {
-      navigator.clipboard.writeText(shareText);
-      alert(lang === 'en' ? 'Question copied! You can paste and send it to your partner now. 🥰' : 'Đã sao chép nội dung câu hỏi! Bạn có thể dán để gửi ngay cho đối phương. 🥰');
-    } else {
+    if (!navigator.clipboard) {
       alert(shareText);
+      return;
+    }
+
+    try {
+      await navigator.clipboard.writeText(shareText);
+      alert(lang === 'en' ? 'Question copied! You can paste and send it to your partner now. 🥰' : 'Đã sao chép nội dung câu hỏi! Bạn có thể dán để gửi ngay cho đối phương. 🥰');
+    } catch {
+      alert(lang === 'en' ? `Could not copy automatically. Here is the question:\n\n${shareText}` : `Chưa thể tự sao chép. Đây là nội dung câu hỏi:\n\n${shareText}`);
     }
   };
 

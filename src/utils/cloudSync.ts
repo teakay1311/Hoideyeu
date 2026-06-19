@@ -10,6 +10,7 @@ import {
   DEFAULT_SETTINGS,
   DEFAULT_STATS,
   createDefaultProfile,
+  isDefaultLoveCounter,
   UserDataSnapshot,
 } from './storage';
 
@@ -21,6 +22,11 @@ type CloudRow = {
   stats: unknown;
   love_counter: unknown;
   updated_at: string | null;
+};
+
+type CloudLoveCounterPayload = Partial<typeof DEFAULT_LOVE_COUNTER> & {
+  _updatedAt?: string;
+  updatedAt?: string;
 };
 
 type CloudSyncResult<T> =
@@ -35,6 +41,15 @@ function normalizeCloudSnapshot(
   identity: Extract<AuthIdentity, { kind: 'authenticated' }>,
   row: CloudRow
 ): UserDataSnapshot {
+  const loveCounterPayload = (row.love_counter || {}) as CloudLoveCounterPayload;
+  const { _updatedAt, updatedAt: embeddedUpdatedAt, ...loveCounterData } = loveCounterPayload;
+  const rowUpdatedAt = row.updated_at || new Date(0).toISOString();
+  const normalizedLoveCounter = { ...DEFAULT_LOVE_COUNTER, ...loveCounterData };
+  const loveCounterUpdatedAt =
+    _updatedAt ||
+    embeddedUpdatedAt ||
+    (isDefaultLoveCounter(normalizedLoveCounter) ? new Date(0).toISOString() : rowUpdatedAt);
+
   return {
     settings: { ...DEFAULT_SETTINGS, ...(row.settings as object) },
     profile: {
@@ -44,8 +59,9 @@ function normalizeCloudSnapshot(
       email: identity.email || (row.profile as { email?: string } | null)?.email,
     },
     stats: { ...DEFAULT_STATS, ...(row.stats as object) },
-    loveCounter: { ...DEFAULT_LOVE_COUNTER, ...(row.love_counter as object) },
-    updatedAt: row.updated_at || new Date(0).toISOString(),
+    loveCounter: normalizedLoveCounter,
+    loveCounterUpdatedAt,
+    updatedAt: rowUpdatedAt,
   };
 }
 
@@ -85,7 +101,10 @@ export async function saveCloudSnapshot(
         settings: snapshot.settings,
         profile: snapshot.profile,
         stats: snapshot.stats,
-        love_counter: snapshot.loveCounter,
+        love_counter: {
+          ...snapshot.loveCounter,
+          _updatedAt: snapshot.loveCounterUpdatedAt || snapshot.updatedAt,
+        },
         updated_at: snapshot.updatedAt,
       },
       { onConflict: 'user_id' }

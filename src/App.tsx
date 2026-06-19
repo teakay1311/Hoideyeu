@@ -24,6 +24,7 @@ import {
   copyLegacyDataToUser,
   createDefaultProfile,
   hasUserScopedData,
+  hasMeaningfulLoveCounterData,
   loadUserDataSnapshot,
   markLegacyMigrationDecision,
   migrateLegacyDataToGuestIfNeeded,
@@ -41,7 +42,7 @@ import {
 import { audioSynth } from './utils/audio';
 import { TRANSLATIONS } from './utils/language';
 import { supabase } from './lib/supabase';
-import { deleteCloudSnapshot, loadCloudSnapshot, saveCloudSnapshot } from './utils/cloudSync';
+import { loadCloudSnapshot, saveCloudSnapshot } from './utils/cloudSync';
 
 // Screens
 const HomeScreen = lazy(() => import('./components/HomeScreen'));
@@ -64,6 +65,7 @@ type SyncState = {
 };
 
 const INITIAL_SYNC_STATE: SyncState = { status: 'local_only' };
+const EPOCH_ISO = new Date(0).toISOString();
 
 export default function App() {
   const [currentScreen, setCurrentScreen] = useState<ScreenId>('home');
@@ -82,6 +84,7 @@ export default function App() {
   const [settings, setSettings] = useState<UserSettings>(DEFAULT_SETTINGS);
   const [stats, setStats] = useState<UserStats>(DEFAULT_STATS);
   const [loveCounter, setLoveCounter] = useState<LoveCounterData>(DEFAULT_LOVE_COUNTER);
+  const [loveCounterUpdatedAt, setLoveCounterUpdatedAt] = useState(EPOCH_ISO);
 
   // Active playing stage configurations parameters
   const [activeGameParams, setActiveGameParams] = useState<{ stageId: StageId | 'all' | 'date_night'; level: LevelId | 'all'; initialQuestionId?: string }>({
@@ -107,19 +110,65 @@ export default function App() {
     setSettings(snapshot.settings);
     setStats(snapshot.stats);
     setLoveCounter(snapshot.loveCounter);
+    setLoveCounterUpdatedAt(snapshot.loveCounterUpdatedAt || snapshot.updatedAt || EPOCH_ISO);
     audioSynth.setMute(!snapshot.settings.soundEnabled);
   };
 
-  const buildSnapshot = (overrides: Partial<Omit<UserDataSnapshot, 'updatedAt'>> = {}): UserDataSnapshot => ({
-    settings: overrides.settings || settings,
-    profile: overrides.profile || profile,
-    stats: overrides.stats || stats,
-    loveCounter: overrides.loveCounter || loveCounter,
-    updatedAt: new Date().toISOString(),
-  });
+  const buildSnapshot = (overrides: Partial<Omit<UserDataSnapshot, 'updatedAt'>> = {}): UserDataSnapshot => {
+    const now = new Date().toISOString();
+    const hasLoveCounterOverride = Object.prototype.hasOwnProperty.call(overrides, 'loveCounter');
+
+    return {
+      settings: overrides.settings || settings,
+      profile: overrides.profile || profile,
+      stats: overrides.stats || stats,
+      loveCounter: overrides.loveCounter || loveCounter,
+      loveCounterUpdatedAt: hasLoveCounterOverride
+        ? now
+        : overrides.loveCounterUpdatedAt || loveCounterUpdatedAt || EPOCH_ISO,
+      updatedAt: now,
+    };
+  };
 
   const isSnapshotNewerOrEqual = (candidate: UserDataSnapshot, reference: UserDataSnapshot) => {
     return new Date(candidate.updatedAt).getTime() >= new Date(reference.updatedAt).getTime();
+  };
+
+  const getSnapshotTime = (dateValue?: string) => {
+    const timestamp = new Date(dateValue || EPOCH_ISO).getTime();
+    return Number.isFinite(timestamp) ? timestamp : 0;
+  };
+
+  const reconcileLoveCounterSnapshot = (
+    base: UserDataSnapshot,
+    candidate: UserDataSnapshot
+  ): { snapshot: UserDataSnapshot; changed: boolean } => {
+    const baseIsMeaningful = hasMeaningfulLoveCounterData(base.loveCounter);
+    const candidateIsMeaningful = hasMeaningfulLoveCounterData(candidate.loveCounter);
+    const baseCounterTime = getSnapshotTime(base.loveCounterUpdatedAt);
+    const candidateCounterTime = getSnapshotTime(candidate.loveCounterUpdatedAt);
+    const candidateHasCounterUpdate = candidateCounterTime > 0;
+    const shouldUseCandidateCounter =
+      (candidateIsMeaningful && !baseIsMeaningful && candidateCounterTime >= baseCounterTime) ||
+      (
+        candidateHasCounterUpdate &&
+        candidateCounterTime > baseCounterTime &&
+        (candidateIsMeaningful === baseIsMeaningful || !candidateIsMeaningful)
+      );
+
+    if (!shouldUseCandidateCounter) {
+      return { snapshot: base, changed: false };
+    }
+
+    return {
+      snapshot: {
+        ...base,
+        loveCounter: candidate.loveCounter,
+        loveCounterUpdatedAt: candidate.loveCounterUpdatedAt || candidate.updatedAt || new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      },
+      changed: true,
+    };
   };
 
   const enqueueCloudMutation = <T,>(operation: () => Promise<T>): Promise<T> => {
@@ -291,12 +340,31 @@ export default function App() {
         }
 
         const cloudSnapshot = cloudResult.data;
-        if (cloudSnapshot && (!localHasData || isSnapshotNewerOrEqual(cloudSnapshot, localSnapshot))) {
-          saveUserDataSnapshot(authIdentity.storageUserId, cloudSnapshot);
-          applyDataSnapshot(cloudSnapshot);
-          setCloudSyncState({ status: 'synced' });
+        if (cloudSnapshot) {
+          const shouldUseCloudBase = !localHasData || isSnapshotNewerOrEqual(cloudSnapshot, localSnapshot);
+          const baseSnapshot = shouldUseCloudBase ? cloudSnapshot : localSnapshot;
+          const counterCandidate = shouldUseCloudBase ? localSnapshot : cloudSnapshot;
+          const reconciled = reconcileLoveCounterSnapshot(baseSnapshot, counterCandidate);
+          const snapshotToKeep = reconciled.snapshot;
+
+          saveUserDataSnapshot(authIdentity.storageUserId, snapshotToKeep);
+          applyDataSnapshot(snapshotToKeep);
+
+          if (!shouldUseCloudBase || reconciled.changed) {
+            const saveResult = await enqueueCloudMutation(
+              () => saveCloudSnapshot(authIdentity, snapshotToKeep)
+            );
+            if (cancelled) return;
+            if (saveResult.ok === false) {
+              setCloudSyncState({ status: 'error', message: saveResult.message });
+            } else {
+              setCloudSyncState({ status: 'synced' });
+            }
+          } else {
+            setCloudSyncState({ status: 'synced' });
+          }
         } else {
-          const snapshotToUpload = localSnapshot.updatedAt === new Date(0).toISOString()
+          const snapshotToUpload = localSnapshot.updatedAt === EPOCH_ISO
             ? { ...localSnapshot, updatedAt: new Date().toISOString() }
             : localSnapshot;
           saveUserDataSnapshot(authIdentity.storageUserId, snapshotToUpload);
@@ -537,11 +605,12 @@ export default function App() {
       settings: DEFAULT_SETTINGS,
       stats: DEFAULT_STATS,
       loveCounter: DEFAULT_LOVE_COUNTER,
+      loveCounterUpdatedAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     };
     if (authIdentity.kind === 'authenticated') {
       setCloudSyncState({ status: 'syncing' });
-      void enqueueCloudMutation(() => deleteCloudSnapshot(authIdentity)).then((result) => {
+      void enqueueCloudMutation(() => saveCloudSnapshot(authIdentity, resetSnapshot)).then((result) => {
         if (result.ok === false) {
           setCloudSyncState({ status: 'error', message: result.message });
         } else {
@@ -555,6 +624,7 @@ export default function App() {
     setSettings(DEFAULT_SETTINGS);
     setStats(DEFAULT_STATS);
     setLoveCounter(DEFAULT_LOVE_COUNTER);
+    setLoveCounterUpdatedAt(resetSnapshot.loveCounterUpdatedAt);
     saveUserDataSnapshot(storageUserId, resetSnapshot);
     audioSynth.setMute(false);
     setCurrentScreen('home');
@@ -591,6 +661,7 @@ export default function App() {
     if (!storageUserId) return;
     const nextSnapshot = buildSnapshot({ loveCounter: newData });
     setLoveCounter(newData);
+    setLoveCounterUpdatedAt(nextSnapshot.loveCounterUpdatedAt);
     persistSnapshot(nextSnapshot);
   };
 
@@ -754,6 +825,7 @@ export default function App() {
           <LoveCounterScreen
             data={loveCounter}
             settings={settings}
+            isLocalOnly={authIdentity?.kind !== 'authenticated'}
             onSave={handleSaveLoveCounter}
             onBack={() => setCurrentScreen('home')}
           />

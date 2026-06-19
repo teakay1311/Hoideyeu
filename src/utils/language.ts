@@ -316,7 +316,7 @@ export const TRANSLATIONS = {
     history_subtitle: 'A meaningful record of your shared moments',
     clear_history_prompt: 'Are you sure you want to clear your entire question diary? This action cannot be undone.',
     stages_stats_title: 'Understanding Stages',
-    tab_all: 'All Logs',
+    tab_all: 'All',
     tab_answered: 'Answered',
     tab_skipped: 'Skipped',
     tab_viewed: 'Viewed',

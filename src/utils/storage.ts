@@ -17,6 +17,7 @@ const USER_DATA_KEYS = {
   PROFILE: 'profile',
   STATS: 'stats',
   LOVE_COUNTER: 'love_counter',
+  LOVE_COUNTER_UPDATED_AT: 'love_counter_updated_at',
   UPDATED_AT: 'updated_at',
 };
 
@@ -71,6 +72,7 @@ export interface UserDataSnapshot {
   profile: UserProfile;
   stats: UserStats;
   loveCounter: LoveCounterData;
+  loveCounterUpdatedAt: string;
   updatedAt: string;
 }
 
@@ -103,6 +105,10 @@ function getLocalUpdatedAtKey(userId: string): string {
   return getUserStorageKey(userId, USER_DATA_KEYS.UPDATED_AT);
 }
 
+function getLoveCounterUpdatedAtKey(userId: string): string {
+  return getUserStorageKey(userId, USER_DATA_KEYS.LOVE_COUNTER_UPDATED_AT);
+}
+
 function readJson<T>(key: string, fallback: T): T {
   try {
     const data = localStorage.getItem(key);
@@ -128,11 +134,27 @@ export function getLocalUpdatedAt(userId: string): string | null {
   }
 }
 
+export function getLoveCounterUpdatedAt(userId: string): string | null {
+  try {
+    return localStorage.getItem(getLoveCounterUpdatedAtKey(userId));
+  } catch {
+    return null;
+  }
+}
+
 function setLocalUpdatedAt(userId: string, updatedAt = new Date().toISOString()) {
   try {
     localStorage.setItem(getLocalUpdatedAtKey(userId), updatedAt);
   } catch {
     // Non-critical. Data itself is still written by callers.
+  }
+}
+
+function setLoveCounterUpdatedAt(userId: string, updatedAt = new Date().toISOString()) {
+  try {
+    localStorage.setItem(getLoveCounterUpdatedAtKey(userId), updatedAt);
+  } catch {
+    // Non-critical. The counter data itself is still written.
   }
 }
 
@@ -163,6 +185,26 @@ export function hasUserScopedData(userId: string): boolean {
     getUserStorageKey(userId, USER_DATA_KEYS.STATS),
     getUserStorageKey(userId, USER_DATA_KEYS.LOVE_COUNTER),
   ]);
+}
+
+export function hasLoveCounterData(userId: string): boolean {
+  return hasAnyKey([getUserStorageKey(userId, USER_DATA_KEYS.LOVE_COUNTER)]);
+}
+
+export function isDefaultLoveCounter(data: LoveCounterData): boolean {
+  return (
+    data.partnerAName === DEFAULT_LOVE_COUNTER.partnerAName &&
+    data.partnerBName === DEFAULT_LOVE_COUNTER.partnerBName &&
+    data.partnerAAvatar === DEFAULT_LOVE_COUNTER.partnerAAvatar &&
+    data.partnerBAvatar === DEFAULT_LOVE_COUNTER.partnerBAvatar &&
+    data.partnerABirthday === DEFAULT_LOVE_COUNTER.partnerABirthday &&
+    data.partnerBBirthday === DEFAULT_LOVE_COUNTER.partnerBBirthday &&
+    data.startDate === DEFAULT_LOVE_COUNTER.startDate
+  );
+}
+
+export function hasMeaningfulLoveCounterData(data: LoveCounterData): boolean {
+  return !isDefaultLoveCounter(data);
 }
 
 export function shouldOfferLegacyMigration(userId: string): boolean {
@@ -302,26 +344,32 @@ export function loadLoveCounter(userId: string): LoveCounterData {
 }
 
 export function saveLoveCounter(data: LoveCounterData, userId: string) {
+  const updatedAt = new Date().toISOString();
   writeJson(getUserStorageKey(userId, USER_DATA_KEYS.LOVE_COUNTER), data);
-  setLocalUpdatedAt(userId);
+  setLoveCounterUpdatedAt(userId, updatedAt);
+  setLocalUpdatedAt(userId, updatedAt);
 }
 
 export function loadUserDataSnapshot(userId: string, email?: string, displayName?: string): UserDataSnapshot {
+  const updatedAt = getLocalUpdatedAt(userId) || new Date(0).toISOString();
   return {
     settings: loadSettings(userId),
     profile: loadProfile(userId, email, displayName),
     stats: loadStats(userId),
     loveCounter: loadLoveCounter(userId),
-    updatedAt: getLocalUpdatedAt(userId) || new Date(0).toISOString(),
+    loveCounterUpdatedAt: getLoveCounterUpdatedAt(userId) || (hasLoveCounterData(userId) ? updatedAt : new Date(0).toISOString()),
+    updatedAt,
   };
 }
 
 export function saveUserDataSnapshot(userId: string, snapshot: Omit<UserDataSnapshot, 'updatedAt'> & { updatedAt?: string }) {
   const updatedAt = snapshot.updatedAt || new Date().toISOString();
+  const loveCounterUpdatedAt = snapshot.loveCounterUpdatedAt || updatedAt;
   writeJson(getUserStorageKey(userId, USER_DATA_KEYS.SETTINGS), snapshot.settings);
   writeJson(getUserStorageKey(userId, USER_DATA_KEYS.PROFILE), { ...snapshot.profile, userId });
   writeJson(getUserStorageKey(userId, USER_DATA_KEYS.STATS), snapshot.stats);
   writeJson(getUserStorageKey(userId, USER_DATA_KEYS.LOVE_COUNTER), snapshot.loveCounter);
+  setLoveCounterUpdatedAt(userId, loveCounterUpdatedAt);
   setLocalUpdatedAt(userId, updatedAt);
 }
 
@@ -330,5 +378,6 @@ export function resetAllData(userId: string) {
   removeKey(getUserStorageKey(userId, USER_DATA_KEYS.PROFILE));
   removeKey(getUserStorageKey(userId, USER_DATA_KEYS.STATS));
   removeKey(getUserStorageKey(userId, USER_DATA_KEYS.LOVE_COUNTER));
+  removeKey(getLoveCounterUpdatedAtKey(userId));
   removeKey(getLocalUpdatedAtKey(userId));
 }

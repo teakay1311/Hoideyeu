@@ -274,6 +274,7 @@ export default function CalendarScreen({
   const [isEventModalOpen, setIsEventModalOpen] = useState(false);
   const [eventModalMode, setEventModalMode] = useState<EventModalMode>('create');
   const [editingEvent, setEditingEvent] = useState<CalendarEvent | null>(null);
+  const [selectedOccurrenceDetail, setSelectedOccurrenceDetail] = useState<CalendarOccurrence | null>(null);
   const [draft, setDraft] = useState<EventDraft>(() => createEmptyDraft(todayKey));
   const [conflicts, setConflicts] = useState<CalendarEvent[]>([]);
   const [isCheckingConflicts, setIsCheckingConflicts] = useState(false);
@@ -407,7 +408,7 @@ export default function CalendarScreen({
   }, [refreshBundle, refreshEvents, spaceId]);
 
   useEffect(() => {
-    if (!isEventModalOpen && !isInviteModalOpen) return;
+    if (!isEventModalOpen && !isInviteModalOpen && !selectedOccurrenceDetail) return;
 
     const body = document.body;
     const scrollY = window.scrollY;
@@ -430,7 +431,7 @@ export default function CalendarScreen({
       body.style.width = previousStyles.width;
       window.scrollTo(0, scrollY);
     };
-  }, [isEventModalOpen, isInviteModalOpen]);
+  }, [isEventModalOpen, isInviteModalOpen, selectedOccurrenceDetail]);
 
   useEffect(() => {
     if (!isEventModalOpen) return;
@@ -532,6 +533,7 @@ export default function CalendarScreen({
 
   const openEditModal = (event: CalendarEvent) => {
     audioSynth.playPop();
+    setSelectedOccurrenceDetail(null);
     setEventModalMode('edit');
     setEditingEvent(event);
     setDraft(eventToDraft(event));
@@ -541,6 +543,7 @@ export default function CalendarScreen({
 
   const openDuplicateModal = (event: CalendarEvent, occurrenceDate: string) => {
     audioSynth.playPop();
+    setSelectedOccurrenceDetail(null);
     setEventModalMode('duplicate');
     setEditingEvent(null);
     setDraft({
@@ -558,6 +561,15 @@ export default function CalendarScreen({
     setConflicts([]);
     setIsCheckingConflicts(false);
     setDraft(createEmptyDraft(selectedDate));
+  };
+
+  const openOccurrenceDetail = (event: CalendarEvent, dateKey: string) => {
+    audioSynth.playPop();
+    setSelectedOccurrenceDetail({ event, dateKey });
+  };
+
+  const closeOccurrenceDetail = () => {
+    setSelectedOccurrenceDetail(null);
   };
 
   const handleSelectDate = (dateKey: string) => {
@@ -672,6 +684,7 @@ export default function CalendarScreen({
 
     audioSynth.playSuccess();
     closeEventModal();
+    setSelectedOccurrenceDetail(null);
     void refreshEvents();
   };
 
@@ -689,6 +702,7 @@ export default function CalendarScreen({
       return;
     }
     audioSynth.playSwipe();
+    setSelectedOccurrenceDetail(null);
     void refreshEvents();
   };
 
@@ -870,13 +884,13 @@ export default function CalendarScreen({
 
       <section
         className="flex min-h-0 flex-col overflow-hidden rounded-[24px] border border-zinc-200/70 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-soft"
-        style={{ height: 'clamp(580px, calc(100dvh - 16rem), 820px)' }}
+        style={{ height: 'clamp(680px, calc(100dvh - 10rem), 880px)' }}
       >
         <div className="shrink-0 flex flex-col gap-3 border-b border-zinc-200/70 dark:border-zinc-800 p-3 lg:p-4">
           <div className="flex flex-col gap-3 xl:flex-row xl:items-start xl:justify-between">
             <h3
               className="whitespace-nowrap font-serif font-black leading-none text-zinc-900 dark:text-zinc-100"
-              style={{ fontSize: 'clamp(2rem, 3.2vw, 3.35rem)' }}
+              style={{ fontSize: 'clamp(1.65rem, 3.2vw, 3.35rem)' }}
             >
               {formatMonthTitle(monthCursor, lang)}
             </h3>
@@ -894,7 +908,7 @@ export default function CalendarScreen({
                       audioSynth.playPop();
                       setViewMode(mode);
                     }}
-                    className={`inline-flex items-center justify-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-black transition-all cursor-pointer ${
+                    className={`inline-flex min-h-10 items-center justify-center gap-1.5 rounded-md px-3 py-2 text-sm font-black transition-all cursor-pointer sm:min-h-0 sm:px-2.5 sm:py-1.5 sm:text-xs ${
                       viewMode === mode
                         ? 'bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 shadow-soft'
                         : 'text-zinc-500 dark:text-zinc-400 hover:text-rose-500'
@@ -906,11 +920,11 @@ export default function CalendarScreen({
                 ))}
               </div>
 
-              <div className="flex items-center rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950/50 shadow-2xs">
+              <div className="flex min-h-10 items-center rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950/50 shadow-2xs">
                 <button
                   type="button"
                   onClick={() => handleMoveMonth(-1)}
-                  className="p-1.5 text-zinc-500 hover:text-rose-500 cursor-pointer"
+                  className="flex h-10 w-11 items-center justify-center text-zinc-500 hover:text-rose-500 cursor-pointer sm:h-auto sm:w-auto sm:p-1.5"
                   title={isEnglish ? 'Previous month' : 'Tháng trước'}
                 >
                   <ChevronLeft className="w-4 h-4" />
@@ -918,14 +932,14 @@ export default function CalendarScreen({
                 <button
                   type="button"
                   onClick={handleToday}
-                  className="border-x border-zinc-200 dark:border-zinc-800 px-3 py-1.5 text-xs font-black text-zinc-700 dark:text-zinc-200 hover:text-rose-500 cursor-pointer"
+                  className="min-h-10 border-x border-zinc-200 dark:border-zinc-800 px-4 py-2 text-sm font-black text-zinc-700 dark:text-zinc-200 hover:text-rose-500 cursor-pointer sm:min-h-0 sm:px-3 sm:py-1.5 sm:text-xs"
                 >
                   {isEnglish ? 'Today' : 'Hôm nay'}
                 </button>
                 <button
                   type="button"
                   onClick={() => handleMoveMonth(1)}
-                  className="p-1.5 text-zinc-500 hover:text-rose-500 cursor-pointer"
+                  className="flex h-10 w-11 items-center justify-center text-zinc-500 hover:text-rose-500 cursor-pointer sm:h-auto sm:w-auto sm:p-1.5"
                   title={isEnglish ? 'Next month' : 'Tháng sau'}
                 >
                   <ChevronRight className="w-4 h-4" />
@@ -948,7 +962,7 @@ export default function CalendarScreen({
                     audioSynth.playPop();
                     setOwnerFilter(filter);
                   }}
-                  className={`min-w-0 rounded-lg px-2.5 py-1.5 text-xs font-black transition-colors cursor-pointer ${
+                  className={`min-h-10 min-w-0 rounded-lg px-3 py-2 text-sm font-black transition-colors cursor-pointer sm:min-h-0 sm:px-2.5 sm:py-1.5 sm:text-xs ${
                     ownerFilter === filter
                       ? 'bg-white dark:bg-zinc-900 text-rose-500 shadow-2xs'
                       : 'text-zinc-500 dark:text-zinc-400 hover:text-rose-500'
@@ -1012,7 +1026,7 @@ export default function CalendarScreen({
               {WEEKDAY_LABELS[lang].map((label, index) => (
                 <div
                   key={label}
-                  className={`px-1.5 py-2 text-center text-[11px] sm:text-xs font-black ${
+                  className={`px-1 py-2.5 text-center text-xs font-black sm:px-1.5 sm:py-2 ${
                     index >= 5 ? 'text-zinc-400' : 'text-zinc-700 dark:text-zinc-300'
                   }`}
                 >
@@ -1035,7 +1049,7 @@ export default function CalendarScreen({
                     type="button"
                     onClick={() => handleSelectDate(day.key)}
                     onDoubleClick={() => openCreateModal(day.key)}
-                    className={`group min-h-0 min-w-0 overflow-hidden p-1.5 lg:p-2 text-left align-top transition-colors cursor-pointer ${
+                    className={`group min-h-[62px] min-w-0 overflow-hidden p-2 text-left align-top transition-colors cursor-pointer sm:min-h-0 lg:p-2 ${
                       rightEdge ? '' : 'border-r border-zinc-200/70 dark:border-zinc-800'
                     } ${bottomEdge ? '' : 'border-b border-zinc-200/70 dark:border-zinc-800'} ${
                       day.isWeekend ? 'bg-zinc-50/55 dark:bg-zinc-950/20' : 'bg-white dark:bg-zinc-900'
@@ -1043,7 +1057,7 @@ export default function CalendarScreen({
                   >
                     <div className="flex items-start justify-between gap-1">
                       <span
-                        className={`inline-flex h-5 min-w-5 sm:h-6 sm:min-w-6 items-center justify-center rounded-full px-1 text-xs sm:text-sm lg:text-base font-black ${
+                        className={`inline-flex h-7 min-w-7 items-center justify-center rounded-full px-1 text-sm font-black sm:h-6 sm:min-w-6 lg:text-base ${
                           isToday
                             ? 'bg-rose-500 text-white'
                             : day.inCurrentMonth
@@ -1069,7 +1083,7 @@ export default function CalendarScreen({
                           <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
                         )}
                         {dayOccurrences.length > 0 && (
-                          <span className="rounded-full bg-zinc-100 dark:bg-zinc-950 px-1.5 py-0.5 text-[10px] font-black text-zinc-500">
+                          <span className="rounded-full bg-zinc-100 dark:bg-zinc-950 px-1.5 py-0.5 text-[11px] font-black text-zinc-500 sm:text-[10px]">
                             {dayOccurrences.length}
                           </span>
                         )}
@@ -1095,11 +1109,11 @@ export default function CalendarScreen({
                       )}
                     </div>
 
-                    <div className="mt-1 flex md:hidden flex-wrap gap-1">
+                    <div className="mt-1.5 flex md:hidden flex-wrap gap-1">
                       {dayOccurrences.slice(0, 4).map(({ event, dateKey }) => (
                         <span
                           key={`${event.id}-${dateKey}-dot`}
-                          className={`h-1.5 w-1.5 rounded-full ${event.isImportant ? 'ring-1 ring-amber-400 ring-offset-1 dark:ring-offset-zinc-900' : ''}`}
+                          className={`h-2 w-2 rounded-full ${event.isImportant ? 'ring-1 ring-amber-400 ring-offset-1 dark:ring-offset-zinc-900' : ''}`}
                           style={{ backgroundColor: event.color }}
                         />
                       ))}
@@ -1125,9 +1139,13 @@ export default function CalendarScreen({
             ) : (
               monthOccurrences.map(({ event, dateKey }) => {
                 const owner = memberById[event.ownerUserId];
-                const isMine = event.ownerUserId === authIdentity.supabaseUserId;
                 return (
-                  <div key={`${event.id}-${dateKey}-list`} className="p-4 flex items-start gap-3 hover:bg-zinc-50/80 dark:hover:bg-zinc-950/30">
+                  <button
+                    key={`${event.id}-${dateKey}-list`}
+                    type="button"
+                    onClick={() => openOccurrenceDetail(event, dateKey)}
+                    className="w-full p-4 flex items-start gap-3 text-left hover:bg-zinc-50/80 dark:hover:bg-zinc-950/30 cursor-pointer transition-colors"
+                  >
                     <div className="w-20 shrink-0 text-right">
                       <span className="block text-xs font-black uppercase text-zinc-400">
                         {new Intl.DateTimeFormat(isEnglish ? 'en-US' : 'vi-VN', { weekday: 'short' }).format(parseDateKey(dateKey))}
@@ -1158,34 +1176,8 @@ export default function CalendarScreen({
                         <p className="mt-2 text-sm font-medium text-zinc-600 dark:text-zinc-300 leading-relaxed">{event.note}</p>
                       )}
                     </div>
-                    <div className="flex items-center gap-1 shrink-0">
-                      <button
-                        onClick={() => openDuplicateModal(event, dateKey)}
-                        className="p-2 rounded-lg text-zinc-400 hover:text-teal-500 hover:bg-white dark:hover:bg-zinc-900 cursor-pointer"
-                        title={isEnglish ? 'Duplicate' : 'Nhân bản'}
-                      >
-                        <Copy className="w-4 h-4" />
-                      </button>
-                      {isMine && (
-                        <>
-                        <button
-                          onClick={() => openEditModal(event)}
-                          className="p-2 rounded-lg text-zinc-400 hover:text-rose-500 hover:bg-white dark:hover:bg-zinc-900 cursor-pointer"
-                          title={isEnglish ? 'Edit' : 'Sửa'}
-                        >
-                          <Edit3 className="w-4 h-4" />
-                        </button>
-                        <button
-                          onClick={() => handleDeleteEvent(event)}
-                          className="p-2 rounded-lg text-zinc-400 hover:text-rose-500 hover:bg-white dark:hover:bg-zinc-900 cursor-pointer"
-                          title={isEnglish ? 'Delete' : 'Xóa'}
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                        </>
-                      )}
-                    </div>
-                  </div>
+                    <ChevronRight className="mt-3 h-4 w-4 shrink-0 text-zinc-300" />
+                  </button>
                 );
               })
             )}
@@ -1224,11 +1216,12 @@ export default function CalendarScreen({
             <div className="mt-2 flex gap-2 overflow-x-auto pb-1 scrollbar-none">
               {selectedOccurrences.slice(0, 4).map(({ event, dateKey }) => {
                 const owner = memberById[event.ownerUserId];
-                const isMine = event.ownerUserId === authIdentity.supabaseUserId;
                 return (
-                  <div
+                  <button
                     key={`${event.id}-${dateKey}-detail`}
-                    className="min-w-[220px] max-w-[320px] flex-1 rounded-xl border border-zinc-100 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-950/40 px-3 py-2"
+                    type="button"
+                    onClick={() => openOccurrenceDetail(event, dateKey)}
+                    className="min-w-[236px] max-w-[340px] flex-1 rounded-xl border border-zinc-100 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-950/40 px-3 py-3 text-left transition-colors hover:border-rose-100 hover:bg-rose-50/40 dark:hover:bg-zinc-950 cursor-pointer"
                   >
                     <div className="flex items-start gap-2">
                       <span className="mt-1 h-2.5 w-2.5 rounded-full shrink-0" style={{ backgroundColor: event.color }} />
@@ -1247,35 +1240,9 @@ export default function CalendarScreen({
                           <p className="mt-1 line-clamp-1 text-[11px] font-medium text-zinc-600 dark:text-zinc-300">{event.note}</p>
                         )}
                       </div>
-                      <div className="flex shrink-0 items-center gap-0.5">
-                        <button
-                          onClick={() => openDuplicateModal(event, dateKey)}
-                          className="p-1 rounded-md text-zinc-400 hover:text-teal-500 hover:bg-white dark:hover:bg-zinc-900 cursor-pointer"
-                          title={isEnglish ? 'Duplicate' : 'Nhân bản'}
-                        >
-                          <Copy className="w-3.5 h-3.5" />
-                        </button>
-                        {isMine && (
-                          <>
-                          <button
-                            onClick={() => openEditModal(event)}
-                            className="p-1 rounded-md text-zinc-400 hover:text-rose-500 hover:bg-white dark:hover:bg-zinc-900 cursor-pointer"
-                            title={isEnglish ? 'Edit' : 'Sửa'}
-                          >
-                            <Edit3 className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            onClick={() => handleDeleteEvent(event)}
-                            className="p-1 rounded-md text-zinc-400 hover:text-rose-500 hover:bg-white dark:hover:bg-zinc-900 cursor-pointer"
-                            title={isEnglish ? 'Delete' : 'Xóa'}
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                          </>
-                        )}
-                      </div>
+                      <ChevronRight className="mt-1 h-4 w-4 shrink-0 text-zinc-300" />
                     </div>
-                  </div>
+                  </button>
                 );
               })}
               {selectedOccurrences.length > 4 && (
@@ -1288,6 +1255,101 @@ export default function CalendarScreen({
           </div>
         )}
       </section>
+
+      {selectedOccurrenceDetail && typeof document !== 'undefined' && createPortal(
+        <div
+          id="calendar-event-detail-modal-overlay"
+          className="fixed inset-0 z-[78] flex min-w-0 items-end justify-center overflow-hidden overscroll-none bg-zinc-950/45 pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-sm sm:items-center"
+        >
+          <div className="w-full max-w-md min-w-0 overflow-hidden rounded-3xl border border-zinc-100 bg-white shadow-soft dark:border-zinc-800 dark:bg-zinc-950 dark:shadow-soft-dark">
+            {(() => {
+              const { event, dateKey } = selectedOccurrenceDetail;
+              const owner = memberById[event.ownerUserId];
+              const isMine = event.ownerUserId === authIdentity.supabaseUserId;
+              const recurrenceDetail = getRecurrenceDetail(event, lang);
+
+              return (
+                <>
+                  <div className="flex min-w-0 items-start justify-between gap-4 border-b border-zinc-100 p-4 dark:border-zinc-800">
+                    <div className="min-w-0">
+                      <div className="flex min-w-0 items-center gap-2">
+                        <span className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: event.color }} />
+                        {event.isImportant && <Star className="h-4 w-4 shrink-0 fill-amber-400 text-amber-400" />}
+                        <h3 className="truncate font-serif text-xl font-black text-zinc-900 dark:text-zinc-100">
+                          {event.title}
+                        </h3>
+                      </div>
+                      <p className="mt-1 text-sm font-semibold text-zinc-500 dark:text-zinc-400">
+                        {formatLongDate(dateKey, lang)}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={closeOccurrenceDetail}
+                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-zinc-400 hover:bg-zinc-50 hover:text-rose-500 dark:hover:bg-zinc-900 cursor-pointer"
+                      title={isEnglish ? 'Close' : 'Đóng'}
+                    >
+                      <X className="w-5 h-5" />
+                    </button>
+                  </div>
+
+                  <div className="space-y-3 p-4">
+                    <div className="rounded-2xl border border-zinc-100 bg-zinc-50/70 p-3 dark:border-zinc-800 dark:bg-zinc-900/70">
+                      <p className="flex items-center gap-2 text-sm font-black text-zinc-800 dark:text-zinc-100">
+                        <Clock className="h-4 w-4 text-rose-500" />
+                        {event.allDay ? (isEnglish ? 'All day' : 'Cả ngày') : `${event.startTime} - ${event.endTime}`}
+                      </p>
+                      <p className="mt-1 text-sm font-semibold text-zinc-500 dark:text-zinc-400">
+                        {owner?.displayName || (isEnglish ? 'Partner' : 'Người ấy')}
+                        {recurrenceDetail ? ` • ${recurrenceDetail}` : ''}
+                      </p>
+                    </div>
+
+                    {event.note && (
+                      <p className="rounded-2xl border border-zinc-100 bg-white p-3 text-sm font-medium leading-relaxed text-zinc-600 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300">
+                        {event.note}
+                      </p>
+                    )}
+
+                    <div className={`grid gap-2 ${isMine ? 'grid-cols-3' : 'grid-cols-1'}`}>
+                      <button
+                        type="button"
+                        onClick={() => openDuplicateModal(event, dateKey)}
+                        className="flex min-h-12 items-center justify-center gap-1.5 rounded-2xl border border-teal-100 bg-teal-50/70 px-3 text-sm font-black text-teal-600 transition-colors hover:bg-teal-100 dark:border-teal-900/50 dark:bg-teal-950/25 dark:text-teal-200 cursor-pointer"
+                      >
+                        <Copy className="h-4 w-4" />
+                        {isEnglish ? 'Duplicate' : 'Nhân bản'}
+                      </button>
+
+                      {isMine && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => openEditModal(event)}
+                            className="flex min-h-12 items-center justify-center gap-1.5 rounded-2xl border border-rose-100 bg-rose-50/70 px-3 text-sm font-black text-rose-500 transition-colors hover:bg-rose-100 dark:border-rose-900/50 dark:bg-rose-950/25 dark:text-rose-200 cursor-pointer"
+                          >
+                            <Edit3 className="h-4 w-4" />
+                            {isEnglish ? 'Edit' : 'Sửa'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteEvent(event)}
+                            className="flex min-h-12 items-center justify-center gap-1.5 rounded-2xl border border-zinc-200 bg-white px-3 text-sm font-black text-zinc-500 transition-colors hover:border-rose-200 hover:text-rose-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 cursor-pointer"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                            {isEnglish ? 'Delete' : 'Xóa'}
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                </>
+              );
+            })()}
+          </div>
+        </div>,
+        document.body
+      )}
 
       {isEventModalOpen && typeof document !== 'undefined' && createPortal(
         <div
