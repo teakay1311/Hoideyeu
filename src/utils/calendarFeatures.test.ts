@@ -10,6 +10,7 @@ import {
   calendarEventOccursOn,
   filterCalendarEvents,
   findCalendarConflicts,
+  getCalendarMonthGridDayCount,
   getCalendarQuickPreset,
   normalizeCalendarSearch,
   sortCalendarEvents,
@@ -139,4 +140,10 @@ test('creates predictable quick date presets', () => {
     endTime: '20:00',
     allDay: false,
   });
+});
+
+test('uses five or six complete weeks for the monthly calendar grid', () => {
+  assert.equal(getCalendarMonthGridDayCount(new Date(2026, 5, 1)), 35);
+  assert.equal(getCalendarMonthGridDayCount(new Date(2026, 7, 1)), 42);
+  assert.equal(getCalendarMonthGridDayCount(new Date(2027, 1, 1)), 35);
 });

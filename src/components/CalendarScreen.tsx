@@ -53,6 +53,7 @@ import {
   calendarEventOccursOn,
   filterCalendarEvents,
   findCalendarConflicts,
+  getCalendarMonthGridDayCount,
   getCalendarQuickPreset,
   sortCalendarEvents,
   type CalendarOwnerFilter,
@@ -133,7 +134,7 @@ function getDaysInMonth(date: Date) {
 
 function getMonthGridDays(monthStart: Date) {
   const gridStart = getWeekStart(monthStart);
-  return Array.from({ length: 42 }, (_, index) => {
+  return Array.from({ length: getCalendarMonthGridDayCount(monthStart) }, (_, index) => {
     const date = addDays(gridStart, index);
     return {
       date,
@@ -284,6 +285,7 @@ export default function CalendarScreen({
   const [isInviting, setIsInviting] = useState(false);
 
   const visibleDays = useMemo(() => getMonthGridDays(monthCursor), [monthCursor]);
+  const visibleWeekCount = visibleDays.length / 7;
   const rangeStart = visibleDays[0].key;
   const rangeEnd = visibleDays[visibleDays.length - 1].key;
 
@@ -883,8 +885,7 @@ export default function CalendarScreen({
       )}
 
       <section
-        className="flex min-h-0 flex-col overflow-hidden rounded-[24px] border border-zinc-200/70 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-soft"
-        style={{ height: 'clamp(680px, calc(100dvh - 10rem), 880px)' }}
+        className="calendar-month-panel flex min-h-0 flex-col overflow-hidden rounded-[24px] border border-zinc-200/70 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-soft"
       >
         <div className="shrink-0 flex flex-col gap-3 border-b border-zinc-200/70 dark:border-zinc-800 p-3 lg:p-4">
           <div className="flex flex-col gap-3 xl:flex-row xl:items-start xl:justify-between">
@@ -1035,29 +1036,29 @@ export default function CalendarScreen({
               ))}
             </div>
 
-            <div className="grid min-h-0 flex-1 grid-cols-7 grid-rows-6">
+            <div className={`calendar-month-grid calendar-month-grid--${visibleWeekCount} grid min-h-0 flex-1 grid-cols-7`}>
               {visibleDays.map((day, index) => {
                 const dayOccurrences = occurrencesByDate[day.key] || [];
                 const hasImportantOccurrence = dayOccurrences.some(({ event }) => event.isImportant);
                 const selected = selectedDate === day.key;
                 const isToday = isSameDate(day.date, today);
                 const rightEdge = (index + 1) % 7 === 0;
-                const bottomEdge = index >= 35;
+                const bottomEdge = index >= visibleDays.length - 7;
                 return (
                   <button
                     key={day.key}
                     type="button"
                     onClick={() => handleSelectDate(day.key)}
                     onDoubleClick={() => openCreateModal(day.key)}
-                    className={`group min-h-[62px] min-w-0 overflow-hidden p-2 text-left align-top transition-colors cursor-pointer sm:min-h-0 lg:p-2 ${
+                    className={`group min-h-0 min-w-0 overflow-hidden p-1 text-left align-top transition-colors cursor-pointer sm:p-1.5 lg:p-2 ${
                       rightEdge ? '' : 'border-r border-zinc-200/70 dark:border-zinc-800'
                     } ${bottomEdge ? '' : 'border-b border-zinc-200/70 dark:border-zinc-800'} ${
                       day.isWeekend ? 'bg-zinc-50/55 dark:bg-zinc-950/20' : 'bg-white dark:bg-zinc-900'
                     } ${selected ? 'ring-2 ring-inset ring-rose-400/80 bg-rose-50/60 dark:bg-rose-950/20' : 'hover:bg-rose-50/35 dark:hover:bg-zinc-950/50'}`}
                   >
-                    <div className="flex items-start justify-between gap-1">
+                    <div className="flex items-start justify-between gap-0.5 sm:gap-1">
                       <span
-                        className={`inline-flex h-7 min-w-7 items-center justify-center rounded-full px-1 text-sm font-black sm:h-6 sm:min-w-6 lg:text-base ${
+                        className={`inline-flex h-6 min-w-6 items-center justify-center rounded-full px-1 text-xs font-black sm:text-sm lg:h-7 lg:min-w-7 lg:text-base ${
                           isToday
                             ? 'bg-rose-500 text-white'
                             : day.inCurrentMonth
@@ -1078,7 +1079,7 @@ export default function CalendarScreen({
                           day.date.getDate()
                         )}
                       </span>
-                      <span className="flex shrink-0 items-center gap-1">
+                      <span className="hidden shrink-0 items-center gap-1 md:flex">
                         {hasImportantOccurrence && (
                           <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
                         )}
@@ -1109,11 +1110,11 @@ export default function CalendarScreen({
                       )}
                     </div>
 
-                    <div className="mt-1.5 flex md:hidden flex-wrap gap-1">
+                    <div className="mt-1 flex md:hidden flex-wrap gap-1">
                       {dayOccurrences.slice(0, 4).map(({ event, dateKey }) => (
                         <span
                           key={`${event.id}-${dateKey}-dot`}
-                          className={`h-2 w-2 rounded-full ${event.isImportant ? 'ring-1 ring-amber-400 ring-offset-1 dark:ring-offset-zinc-900' : ''}`}
+                          className={`h-1.5 w-1.5 rounded-full sm:h-2 sm:w-2 ${event.isImportant ? 'ring-1 ring-amber-400 ring-offset-1 dark:ring-offset-zinc-900' : ''}`}
                           style={{ backgroundColor: event.color }}
                         />
                       ))}

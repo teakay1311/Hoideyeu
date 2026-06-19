@@ -131,6 +131,52 @@ body {
   scrollbar-width: none;  /* Firefox */
 }
 
+.calendar-month-panel {
+  height: auto;
+}
+
+.calendar-month-grid--5 {
+  grid-template-rows: repeat(5, minmax(52px, auto));
+}
+
+.calendar-month-grid--6 {
+  grid-template-rows: repeat(6, minmax(52px, auto));
+}
+
+@media (min-width: 640px) {
+  .calendar-month-grid--5 {
+    grid-template-rows: repeat(5, minmax(58px, auto));
+  }
+
+  .calendar-month-grid--6 {
+    grid-template-rows: repeat(6, minmax(58px, auto));
+  }
+}
+
+@media (min-width: 768px) {
+  .calendar-month-grid--5 {
+    grid-template-rows: repeat(5, minmax(72px, auto));
+  }
+
+  .calendar-month-grid--6 {
+    grid-template-rows: repeat(6, minmax(72px, auto));
+  }
+}
+
+@media (min-width: 1024px) {
+  .calendar-month-panel {
+    height: clamp(680px, calc(100dvh - 10rem), 880px);
+  }
+
+  .calendar-month-grid--5 {
+    grid-template-rows: repeat(5, minmax(0, 1fr));
+  }
+
+  .calendar-month-grid--6 {
+    grid-template-rows: repeat(6, minmax(0, 1fr));
+  }
+}
+
 /* Supreme readability overrides in dark mode */
 .dark, .dark * {
   --color-text-main: #ffffff !important;

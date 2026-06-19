@@ -31,6 +31,13 @@ export function toCalendarDateKey(date: Date) {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
+export function getCalendarMonthGridDayCount(monthStart: Date) {
+  const firstDay = new Date(monthStart.getFullYear(), monthStart.getMonth(), 1);
+  const leadingDays = firstDay.getDay() === 0 ? 6 : firstDay.getDay() - 1;
+  const daysInMonth = new Date(firstDay.getFullYear(), firstDay.getMonth() + 1, 0).getDate();
+  return Math.max(35, Math.ceil((leadingDays + daysInMonth) / 7) * 7);
+}
+
 function parseCalendarDateKey(dateKey: string) {
   const [year, month, day] = dateKey.split('-').map(Number);
   return new Date(year, month - 1, day);

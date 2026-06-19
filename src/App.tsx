@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { Suspense, lazy, useState, useEffect, useRef } from 'react';
+import React, { Suspense, lazy, useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { 
   Home, 
   CalendarDays,
@@ -78,6 +78,7 @@ export default function App() {
   const [authSuccessMessage, setAuthSuccessMessage] = useState('');
   const isAuthScreenRequestedRef = useRef(false);
   const cloudMutationQueueRef = useRef<Promise<void>>(Promise.resolve());
+  const mainScrollRef = useRef<HTMLElement>(null);
   
   // App primary states loaded from storage
   const [profile, setProfile] = useState<UserProfile>(DEFAULT_PROFILE);
@@ -770,6 +771,12 @@ export default function App() {
       : 'text-zinc-500 border-transparent hover:bg-rose-50/60 hover:text-red-500 dark:text-zinc-400 dark:hover:bg-zinc-900/70 dark:hover:text-zinc-200'
   );
 
+  useLayoutEffect(() => {
+    if (currentScreen !== 'calendar' || !mainScrollRef.current) return;
+    mainScrollRef.current.scrollTop = 0;
+    mainScrollRef.current.scrollLeft = 0;
+  }, [currentScreen]);
+
   // 4. Router rendering selection
   const renderActiveScreen = () => {
     switch (currentScreen) {
@@ -993,7 +1000,10 @@ export default function App() {
         </header>
 
         {/* Primary View Scrollable Area */}
-        <main className="flex-1 min-w-0 overflow-y-auto overflow-x-hidden px-5 md:px-8 lg:px-10 xl:px-12 pt-6 lg:pt-10 scrollbar-none relative">
+        <main
+          ref={mainScrollRef}
+          className="flex-1 min-w-0 overflow-y-auto overflow-x-hidden px-5 md:px-8 lg:px-10 xl:px-12 pt-6 lg:pt-10 scrollbar-none relative"
+        >
           <div
             key={currentScreen}
             className={`min-h-full mx-auto w-full min-w-0 animate-fade-in ${currentScreen === 'game' ? 'max-w-5xl' : 'max-w-6xl'}`}
