@@ -439,6 +439,11 @@ export default function App() {
   const handleDeleteEvents = (eventIds: string[]) => {
     if (!storageUserId) return;
     setStats((prev) => {
+      const getLatestEvent = (events: typeof prev.history) => {
+        return [...events].sort(
+          (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
+        )[0];
+      };
       const itemsToDelete = prev.history.filter(evt => eventIds.includes(evt.id));
       const nextHistory = prev.history.filter(evt => !eventIds.includes(evt.id));
       const affectedQuestionIds = [...new Set(itemsToDelete.map(item => item.questionId))];
@@ -450,7 +455,9 @@ export default function App() {
 
       affectedQuestionIds.forEach(questionId => {
         const remainingEvents = nextHistory.filter(evt => evt.questionId === questionId);
-        const latestProgressEvent = remainingEvents.find(evt => evt.type === 'answered' || evt.type === 'skipped');
+        const latestProgressEvent = getLatestEvent(
+          remainingEvents.filter(evt => evt.type === 'answered' || evt.type === 'skipped')
+        );
         const hasDeletedFavoriteEvent = itemsToDelete.some(
           item => item.questionId === questionId && (item.type === 'favorite_added' || item.type === 'favorite_removed')
         );
@@ -467,7 +474,9 @@ export default function App() {
 
         if (hasDeletedFavoriteEvent) {
           nextFavorite = nextFavorite.filter(id => id !== questionId);
-          const latestFavoriteEvent = remainingEvents.find(evt => evt.type === 'favorite_added' || evt.type === 'favorite_removed');
+          const latestFavoriteEvent = getLatestEvent(
+            remainingEvents.filter(evt => evt.type === 'favorite_added' || evt.type === 'favorite_removed')
+          );
           if (latestFavoriteEvent?.type === 'favorite_added') {
             nextFavorite.push(questionId);
           }
