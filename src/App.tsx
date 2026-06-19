@@ -6,7 +6,7 @@
 import React, { Suspense, lazy, useState, useEffect, useRef } from 'react';
 import { 
   Home, 
-  Layers, 
+  CalendarDays,
   Heart, 
   BookMarked,
   History as HistoryIcon, 
@@ -45,18 +45,18 @@ import { deleteCloudSnapshot, loadCloudSnapshot, saveCloudSnapshot } from './uti
 
 // Screens
 const HomeScreen = lazy(() => import('./components/HomeScreen'));
-const StagesScreen = lazy(() => import('./components/StagesScreen'));
 const QuestionScreen = lazy(() => import('./components/QuestionScreen'));
 const FavoritesScreen = lazy(() => import('./components/FavoritesScreen'));
 const HistoryScreen = lazy(() => import('./components/HistoryScreen'));
 const SettingsScreen = lazy(() => import('./components/SettingsScreen'));
 const LoveCounterScreen = lazy(() => import('./components/LoveCounterScreen'));
+const CalendarScreen = lazy(() => import('./components/CalendarScreen'));
 const ProfileModal = lazy(() => import('./components/ProfileModal'));
 const AuthScreen = lazy(() => import('./components/AuthScreen'));
 const PasswordResetModal = lazy(() => import('./components/PasswordResetModal'));
 const LegacyMigrationModal = lazy(() => import('./components/LegacyMigrationModal'));
 
-type ScreenId = 'home' | 'stages' | 'game' | 'favorites' | 'history' | 'settings' | 'love_counter';
+type ScreenId = 'home' | 'calendar' | 'game' | 'favorites' | 'history' | 'settings' | 'love_counter';
 type AuthenticatedIdentity = Extract<AuthIdentity, { kind: 'authenticated' }>;
 type SyncState = {
   status: 'local_only' | 'syncing' | 'synced' | 'error';
@@ -667,18 +667,6 @@ export default function App() {
   // 4. Router rendering selection
   const renderActiveScreen = () => {
     switch (currentScreen) {
-      case 'stages':
-        return (
-          <StagesScreen 
-            onBack={() => setCurrentScreen('home')}
-            onLaunchGame={(stg, lvl) => {
-              setActiveGameParams({ stageId: stg, level: lvl, initialQuestionId: undefined });
-              setCurrentScreen('game');
-            }}
-            answeredIds={stats.answeredIds}
-            settings={settings}
-          />
-        );
       case 'game':
         return (
           <QuestionScreen
@@ -689,6 +677,16 @@ export default function App() {
             settings={settings}
             onUpdateStats={handleUpdateStats}
             onResetFilteredHistory={handleResetFilteredHistory}
+            onBack={() => setCurrentScreen('home')}
+          />
+        );
+      case 'calendar':
+        return (
+          <CalendarScreen
+            authIdentity={authIdentity!}
+            profile={profile}
+            settings={settings}
+            onShowAuth={handleShowAuth}
             onBack={() => setCurrentScreen('home')}
           />
         );
@@ -747,9 +745,8 @@ export default function App() {
             profile={profile}
             stats={stats}
             settings={settings}
-            onSelectStage={(stageId) => {
-              // Direct stage play launches with difficulty default: all
-              setActiveGameParams({ stageId, level: 'all', initialQuestionId: undefined });
+            onSelectStage={(stageId, level) => {
+              setActiveGameParams({ stageId, level, initialQuestionId: undefined });
               setCurrentScreen('game');
             }}
             onNavigate={(screen) => setCurrentScreen(screen)}
@@ -822,11 +819,11 @@ export default function App() {
                 {t('tab_home')}
               </button>
               <button
-                onClick={() => { audioSynth.playPop(); setCurrentScreen('stages'); }}
-                className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl border text-[15px] font-black transition-all cursor-pointer ${desktopNavButtonClass('stages')}`}
+                onClick={() => { audioSynth.playPop(); setCurrentScreen('calendar'); }}
+                className={`w-full flex items-center gap-3 px-4 py-3 rounded-2xl border text-[15px] font-black transition-all cursor-pointer ${desktopNavButtonClass('calendar')}`}
               >
-                <Layers className="w-5 h-5" />
-                {t('tab_stages')}
+                <CalendarDays className="w-5 h-5" />
+                {t('tab_calendar')}
               </button>
               <button
                 onClick={() => { audioSynth.playPop(); setCurrentScreen('love_counter'); }}
@@ -918,13 +915,13 @@ export default function App() {
               <span className="text-[11px] sm:text-xs font-black tracking-wide leading-tight text-center">{t('tab_home')}</span>
             </button>
 
-            {/* 2. Stages Selection Toggle */}
+            {/* 2. Shared Calendar Toggle */}
             <button
-              onClick={() => { audioSynth.playPop(); setCurrentScreen('stages'); }}
-              className={`flex flex-1 min-w-0 flex-col items-center gap-0.5 p-1.5 sm:p-2 rounded-xl transition-all cursor-pointer ${navButtonClass('stages')}`}
+              onClick={() => { audioSynth.playPop(); setCurrentScreen('calendar'); }}
+              className={`flex flex-1 min-w-0 flex-col items-center gap-0.5 p-1.5 sm:p-2 rounded-xl transition-all cursor-pointer ${navButtonClass('calendar')}`}
             >
-              <Layers className="w-5 h-5 sm:w-5.5 sm:h-5.5" />
-              <span className="text-[11px] sm:text-xs font-black tracking-wide leading-tight text-center">{t('tab_stages')}</span>
+              <CalendarDays className="w-5 h-5 sm:w-5.5 sm:h-5.5" />
+              <span className="text-[11px] sm:text-xs font-black tracking-wide leading-tight text-center">{t('tab_calendar')}</span>
             </button>
 
             {/* 3. Love Counter Toggle (NEW!) */}

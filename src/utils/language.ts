@@ -104,6 +104,7 @@ export const TRANSLATIONS = {
     
     tab_home: 'Trang chủ',
     tab_love: 'Đếm ngày',
+    tab_calendar: 'Lịch',
     tab_stages: 'Giai đoạn',
     tab_history: 'Nhật ký',
     tab_settings: 'Cài đặt',
@@ -247,6 +248,7 @@ export const TRANSLATIONS = {
     
     tab_home: 'Home',
     tab_love: 'Days',
+    tab_calendar: 'Calendar',
     tab_stages: 'Stages',
     tab_history: 'Journal',
     tab_settings: 'Settings',

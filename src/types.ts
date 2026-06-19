@@ -85,3 +85,74 @@ export interface LoveCounterData {
   partnerBBirthday: string;
   startDate: string;
 }
+
+export type CalendarRecurrence = 'none' | 'daily' | 'weekly';
+export type CalendarEventKind = 'busy' | 'free' | 'note';
+export type CalendarMemberRole = 'owner' | 'member';
+export type CalendarInviteStatus = 'pending' | 'accepted' | 'declined' | 'revoked';
+
+export interface CalendarSpace {
+  id: string;
+  name: string;
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CalendarMember {
+  id: string;
+  spaceId: string;
+  userId: string;
+  email?: string;
+  displayName: string;
+  color: string;
+  role: CalendarMemberRole;
+  joinedAt: string;
+}
+
+export interface CalendarInvite {
+  id: string;
+  spaceId: string;
+  email: string;
+  invitedBy: string;
+  status: CalendarInviteStatus;
+  token: string;
+  createdAt: string;
+  expiresAt: string;
+}
+
+export interface CalendarEvent {
+  id: string;
+  spaceId: string;
+  ownerUserId: string;
+  title: string;
+  note: string;
+  date: string;
+  startTime: string;
+  endTime: string;
+  allDay: boolean;
+  kind: CalendarEventKind;
+  color: string;
+  isImportant: boolean;
+  recurrence: CalendarRecurrence;
+  recurrenceUntil: string | null;
+  recurrenceGroupId: string | null;
+  createdAt: string;
+  updatedAt: string;
+  deletedAt: string | null;
+}
+
+export type CalendarEventInput = Pick<
+  CalendarEvent,
+  | 'title'
+  | 'note'
+  | 'date'
+  | 'startTime'
+  | 'endTime'
+  | 'allDay'
+  | 'kind'
+  | 'color'
+  | 'isImportant'
+  | 'recurrence'
+  | 'recurrenceUntil'
+>;

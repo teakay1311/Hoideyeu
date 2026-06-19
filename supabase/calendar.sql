@@ -1,0 +1,255 @@
+create extension if not exists pgcrypto;
+
+create table if not exists public.calendar_spaces (
+  id uuid primary key default gen_random_uuid(),
+  name text not null default 'Lịch của chúng mình',
+  created_by uuid not null references auth.users(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.calendar_members (
+  id uuid primary key default gen_random_uuid(),
+  space_id uuid not null references public.calendar_spaces(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  email text,
+  display_name text,
+  color text not null default '#f43f5e',
+  role text not null default 'member' check (role in ('owner', 'member')),
+  joined_at timestamptz not null default now(),
+  unique (space_id, user_id)
+);
+
+create table if not exists public.calendar_invites (
+  id uuid primary key default gen_random_uuid(),
+  space_id uuid not null references public.calendar_spaces(id) on delete cascade,
+  email text not null,
+  invited_by uuid not null references auth.users(id) on delete cascade,
+  status text not null default 'pending' check (status in ('pending', 'accepted', 'declined', 'revoked')),
+  token text not null unique,
+  created_at timestamptz not null default now(),
+  expires_at timestamptz not null default (now() + interval '14 days')
+);
+
+create table if not exists public.calendar_events (
+  id uuid primary key default gen_random_uuid(),
+  space_id uuid not null references public.calendar_spaces(id) on delete cascade,
+  owner_user_id uuid not null references auth.users(id) on delete cascade,
+  title text not null,
+  note text not null default '',
+  date date not null,
+  start_time time,
+  end_time time,
+  all_day boolean not null default false,
+  kind text not null default 'busy' check (kind in ('busy', 'free', 'note')),
+  color text not null default '#f43f5e',
+  is_important boolean not null default false,
+  recurrence text not null default 'none' check (recurrence in ('none', 'daily', 'weekly')),
+  recurrence_until date,
+  recurrence_group_id text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  deleted_at timestamptz
+);
+
+create index if not exists calendar_members_user_id_idx on public.calendar_members(user_id);
+create index if not exists calendar_members_space_id_idx on public.calendar_members(space_id);
+create index if not exists calendar_invites_email_status_idx on public.calendar_invites(lower(email), status);
+create index if not exists calendar_events_space_date_idx on public.calendar_events(space_id, date);
+create index if not exists calendar_events_owner_idx on public.calendar_events(owner_user_id);
+
+alter table public.calendar_spaces enable row level security;
+alter table public.calendar_members enable row level security;
+alter table public.calendar_invites enable row level security;
+alter table public.calendar_events enable row level security;
+
+create or replace function public.is_calendar_member(target_space_id uuid)
+returns boolean
+language sql
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1
+    from public.calendar_members cm
+    where cm.space_id = target_space_id
+      and cm.user_id = auth.uid()
+  );
+$$;
+
+create or replace function public.is_calendar_owner(target_space_id uuid)
+returns boolean
+language sql
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1
+    from public.calendar_members cm
+    where cm.space_id = target_space_id
+      and cm.user_id = auth.uid()
+      and cm.role = 'owner'
+  );
+$$;
+
+drop policy if exists "Members can read their spaces" on public.calendar_spaces;
+create policy "Members can read their spaces"
+on public.calendar_spaces
+for select
+to authenticated
+using (created_by = auth.uid() or public.is_calendar_member(id));
+
+drop policy if exists "Users can create calendar spaces" on public.calendar_spaces;
+create policy "Users can create calendar spaces"
+on public.calendar_spaces
+for insert
+to authenticated
+with check (created_by = auth.uid());
+
+drop policy if exists "Owners can update calendar spaces" on public.calendar_spaces;
+create policy "Owners can update calendar spaces"
+on public.calendar_spaces
+for update
+to authenticated
+using (public.is_calendar_owner(id))
+with check (public.is_calendar_owner(id));
+
+drop policy if exists "Members can read members" on public.calendar_members;
+create policy "Members can read members"
+on public.calendar_members
+for select
+to authenticated
+using (
+  user_id = auth.uid()
+  or public.is_calendar_member(space_id)
+  or exists (
+    select 1 from public.calendar_invites ci
+    where ci.space_id = calendar_members.space_id
+      and lower(ci.email) = lower(coalesce(auth.jwt() ->> 'email', ''))
+      and ci.status = 'pending'
+      and ci.expires_at >= now()
+  )
+);
+
+drop policy if exists "Users can join invited spaces" on public.calendar_members;
+create policy "Users can join invited spaces"
+on public.calendar_members
+for insert
+to authenticated
+with check (
+  user_id = auth.uid()
+  and (
+    exists (
+      select 1 from public.calendar_spaces cs
+      where cs.id = space_id and cs.created_by = auth.uid()
+    )
+    or exists (
+      select 1 from public.calendar_invites ci
+      where ci.space_id = calendar_members.space_id
+        and lower(ci.email) = lower(coalesce(calendar_members.email, ''))
+        and lower(ci.email) = lower(coalesce(auth.jwt() ->> 'email', ''))
+        and ci.status = 'pending'
+        and ci.expires_at >= now()
+    )
+  )
+);
+
+drop policy if exists "Users can update own member profile" on public.calendar_members;
+create policy "Users can update own member profile"
+on public.calendar_members
+for update
+to authenticated
+using (user_id = auth.uid())
+with check (user_id = auth.uid());
+
+drop policy if exists "Members can read invites" on public.calendar_invites;
+create policy "Members can read invites"
+on public.calendar_invites
+for select
+to authenticated
+using (
+  lower(email) = lower(coalesce(auth.jwt() ->> 'email', ''))
+  or public.is_calendar_member(space_id)
+);
+
+drop policy if exists "Members can create invites" on public.calendar_invites;
+create policy "Members can create invites"
+on public.calendar_invites
+for insert
+to authenticated
+with check (
+  invited_by = auth.uid()
+  and public.is_calendar_member(space_id)
+);
+
+drop policy if exists "Invitees and members can update invites" on public.calendar_invites;
+create policy "Invitees and members can update invites"
+on public.calendar_invites
+for update
+to authenticated
+using (
+  lower(email) = lower(coalesce(auth.jwt() ->> 'email', ''))
+  or public.is_calendar_member(space_id)
+)
+with check (
+  lower(email) = lower(coalesce(auth.jwt() ->> 'email', ''))
+  or public.is_calendar_member(space_id)
+);
+
+drop policy if exists "Members can read calendar events" on public.calendar_events;
+create policy "Members can read calendar events"
+on public.calendar_events
+for select
+to authenticated
+using (
+  public.is_calendar_member(space_id)
+);
+
+drop policy if exists "Members can create own calendar events" on public.calendar_events;
+create policy "Members can create own calendar events"
+on public.calendar_events
+for insert
+to authenticated
+with check (
+  owner_user_id = auth.uid()
+  and public.is_calendar_member(space_id)
+);
+
+drop policy if exists "Users can update own calendar events" on public.calendar_events;
+create policy "Users can update own calendar events"
+on public.calendar_events
+for update
+to authenticated
+using (owner_user_id = auth.uid())
+with check (owner_user_id = auth.uid());
+
+drop policy if exists "Users can delete own calendar events" on public.calendar_events;
+create policy "Users can delete own calendar events"
+on public.calendar_events
+for delete
+to authenticated
+using (owner_user_id = auth.uid());
+
+do $$
+begin
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'calendar_members'
+  ) then
+    alter publication supabase_realtime add table public.calendar_members;
+  end if;
+
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'calendar_invites'
+  ) then
+    alter publication supabase_realtime add table public.calendar_invites;
+  end if;
+
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'calendar_events'
+  ) then
+    alter publication supabase_realtime add table public.calendar_events;
+  end if;
+end $$;

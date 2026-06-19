@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { motion } from 'motion/react';
 import { 
   HeartHandshake, 
@@ -11,16 +11,10 @@ import {
   Flame, 
   UserCheck, 
   Compass, 
-  Heart, 
-  History, 
-  Settings, 
   Shuffle, 
-  Calendar, 
-  ChevronRight,
-  TrendingUp,
   Wine
 } from 'lucide-react';
-import { UserProfile, UserStats, StageInfo, StageId, UserSettings } from '../types';
+import { UserProfile, UserStats, StageId, LevelId, UserSettings } from '../types';
 import { STAGES, QUESTIONS } from '../data/questions';
 import { audioSynth } from '../utils/audio';
 import { TRANSLATIONS, TRANSLATE_STAGE } from '../utils/language';
@@ -63,8 +57,8 @@ interface HomeScreenProps {
   profile: UserProfile;
   stats: UserStats;
   settings: UserSettings;
-  onSelectStage: (stageId: StageId | 'all' | 'date_night') => void;
-  onNavigate: (screen: 'favorites' | 'history' | 'settings' | 'stages' | 'love_counter') => void;
+  onSelectStage: (stageId: StageId | 'all' | 'date_night', level: LevelId | 'all') => void;
+  onNavigate: (screen: 'favorites' | 'history' | 'settings' | 'love_counter') => void;
   onEditProfile: () => void;
 }
 
@@ -76,6 +70,7 @@ export default function HomeScreen({
   onNavigate, 
   onEditProfile 
 }: HomeScreenProps) {
+  const [selectedLevel, setSelectedLevel] = useState<LevelId | 'all'>('all');
   const lang = settings.language;
   const t = (key: keyof typeof TRANSLATIONS['vi']) => {
     return TRANSLATIONS[lang][key] || TRANSLATIONS['vi'][key];
@@ -175,23 +170,38 @@ export default function HomeScreen({
 
       {/* Main launch triggers */}
       <div className="space-y-3">
-        <div className="flex items-center justify-between px-1">
-          <h3 className="font-serif text-lg font-bold text-zinc-900 dark:text-zinc-100">{t('relationship_stages')}</h3>
-          <button
-            onClick={() => {
-              audioSynth.playPop();
-              onNavigate('stages');
-            }}
-            className="text-sm font-bold text-rose-500 hover:text-rose-600 flex items-center gap-0.5 cursor-pointer"
-          >
-            {t('see_all')}
-            <ChevronRight className="w-3 h-3" />
-          </button>
+        <div className="flex flex-col gap-3 px-1 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h3 className="font-serif text-lg font-bold text-zinc-900 dark:text-zinc-100">{t('relationship_stages')}</h3>
+            <p className="text-sm font-semibold text-zinc-500 dark:text-zinc-400">{t('deep_filter_desc')}</p>
+          </div>
+          <div className="grid grid-cols-3 gap-1.5 rounded-2xl border border-zinc-100 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-900/60 p-1">
+            {([
+              ['all', t('tab_all')],
+              ['nhe_nhang', t('type_light')],
+              ['sau_sac', t('type_deep')]
+            ] as Array<[LevelId | 'all', string]>).map(([level, label]) => (
+              <button
+                key={level}
+                onClick={() => {
+                  audioSynth.playPop();
+                  setSelectedLevel(level);
+                }}
+                className={`px-3 py-2 text-xs sm:text-sm font-black rounded-xl transition-all cursor-pointer ${
+                  selectedLevel === level
+                    ? 'bg-white dark:bg-zinc-950 text-rose-500 shadow-soft'
+                    : 'text-zinc-500 dark:text-zinc-400 hover:text-rose-500'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
         </div>
 
         {/* Stage Bento row carousel */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 min-w-0">
-          {STAGES.slice(0, 4).map((stage, idx) => {
+        <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 min-w-0">
+          {STAGES.map((stage) => {
             const progress = stageStatsMap[stage.id] || { total: 100, answered: 0 };
             const percentage = Math.round((progress.answered / progress.total) * 100);
             
@@ -204,7 +214,7 @@ export default function HomeScreen({
                 whileHover={{ y: -2 }}
                 onClick={() => {
                   audioSynth.playPop();
-                  onSelectStage(stage.id);
+                  onSelectStage(stage.id, selectedLevel);
                 }}
                 className="min-w-0 p-4 lg:p-5 bg-white dark:bg-zinc-900 border border-zinc-100 dark:border-zinc-800 rounded-3xl text-left hover:shadow-md transition-all active:scale-[0.98] flex flex-col justify-between h-[155px] lg:h-[190px] relative group overflow-hidden cursor-pointer"
               >
@@ -258,7 +268,7 @@ export default function HomeScreen({
           <button
             onClick={() => {
               audioSynth.playPop();
-              onSelectStage('all');
+              onSelectStage('all', selectedLevel);
             }}
             className="px-4 py-2.5 bg-gradient-to-r from-orange-400 to-rose-500 text-white text-sm font-black uppercase rounded-xl shadow-md hover:from-orange-500 hover:to-rose-500 transition-all active:scale-95 whitespace-nowrap cursor-pointer"
           >
@@ -279,7 +289,7 @@ export default function HomeScreen({
           <button
             onClick={() => {
               audioSynth.playPop();
-              onSelectStage('date_night');
+              onSelectStage('date_night', selectedLevel);
             }}
             className="px-4 py-2.5 bg-gradient-to-r from-indigo-500 to-fuchsia-500 text-white text-sm font-black uppercase rounded-xl shadow-md hover:from-indigo-600 hover:to-fuchsia-600 transition-all active:scale-95 whitespace-nowrap cursor-pointer"
           >
