@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import type { CalendarEvent, CalendarEventKind } from '../types';
+import type { CalendarEvent, CalendarEventKind, CalendarRecurrence } from '../types';
 
 export type CalendarOwnerFilter = 'all' | 'mine' | 'others';
 export type CalendarQuickPreset = 'today' | 'tomorrow' | 'tonight' | 'weekend';
@@ -14,6 +14,9 @@ export interface CalendarConflictDraft {
   endTime: string;
   allDay: boolean;
   kind?: CalendarEventKind;
+  recurrence?: CalendarRecurrence;
+  recurrenceUntil?: string | null;
+  recurrenceWeekdays?: number[];
 }
 
 export interface CalendarQuickPresetValue {
@@ -77,6 +80,55 @@ export function calendarEventOccursOn(event: CalendarEvent, dateKey: string) {
   return getIsoWeekday(event.date) === getIsoWeekday(dateKey);
 }
 
+function calendarDraftOccursOn(draft: CalendarConflictDraft, dateKey: string) {
+  const recurrence = draft.recurrence || 'none';
+  if (recurrence === 'none') return draft.date === dateKey;
+  if (dateKey < draft.date) return false;
+  if (draft.recurrenceUntil && dateKey > draft.recurrenceUntil) return false;
+  if (recurrence === 'daily') return true;
+  if (recurrence === 'custom') {
+    return (draft.recurrenceWeekdays || []).includes(getIsoWeekday(dateKey));
+  }
+
+  return getIsoWeekday(draft.date) === getIsoWeekday(dateKey);
+}
+
+function getConflictSearchEnd(event: CalendarEvent, draft: CalendarConflictDraft, startDateKey: string) {
+  const draftRecurrence = draft.recurrence || 'none';
+  const eventEnd = event.recurrence === 'none' ? event.date : event.recurrenceUntil;
+  const draftEnd = draftRecurrence === 'none' ? draft.date : draft.recurrenceUntil;
+  const finiteEnds = [eventEnd, draftEnd].filter((value): value is string => Boolean(value));
+
+  if (finiteEnds.length > 0) {
+    return finiteEnds.reduce((earliest, dateKey) => dateKey < earliest ? dateKey : earliest);
+  }
+
+  const fallbackEnd = parseCalendarDateKey(startDateKey);
+  fallbackEnd.setDate(fallbackEnd.getDate() + 370);
+  return toCalendarDateKey(fallbackEnd);
+}
+
+function recurringSchedulesOverlapOnAnyDate(event: CalendarEvent, draft: CalendarConflictDraft) {
+  const startDateKey = event.date > draft.date ? event.date : draft.date;
+  const endDateKey = getConflictSearchEnd(event, draft, startDateKey);
+  if (endDateKey < startDateKey) return false;
+
+  const cursor = parseCalendarDateKey(startDateKey);
+  const endDate = parseCalendarDateKey(endDateKey);
+  let checkedDays = 0;
+
+  while (cursor.getTime() <= endDate.getTime() && checkedDays <= 370) {
+    const dateKey = toCalendarDateKey(cursor);
+    if (calendarEventOccursOn(event, dateKey) && calendarDraftOccursOn(draft, dateKey)) {
+      return true;
+    }
+    cursor.setDate(cursor.getDate() + 1);
+    checkedDays += 1;
+  }
+
+  return false;
+}
+
 export function sortCalendarEvents(a: CalendarEvent, b: CalendarEvent) {
   if (a.isImportant !== b.isImportant) return a.isImportant ? -1 : 1;
   if (a.allDay !== b.allDay) return a.allDay ? -1 : 1;
@@ -123,7 +175,7 @@ export function findCalendarConflicts(
   return events
     .filter(event => {
       if (event.id === excludedEventId || event.kind !== 'busy') return false;
-      if (!calendarEventOccursOn(event, draft.date)) return false;
+      if (!recurringSchedulesOverlapOnAnyDate(event, draft)) return false;
       if (draft.allDay || event.allDay) return true;
       return timeRangesOverlap(draft.startTime, draft.endTime, event.startTime, event.endTime);
     })

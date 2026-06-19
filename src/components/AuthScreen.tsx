@@ -171,22 +171,23 @@ export default function AuthScreen({
   };
 
   return (
-    <div className="w-full min-h-[100dvh] bg-warm-bg dark:bg-[#110a09] text-text-main dark:text-zinc-100 font-sans flex items-center justify-center p-4 sm:p-6">
-      <div className="w-full max-w-md bg-white dark:bg-[#140b0a] border border-rose-100/70 dark:border-zinc-800 rounded-[32px] shadow-soft dark:shadow-soft-dark overflow-hidden animate-fade-in">
-        <div className="p-6 sm:p-7 bg-gradient-to-br from-rose-500 to-pink-500 text-white relative overflow-hidden">
-          <div className="absolute -right-10 -top-10 w-36 h-36 rounded-full bg-white/10 blur-2xl" />
-          <div className="relative z-10 space-y-3">
-            <div className="w-12 h-12 rounded-2xl bg-white/20 backdrop-blur-md flex items-center justify-center border border-white/20">
-              <Heart className="w-6 h-6 fill-white text-white" />
-            </div>
-            <div>
-              <h1 className="font-serif text-3xl font-black tracking-tight leading-tight">{text.title}</h1>
-              <p className="text-sm text-rose-50/95 font-semibold leading-relaxed mt-1">{text.subtitle}</p>
+    <div className="w-full h-[100dvh] min-h-[100dvh] overflow-y-auto overscroll-contain bg-warm-bg dark:bg-[#110a09] text-text-main dark:text-zinc-100 font-sans">
+      <div className="min-h-full w-full flex flex-col items-center p-4 sm:p-6">
+        <div className="my-auto w-full max-w-md bg-white dark:bg-[#140b0a] border border-rose-100/70 dark:border-zinc-800 rounded-[32px] shadow-soft dark:shadow-soft-dark overflow-hidden animate-fade-in">
+          <div className="p-6 sm:p-7 bg-gradient-to-br from-rose-500 to-pink-500 text-white relative overflow-hidden">
+            <div className="absolute -right-10 -top-10 w-36 h-36 rounded-full bg-white/10 blur-2xl" />
+            <div className="relative z-10 space-y-3">
+              <div className="w-12 h-12 rounded-2xl bg-white/20 backdrop-blur-md flex items-center justify-center border border-white/20">
+                <Heart className="w-6 h-6 fill-white text-white" />
+              </div>
+              <div>
+                <h1 className="font-serif text-3xl font-black tracking-tight leading-tight">{text.title}</h1>
+                <p className="text-sm text-rose-50/95 font-semibold leading-relaxed mt-1">{text.subtitle}</p>
+              </div>
             </div>
           </div>
-        </div>
 
-        <div className="p-5 sm:p-6 space-y-5">
+          <div className="p-5 sm:p-6 space-y-5">
           <div className="grid grid-cols-2 gap-2 p-1 bg-zinc-50 dark:bg-zinc-950/60 rounded-2xl border border-zinc-100 dark:border-zinc-800">
             <button
               type="button"
@@ -307,7 +308,7 @@ export default function AuthScreen({
               <button
                 type="button"
                 onClick={() => switchMode('forgot_password')}
-                className="w-full text-xs font-black text-zinc-500 dark:text-zinc-400 hover:text-rose-500 transition-colors cursor-pointer"
+                className="w-full min-h-10 py-2 text-xs font-black text-zinc-500 dark:text-zinc-400 hover:text-rose-500 transition-colors cursor-pointer"
               >
                 {text.forgotPassword}
               </button>
@@ -317,7 +318,7 @@ export default function AuthScreen({
               <button
                 type="button"
                 onClick={() => switchMode('sign_in')}
-                className="w-full text-xs font-black text-zinc-500 dark:text-zinc-400 hover:text-rose-500 transition-colors cursor-pointer"
+                className="w-full min-h-10 py-2 text-xs font-black text-zinc-500 dark:text-zinc-400 hover:text-rose-500 transition-colors cursor-pointer"
               >
                 {text.backToSignIn}
               </button>
@@ -334,6 +335,7 @@ export default function AuthScreen({
           >
             {text.continueGuest}
           </button>
+          </div>
         </div>
       </div>
     </div>

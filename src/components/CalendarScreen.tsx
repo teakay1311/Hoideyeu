@@ -110,6 +110,12 @@ function parseDateKey(dateKey: string) {
   return new Date(year, month - 1, day);
 }
 
+function addDateKeyDays(dateKey: string, amount: number) {
+  const date = parseDateKey(dateKey);
+  date.setDate(date.getDate() + amount);
+  return toDateKey(date);
+}
+
 function addDays(date: Date, amount: number) {
   const next = new Date(date);
   next.setDate(next.getDate() + amount);
@@ -482,9 +488,19 @@ export default function CalendarScreen({
     const timer = window.setTimeout(async () => {
       setIsCheckingConflicts(true);
       let candidates = events;
+      let conflictRangeStart = draft.date;
+      let conflictRangeEnd = draft.date;
 
-      if (draft.date < rangeStart || draft.date > rangeEnd) {
-        const result = await loadCalendarEvents(authIdentity, spaceId, draft.date, draft.date);
+      if (draft.recurrence !== 'none') {
+        conflictRangeEnd = draft.recurrenceUntil || addDateKeyDays(draft.date, 370);
+      }
+
+      if (
+        draft.recurrence !== 'none'
+        || conflictRangeStart < rangeStart
+        || conflictRangeEnd > rangeEnd
+      ) {
+        const result = await loadCalendarEvents(authIdentity, spaceId, conflictRangeStart, conflictRangeEnd);
         if (!isActive) return;
         candidates = result.ok ? result.data : [];
       }
@@ -498,6 +514,9 @@ export default function CalendarScreen({
           endTime: draft.endTime,
           allDay: draft.allDay,
           kind: 'busy',
+          recurrence: draft.recurrence,
+          recurrenceUntil: draft.recurrence === 'none' ? null : draft.recurrenceUntil || null,
+          recurrenceWeekdays: draft.recurrence === 'custom' ? draft.recurrenceWeekdays : [],
         },
         eventModalMode === 'edit' ? editingEvent?.id : undefined
       ));
@@ -513,6 +532,9 @@ export default function CalendarScreen({
     draft.allDay,
     draft.date,
     draft.endTime,
+    draft.recurrence,
+    draft.recurrenceUntil,
+    draft.recurrenceWeekdays,
     draft.startTime,
     editingEvent?.id,
     eventModalMode,
@@ -1262,7 +1284,12 @@ export default function CalendarScreen({
           id="calendar-event-detail-modal-overlay"
           className="fixed inset-0 z-[78] flex min-w-0 items-end justify-center overflow-hidden overscroll-none bg-zinc-950/45 pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-sm sm:items-center"
         >
-          <div className="w-full max-w-md min-w-0 overflow-hidden rounded-3xl border border-zinc-100 bg-white shadow-soft dark:border-zinc-800 dark:bg-zinc-950 dark:shadow-soft-dark">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="calendar-event-detail-title"
+            className="w-full max-w-md min-w-0 overflow-hidden rounded-3xl border border-zinc-100 bg-white shadow-soft dark:border-zinc-800 dark:bg-zinc-950 dark:shadow-soft-dark"
+          >
             {(() => {
               const { event, dateKey } = selectedOccurrenceDetail;
               const owner = memberById[event.ownerUserId];
@@ -1276,7 +1303,7 @@ export default function CalendarScreen({
                       <div className="flex min-w-0 items-center gap-2">
                         <span className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: event.color }} />
                         {event.isImportant && <Star className="h-4 w-4 shrink-0 fill-amber-400 text-amber-400" />}
-                        <h3 className="truncate font-serif text-xl font-black text-zinc-900 dark:text-zinc-100">
+                        <h3 id="calendar-event-detail-title" className="truncate font-serif text-xl font-black text-zinc-900 dark:text-zinc-100">
                           {event.title}
                         </h3>
                       </div>
@@ -1289,6 +1316,7 @@ export default function CalendarScreen({
                       onClick={closeOccurrenceDetail}
                       className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-zinc-400 hover:bg-zinc-50 hover:text-rose-500 dark:hover:bg-zinc-900 cursor-pointer"
                       title={isEnglish ? 'Close' : 'Đóng'}
+                      aria-label={isEnglish ? 'Close event details' : 'Đóng chi tiết lịch'}
                     >
                       <X className="w-5 h-5" />
                     </button>
@@ -1364,11 +1392,14 @@ export default function CalendarScreen({
           <form
             id="calendar-event-modal-form"
             onSubmit={handleSaveEvent}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="calendar-event-modal-title"
             className="flex max-h-full w-full max-w-[720px] min-w-0 flex-col overflow-hidden rounded-3xl border border-zinc-100 bg-white shadow-soft dark:border-zinc-800 dark:bg-zinc-950 dark:shadow-soft-dark"
           >
             <div className="flex min-w-0 shrink-0 items-start justify-between gap-4 border-b border-zinc-100 p-4 dark:border-zinc-800">
               <div className="min-w-0">
-                <h3 className="font-serif text-xl sm:text-2xl font-black text-zinc-900 dark:text-zinc-100">
+                <h3 id="calendar-event-modal-title" className="font-serif text-xl sm:text-2xl font-black text-zinc-900 dark:text-zinc-100">
                   {eventModalMode === 'edit'
                     ? (isEnglish ? 'Edit schedule' : 'Sửa lịch')
                     : eventModalMode === 'duplicate'
@@ -1379,7 +1410,13 @@ export default function CalendarScreen({
                   {isEnglish ? 'Keep it short and easy to read.' : 'Ghi ngắn gọn để cả hai dễ nhìn.'}
                 </p>
               </div>
-              <button type="button" onClick={closeEventModal} className="shrink-0 p-2 rounded-full text-zinc-400 hover:text-rose-500 cursor-pointer">
+              <button
+                type="button"
+                onClick={closeEventModal}
+                className="shrink-0 p-2 rounded-full text-zinc-400 hover:text-rose-500 cursor-pointer"
+                title={isEnglish ? 'Close' : 'Đóng'}
+                aria-label={isEnglish ? 'Close schedule dialog' : 'Đóng bảng lịch'}
+              >
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -1634,11 +1671,14 @@ export default function CalendarScreen({
         >
           <form
             onSubmit={handleCreateInvite}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="calendar-invite-modal-title"
             className="w-full max-w-md min-w-0 max-h-full overflow-y-auto overscroll-contain rounded-3xl bg-white dark:bg-zinc-950 border border-zinc-100 dark:border-zinc-800 p-5 shadow-soft dark:shadow-soft-dark space-y-4"
           >
             <div className="flex min-w-0 items-start justify-between gap-4">
               <div className="min-w-0">
-                <h3 className="font-serif text-2xl font-black text-zinc-900 dark:text-zinc-100">
+                <h3 id="calendar-invite-modal-title" className="font-serif text-2xl font-black text-zinc-900 dark:text-zinc-100">
                   {isEnglish ? 'Invite partner' : 'Mời người ấy'}
                 </h3>
                 <p className="text-sm font-semibold text-zinc-500 dark:text-zinc-400">
@@ -1649,6 +1689,8 @@ export default function CalendarScreen({
                 type="button"
                 onClick={() => setIsInviteModalOpen(false)}
                 className="shrink-0 p-2 rounded-full text-zinc-400 hover:text-rose-500 cursor-pointer"
+                title={isEnglish ? 'Close' : 'Đóng'}
+                aria-label={isEnglish ? 'Close invite dialog' : 'Đóng bảng mời'}
               >
                 <X className="w-5 h-5" />
               </button>

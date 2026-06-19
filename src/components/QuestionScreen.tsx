@@ -228,6 +228,7 @@ export default function QuestionScreen({
 
   // Completion commands
   const handleResetProgress = () => {
+    if (!confirm(t('reset_history_modal'))) return;
     audioSynth.playSuccess();
     // Reset answers/skips on ALL base questions within this stage
     const idsToReset = baseQuestions.map(q => q.id);
@@ -506,7 +507,7 @@ export default function QuestionScreen({
 
                 <button
                   onClick={handleShareQuestion}
-                  title="Chia sẻ câu hỏi này"
+                  title={t('share_question')}
                   className="p-2 border border-zinc-200 dark:border-zinc-800 rounded-xl text-zinc-500 hover:text-red-400 hover:bg-red-50/10 dark:hover:bg-red-950/10 transition-colors flex items-center gap-1 text-xs font-bold cursor-pointer"
                 >
                   <Share2 className="w-3.5 h-3.5" />
@@ -567,7 +568,11 @@ export default function QuestionScreen({
                       ? 'bg-rose-500 border-rose-500 text-white shadow-soft'
                       : 'border-zinc-200 bg-white hover:bg-red-50/50 text-red-400 dark:border-zinc-800 dark:bg-zinc-900'
                   }`}
-                  title={isFavorited ? "Bỏ lưu" : "Lưu yêu thích"}
+                  title={
+                    isFavorited
+                      ? (lang === 'en' ? 'Remove from favorites' : 'Bỏ lưu')
+                      : (lang === 'en' ? 'Save to favorites' : 'Lưu yêu thích')
+                  }
                 >
                   <Heart className={`w-5 h-5 ${isFavorited ? 'fill-white' : 'fill-none'}`} />
                 </button>

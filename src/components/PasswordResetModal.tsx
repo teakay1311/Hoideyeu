@@ -73,17 +73,24 @@ export default function PasswordResetModal({ language, onClose }: PasswordResetM
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/40 backdrop-blur-sm p-4 animate-fade-in">
-      <div className="w-full max-w-md bg-white dark:bg-zinc-950 border border-zinc-100 dark:border-zinc-800 rounded-3xl shadow-soft dark:shadow-soft-dark p-5 sm:p-6">
+    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden bg-zinc-950/40 backdrop-blur-sm p-4 animate-fade-in">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="password-reset-modal-title"
+        className="w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain bg-white dark:bg-zinc-950 border border-zinc-100 dark:border-zinc-800 rounded-3xl shadow-soft dark:shadow-soft-dark p-5 sm:p-6 scrollbar-none"
+      >
         <div className="flex items-start justify-between gap-4">
           <div className="space-y-1">
-            <h2 className="font-serif text-2xl font-black text-zinc-900 dark:text-zinc-100">{text.title}</h2>
+            <h2 id="password-reset-modal-title" className="font-serif text-2xl font-black text-zinc-900 dark:text-zinc-100">{text.title}</h2>
             <p className="text-sm text-zinc-500 dark:text-zinc-400 font-semibold leading-relaxed">{text.subtitle}</p>
           </div>
           <button
             type="button"
             onClick={onClose}
             className="shrink-0 p-2 rounded-full border border-zinc-100 dark:border-zinc-800 text-zinc-500 hover:text-rose-500 cursor-pointer"
+            aria-label={isEnglish ? 'Close password reset dialog' : 'Đóng bảng đặt lại mật khẩu'}
+            title={isEnglish ? 'Close' : 'Đóng'}
           >
             <X className="w-4 h-4" />
           </button>

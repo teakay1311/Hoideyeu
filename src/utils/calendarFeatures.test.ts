@@ -111,6 +111,29 @@ test('finds conflicts for recurring and all-day schedules while excluding the ed
   );
 });
 
+test('finds conflicts when the draft itself repeats on a later date', () => {
+  const events = [
+    makeEvent({
+      id: 'tomorrow',
+      date: '2026-06-20',
+      startTime: '09:30',
+      endTime: '10:30',
+    }),
+  ];
+
+  assert.deepEqual(
+    findCalendarConflicts(events, {
+      date: '2026-06-19',
+      startTime: '09:00',
+      endTime: '10:00',
+      allDay: false,
+      recurrence: 'daily',
+      recurrenceUntil: '2026-06-21',
+    }).map(event => event.id),
+    ['tomorrow']
+  );
+});
+
 test('evaluates weekly and custom recurrence dates', () => {
   assert.equal(
     calendarEventOccursOn(

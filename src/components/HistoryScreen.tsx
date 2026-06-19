@@ -21,7 +21,7 @@ import {
 import { UserStats, HistoryEvent, Question, UserSettings } from '../types';
 import { QUESTIONS, STAGES } from '../data/questions';
 import { audioSynth } from '../utils/audio';
-import { TRANSLATIONS, getQuestionText } from '../utils/language';
+import { TRANSLATIONS, TRANSLATE_STAGE, getQuestionText } from '../utils/language';
 
 interface HistoryScreenProps {
   stats: UserStats;
@@ -82,8 +82,12 @@ export default function HistoryScreen({
   // Calculations for custom SVG charts (Stage breakdown)
   const stageStats = useMemo(() => {
     const counts: Record<string, number> = {};
-    STAGES.forEach(s => { 
-      const localizedTitle = lang === 'en' ? s.id.replace(/_/g, ' ') : s.title;
+    const getStageTitle = (stageId: keyof typeof TRANSLATE_STAGE['vi']) => {
+      return TRANSLATE_STAGE[lang][stageId]?.title || TRANSLATE_STAGE.vi[stageId].title;
+    };
+
+    STAGES.forEach(s => {
+      const localizedTitle = getStageTitle(s.id);
       counts[localizedTitle] = 0; 
     });
 
@@ -92,7 +96,7 @@ export default function HistoryScreen({
       if (q) {
         const sInfo = STAGES.find(st => st.id === q.stage);
         if (sInfo) {
-          const localizedTitle = lang === 'en' ? sInfo.id.replace(/_/g, ' ') : sInfo.title;
+          const localizedTitle = getStageTitle(sInfo.id);
           counts[localizedTitle] = (counts[localizedTitle] || 0) + 1;
         }
       }
@@ -208,8 +212,9 @@ export default function HistoryScreen({
                 onClearHistory();
               }
             }}
-            className="p-2 text-zinc-400 hover:text-rose-500 rounded-lg hover:bg-zinc-50 dark:hover:bg-zinc-950 transition-colors"
-            title="Dọn sạch lịch sử"
+            className="inline-flex h-10 w-10 items-center justify-center text-zinc-400 hover:text-rose-500 rounded-lg hover:bg-zinc-50 dark:hover:bg-zinc-950 transition-colors"
+            title={lang === 'en' ? 'Clear history' : 'Dọn sạch lịch sử'}
+            aria-label={lang === 'en' ? 'Clear history' : 'Dọn sạch lịch sử'}
           >
             <Trash2 className="w-4 h-4" />
           </button>
@@ -385,7 +390,8 @@ export default function HistoryScreen({
                         }
                       }}
                       title={t('ask_again')}
-                      className="p-1.5 text-zinc-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-zinc-950 rounded-lg transition-colors"
+                      aria-label={t('ask_again')}
+                      className="inline-flex h-10 w-10 items-center justify-center text-zinc-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-zinc-950 rounded-lg transition-colors"
                     >
                       <Play className="w-3.5 h-3.5 fill-current" />
                     </button>
@@ -393,8 +399,9 @@ export default function HistoryScreen({
                     {/* Trash icon for quick single deletion */}
                     <button
                       onClick={(e) => handleDeleteSingle(evt.id, e)}
-                      title="Xóa mục này"
-                      className="p-1.5 text-zinc-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-zinc-950 rounded-lg transition-colors"
+                      title={lang === 'en' ? 'Delete this item' : 'Xóa mục này'}
+                      aria-label={lang === 'en' ? 'Delete this item' : 'Xóa mục này'}
+                      className="inline-flex h-10 w-10 items-center justify-center text-zinc-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-zinc-950 rounded-lg transition-colors"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>

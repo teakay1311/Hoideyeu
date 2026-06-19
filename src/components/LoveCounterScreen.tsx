@@ -332,7 +332,7 @@ export default function LoveCounterScreen({ data, settings, isLocalOnly = false,
         remainingDays: birthA.isToday ? 0 : birthA.daysLeft,
         type: 'birthday_a',
         isToday: birthA.isToday,
-        dateStr: formatDateToDDMMYYYY(partnerABirthday),
+        dateStr: formatDateToDDMMYYYY(birthA.nextDate),
       });
     }
 
@@ -345,7 +345,7 @@ export default function LoveCounterScreen({ data, settings, isLocalOnly = false,
         remainingDays: birthB.isToday ? 0 : birthB.daysLeft,
         type: 'birthday_b',
         isToday: birthB.isToday,
-        dateStr: formatDateToDDMMYYYY(partnerBBirthday),
+        dateStr: formatDateToDDMMYYYY(birthB.nextDate),
       });
     }
 
@@ -415,12 +415,14 @@ export default function LoveCounterScreen({ data, settings, isLocalOnly = false,
           <p className="text-sm text-zinc-500 dark:text-zinc-400">{t('love_counter_subtitle')}</p>
         </div>
         <button
+          type="button"
           onClick={() => {
             audioSynth.playPop();
             openEditModal();
           }}
           className="p-2.5 bg-rose-50 dark:bg-[#1f1110] text-rose-500 hover:bg-rose-100 rounded-full transition-all border border-rose-100/30 font-bold active:scale-95"
           title={t('edit_counter')}
+          aria-label={t('edit_counter')}
         >
           <Settings className="w-4 h-4" />
         </button>
@@ -582,15 +584,21 @@ export default function LoveCounterScreen({ data, settings, isLocalOnly = false,
         <div id="love-edit-modal-overlay" className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs overflow-hidden">
           <div
             id="love-edit-modal-box"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="love-edit-modal-title"
             className="w-[calc(100dvw-2rem)] max-w-md min-w-0 overflow-hidden bg-white dark:bg-zinc-900 border border-zinc-100 dark:border-zinc-800 rounded-3xl shadow-2xl flex flex-col max-h-[calc(100dvh-2rem)] animate-fade-in"
           >
               <div className="p-5 pb-4 border-b border-rose-50 dark:border-zinc-800 flex items-center justify-between gap-4 bg-gradient-to-r from-rose-50/20 to-pink-50/20 shrink-0">
-                <h4 className="font-serif text-lg font-bold text-zinc-900 dark:text-zinc-100">
+                <h4 id="love-edit-modal-title" className="font-serif text-lg font-bold text-zinc-900 dark:text-zinc-100">
                   {t('edit_counter')}
                 </h4>
                 <button
+                  type="button"
                   onClick={closeEditModal}
                   className="p-1.5 rounded-full hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-400 hover:text-zinc-600 transition"
+                  aria-label={lang === 'en' ? 'Close edit counter dialog' : 'Đóng bảng chỉnh sửa đếm ngày'}
+                  title={lang === 'en' ? 'Close' : 'Đóng'}
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -604,8 +612,9 @@ export default function LoveCounterScreen({ data, settings, isLocalOnly = false,
                   </span>
                   
                   <div className="space-y-1">
-                    <label className="text-xs font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-wide">{t('edit_name')}</label>
+                    <label htmlFor="partner-a-name-input" className="text-xs font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-wide">{t('edit_name')}</label>
                     <input
+                      id="partner-a-name-input"
                       type="text"
                       className="block w-full min-w-0 max-w-full box-border appearance-none px-3 py-2.5 text-sm font-semibold bg-white dark:bg-zinc-900 text-zinc-800 dark:text-zinc-100 border border-zinc-200 dark:border-zinc-800 rounded-xl outline-none focus:border-rose-400"
                       value={partnerAName}
@@ -615,8 +624,9 @@ export default function LoveCounterScreen({ data, settings, isLocalOnly = false,
                   </div>
 
                   <div className="space-y-1">
-                    <label className="text-xs font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-wide">{t('edit_birthday')}</label>
+                    <label htmlFor="partner-a-birthday-input" className="text-xs font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-wide">{t('edit_birthday')}</label>
                     <input
+                      id="partner-a-birthday-input"
                       type="date"
                       className="block w-full min-w-0 max-w-full box-border appearance-none px-3 py-2.5 text-sm font-semibold bg-white dark:bg-zinc-900 text-zinc-800 dark:text-zinc-100 border border-zinc-200 dark:border-zinc-800 rounded-xl outline-none focus:border-rose-400"
                       value={partnerABirthday}
@@ -626,7 +636,7 @@ export default function LoveCounterScreen({ data, settings, isLocalOnly = false,
 
                   {/* Upload photo representation */}
                   <div className="space-y-1">
-                    <label className="text-xs font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-wide block">{t('upload_avatar')}</label>
+                    <label htmlFor="partner-a-avatar-input" className="text-xs font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-wide block">{t('upload_avatar')}</label>
                     <div className="grid grid-cols-[40px_minmax(0,1fr)] items-center gap-3 min-w-0">
                       <div className="w-10 h-10 rounded-full border border-dashed border-zinc-200 dark:border-zinc-800 flex items-center justify-center bg-cover bg-center overflow-hidden shrink-0 bg-white dark:bg-zinc-900"
                         style={partnerAAvatar.startsWith('data:') ? { backgroundImage: `url(${partnerAAvatar})` } : undefined}
@@ -636,6 +646,7 @@ export default function LoveCounterScreen({ data, settings, isLocalOnly = false,
                         )}
                       </div>
                       <input 
+                        id="partner-a-avatar-input"
                         type="file" 
                         accept="image/*" 
                         ref={fileInputRefA} 
@@ -661,8 +672,9 @@ export default function LoveCounterScreen({ data, settings, isLocalOnly = false,
                   </span>
                   
                   <div className="space-y-1">
-                    <label className="text-xs font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-wide">{t('edit_name')}</label>
+                    <label htmlFor="partner-b-name-input" className="text-xs font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-wide">{t('edit_name')}</label>
                     <input
+                      id="partner-b-name-input"
                       type="text"
                       className="block w-full min-w-0 max-w-full box-border appearance-none px-3 py-2.5 text-sm font-semibold bg-white dark:bg-zinc-900 text-zinc-800 dark:text-zinc-100 border border-zinc-200 dark:border-zinc-800 rounded-xl outline-none focus:border-rose-400"
                       value={partnerBName}
@@ -672,8 +684,9 @@ export default function LoveCounterScreen({ data, settings, isLocalOnly = false,
                   </div>
 
                   <div className="space-y-1">
-                    <label className="text-xs font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-wide">{t('edit_birthday')}</label>
+                    <label htmlFor="partner-b-birthday-input" className="text-xs font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-wide">{t('edit_birthday')}</label>
                     <input
+                      id="partner-b-birthday-input"
                       type="date"
                       className="block w-full min-w-0 max-w-full box-border appearance-none px-3 py-2.5 text-sm font-semibold bg-white dark:bg-zinc-900 text-zinc-800 dark:text-zinc-100 border border-zinc-200 dark:border-zinc-800 rounded-xl outline-none focus:border-rose-400"
                       value={partnerBBirthday}
@@ -683,7 +696,7 @@ export default function LoveCounterScreen({ data, settings, isLocalOnly = false,
 
                   {/* Upload photo representation for B */}
                   <div className="space-y-1">
-                    <label className="text-xs font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-wide block">{t('upload_avatar')}</label>
+                    <label htmlFor="partner-b-avatar-input" className="text-xs font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-wide block">{t('upload_avatar')}</label>
                     <div className="grid grid-cols-[40px_minmax(0,1fr)] items-center gap-3 min-w-0">
                       <div className="w-10 h-10 rounded-full border border-dashed border-zinc-200 dark:border-zinc-800 flex items-center justify-center bg-cover bg-center overflow-hidden shrink-0 bg-white dark:bg-zinc-900"
                         style={partnerBAvatar.startsWith('data:') ? { backgroundImage: `url(${partnerBAvatar})` } : undefined}
@@ -693,6 +706,7 @@ export default function LoveCounterScreen({ data, settings, isLocalOnly = false,
                         )}
                       </div>
                       <input 
+                        id="partner-b-avatar-input"
                         type="file" 
                         accept="image/*" 
                         ref={fileInputRefB} 
@@ -713,12 +727,13 @@ export default function LoveCounterScreen({ data, settings, isLocalOnly = false,
 
                 {/* Anniversary Start date field */}
                 <div className="p-4 bg-rose-50/25 dark:bg-rose-950/15 border border-rose-100/30 rounded-2xl space-y-2 min-w-0 max-w-full overflow-hidden">
-                  <label className="text-xs font-bold text-rose-500 uppercase tracking-wider block">
+                  <label htmlFor="love-start-date-input" className="text-xs font-bold text-rose-500 uppercase tracking-wider block">
                     {t('start_love_date')}
                   </label>
                   <div className="relative min-w-0">
                     <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-rose-400" />
                     <input
+                      id="love-start-date-input"
                       type="date"
                       required
                       className="block w-full min-w-0 max-w-full box-border appearance-none pl-9 pr-3 py-3 text-sm font-bold bg-white dark:bg-zinc-900 text-zinc-800 dark:text-zinc-100 border border-rose-200 dark:border-zinc-800 rounded-xl outline-none focus:border-rose-400 focus:ring-1 focus:ring-rose-300"
@@ -732,6 +747,7 @@ export default function LoveCounterScreen({ data, settings, isLocalOnly = false,
               {/* Submit Save button */}
               <div className="p-4 sm:p-5 border-t border-zinc-100 dark:border-zinc-800 bg-white dark:bg-zinc-900 shrink-0">
                 <button
+                  type="button"
                   onClick={handleSave}
                   className="w-full py-3 bg-gradient-to-r from-rose-500 to-pink-500 hover:from-rose-600 hover:to-pink-600 font-bold text-white text-sm rounded-2xl flex items-center justify-center gap-1.5 transition shadow-md active:scale-[0.98]"
                 >

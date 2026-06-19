@@ -199,7 +199,7 @@ export default function SettingsScreen({
                   onSyncNow();
                 }}
                 title={syncState.message}
-                className={`inline-flex max-w-full items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-black ${
+                className={`inline-flex min-h-9 max-w-full items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-black ${
                   syncState.status === 'error'
                     ? 'bg-rose-50 dark:bg-rose-950/25 border-rose-100 dark:border-rose-900/50 text-rose-600 dark:text-rose-300'
                     : 'bg-emerald-50 dark:bg-emerald-950/20 border-emerald-100 dark:border-emerald-900/40 text-emerald-600 dark:text-emerald-300'
@@ -317,12 +317,17 @@ export default function SettingsScreen({
             </span>
           </div>
           <button
+            type="button"
             onClick={handleToggleSound}
-            className={`w-12 h-6.5 rounded-full transition-colors flex items-center p-1 cursor-pointer shrink-0 ${
+            role="switch"
+            aria-checked={settings.soundEnabled}
+            aria-label={t('chat_sound')}
+            title={t('chat_sound')}
+            className={`w-14 h-8 rounded-full transition-colors flex items-center p-1 cursor-pointer shrink-0 ${
               settings.soundEnabled ? 'bg-rose-500 justify-end' : 'bg-zinc-200 dark:bg-zinc-800 justify-start'
             }`}
           >
-            <span className="w-4.5 h-4.5 bg-white rounded-full shadow-md shrink-0 block" />
+            <span className="w-6 h-6 bg-white rounded-full shadow-md shrink-0 block" />
           </button>
         </div>
 
@@ -338,12 +343,17 @@ export default function SettingsScreen({
             </span>
           </div>
           <button
+            type="button"
             onClick={handleToggleVibration}
-            className={`w-12 h-6.5 rounded-full transition-colors flex items-center p-1 cursor-pointer shrink-0 ${
+            role="switch"
+            aria-checked={settings.vibrationEnabled}
+            aria-label={t('haptic_vibration')}
+            title={t('haptic_vibration')}
+            className={`w-14 h-8 rounded-full transition-colors flex items-center p-1 cursor-pointer shrink-0 ${
               settings.vibrationEnabled ? 'bg-rose-500 justify-end' : 'bg-zinc-200 dark:bg-zinc-800 justify-start'
             }`}
           >
-            <span className="w-4.5 h-4.5 bg-white rounded-full shadow-md shrink-0 block" />
+            <span className="w-6 h-6 bg-white rounded-full shadow-md shrink-0 block" />
           </button>
         </div>
       </div>
@@ -372,12 +382,17 @@ export default function SettingsScreen({
             </span>
           </div>
           <button
+            type="button"
             onClick={handleToggleNotifications}
-            className={`w-12 h-6.5 rounded-full transition-colors flex items-center p-1 cursor-pointer shrink-0 ${
+            role="switch"
+            aria-checked={settings.notificationEnabled}
+            aria-label={t('reminder')}
+            title={t('reminder')}
+            className={`w-14 h-8 rounded-full transition-colors flex items-center p-1 cursor-pointer shrink-0 ${
               settings.notificationEnabled ? 'bg-rose-500 justify-end' : 'bg-zinc-200 dark:bg-zinc-800 justify-start'
             }`}
           >
-            <span className="w-4.5 h-4.5 bg-white rounded-full shadow-md shrink-0 block" />
+            <span className="w-6 h-6 bg-white rounded-full shadow-md shrink-0 block" />
           </button>
         </div>
 
@@ -443,7 +458,7 @@ export default function SettingsScreen({
               audioSynth.playPop();
               setActiveAccordion(activeAccordion === 'terms' ? 'none' : 'terms');
             }}
-            className="w-full flex items-center justify-between text-left cursor-pointer"
+            className="w-full min-h-10 py-1 flex items-center justify-between text-left cursor-pointer"
           >
             <span className="text-sm font-bold text-zinc-700 dark:text-zinc-300 flex items-center gap-2">
               <FileText className="w-4 h-4 text-zinc-400" />
@@ -485,7 +500,7 @@ export default function SettingsScreen({
               audioSynth.playPop();
               setActiveAccordion(activeAccordion === 'privacy' ? 'none' : 'privacy');
             }}
-            className="w-full flex items-center justify-between text-left cursor-pointer"
+            className="w-full min-h-10 py-1 flex items-center justify-between text-left cursor-pointer"
           >
             <span className="text-sm font-bold text-zinc-700 dark:text-zinc-300 flex items-center gap-2">
               <ShieldCheck className="w-4 h-4 text-zinc-400" />

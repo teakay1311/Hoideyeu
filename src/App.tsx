@@ -532,15 +532,11 @@ export default function App() {
       let nextAnswered = prev.answeredIds.filter(id => !affectedQuestionIds.includes(id));
       let nextSkipped = prev.skippedIds.filter(id => !affectedQuestionIds.includes(id));
       let nextViewed = prev.viewedIds.filter(id => !affectedQuestionIds.includes(id));
-      let nextFavorite = [...prev.favoriteIds];
 
       affectedQuestionIds.forEach(questionId => {
         const remainingEvents = nextHistory.filter(evt => evt.questionId === questionId);
         const latestProgressEvent = getLatestEvent(
           remainingEvents.filter(evt => evt.type === 'answered' || evt.type === 'skipped')
-        );
-        const hasDeletedFavoriteEvent = itemsToDelete.some(
-          item => item.questionId === questionId && (item.type === 'favorite_added' || item.type === 'favorite_removed')
         );
 
         if (latestProgressEvent?.type === 'answered') {
@@ -552,16 +548,6 @@ export default function App() {
         if (remainingEvents.length > 0) {
           nextViewed.push(questionId);
         }
-
-        if (hasDeletedFavoriteEvent) {
-          nextFavorite = nextFavorite.filter(id => id !== questionId);
-          const latestFavoriteEvent = getLatestEvent(
-            remainingEvents.filter(evt => evt.type === 'favorite_added' || evt.type === 'favorite_removed')
-          );
-          if (latestFavoriteEvent?.type === 'favorite_added') {
-            nextFavorite.push(questionId);
-          }
-        }
       });
 
       const nextStats: UserStats = {
@@ -569,7 +555,7 @@ export default function App() {
         answeredIds: [...new Set(nextAnswered)],
         skippedIds: [...new Set(nextSkipped)],
         viewedIds: [...new Set(nextViewed)],
-        favoriteIds: [...new Set(nextFavorite)],
+        favoriteIds: prev.favoriteIds,
         history: nextHistory
       };
 
@@ -772,7 +758,7 @@ export default function App() {
   );
 
   useLayoutEffect(() => {
-    if (currentScreen !== 'calendar' || !mainScrollRef.current) return;
+    if (!mainScrollRef.current) return;
     mainScrollRef.current.scrollTop = 0;
     mainScrollRef.current.scrollLeft = 0;
   }, [currentScreen]);
