@@ -44,13 +44,44 @@ create table if not exists public.calendar_events (
   kind text not null default 'busy' check (kind in ('busy', 'free', 'note')),
   color text not null default '#f43f5e',
   is_important boolean not null default false,
-  recurrence text not null default 'none' check (recurrence in ('none', 'daily', 'weekly')),
+  recurrence text not null default 'none' check (recurrence in ('none', 'daily', 'weekly', 'custom')),
   recurrence_until date,
+  recurrence_weekdays smallint[] not null default '{}',
   recurrence_group_id text,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  deleted_at timestamptz
+  deleted_at timestamptz,
+  constraint calendar_events_recurrence_weekdays_valid check (
+    recurrence_weekdays <@ array[1,2,3,4,5,6,7]::smallint[]
+  ),
+  constraint calendar_events_custom_weekdays_required check (
+    recurrence <> 'custom' or cardinality(recurrence_weekdays) > 0
+  )
 );
+
+alter table public.calendar_events
+  add column if not exists recurrence_weekdays smallint[] not null default '{}';
+
+alter table public.calendar_events
+  drop constraint if exists calendar_events_recurrence_check;
+
+alter table public.calendar_events
+  add constraint calendar_events_recurrence_check
+  check (recurrence in ('none', 'daily', 'weekly', 'custom'));
+
+alter table public.calendar_events
+  drop constraint if exists calendar_events_recurrence_weekdays_valid;
+
+alter table public.calendar_events
+  add constraint calendar_events_recurrence_weekdays_valid
+  check (recurrence_weekdays <@ array[1,2,3,4,5,6,7]::smallint[]);
+
+alter table public.calendar_events
+  drop constraint if exists calendar_events_custom_weekdays_required;
+
+alter table public.calendar_events
+  add constraint calendar_events_custom_weekdays_required
+  check (recurrence <> 'custom' or cardinality(recurrence_weekdays) > 0);
 
 create index if not exists calendar_members_user_id_idx on public.calendar_members(user_id);
 create index if not exists calendar_members_space_id_idx on public.calendar_members(space_id);

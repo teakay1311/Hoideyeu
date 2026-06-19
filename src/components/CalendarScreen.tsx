@@ -4,6 +4,7 @@
  */
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   AlertCircle,
   ArrowLeft,
@@ -17,7 +18,6 @@ import {
   Mail,
   Plus,
   RefreshCcw,
-  Star,
   Trash2,
   UserPlus,
   Wifi,
@@ -27,7 +27,6 @@ import {
 import type {
   CalendarEvent,
   CalendarEventInput,
-  CalendarEventKind,
   CalendarInvite,
   CalendarMember,
   CalendarRecurrence,
@@ -54,6 +53,7 @@ const WEEKDAY_LABELS = {
   vi: ['Th 2', 'Th 3', 'Th 4', 'Th 5', 'Th 6', 'Th 7', 'CN'],
   en: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
 };
+const WEEKDAY_VALUES = [1, 2, 3, 4, 5, 6, 7] as const;
 
 type ViewMode = 'calendar' | 'list';
 
@@ -72,10 +72,9 @@ interface EventDraft {
   startTime: string;
   endTime: string;
   allDay: boolean;
-  kind: CalendarEventKind;
   recurrence: CalendarRecurrence;
   recurrenceUntil: string;
-  isImportant: boolean;
+  recurrenceWeekdays: number[];
 }
 
 interface CalendarOccurrence {
@@ -158,12 +157,29 @@ function isSameDate(a: Date, b: Date) {
   return toDateKey(a) === toDateKey(b);
 }
 
+function getIsoWeekday(dateKey: string) {
+  const day = parseDateKey(dateKey).getDay();
+  return day === 0 ? 7 : day;
+}
+
+function formatWeekdayList(weekdays: number[], lang: 'vi' | 'en') {
+  const labels = WEEKDAY_LABELS[lang];
+  return [...new Set(weekdays)]
+    .sort((a, b) => a - b)
+    .map(day => labels[day - 1])
+    .filter(Boolean)
+    .join(', ');
+}
+
 function eventOccursOn(event: CalendarEvent, dateKey: string) {
   if (event.deletedAt) return false;
   if (event.recurrence === 'none') return event.date === dateKey;
   if (dateKey < event.date) return false;
   if (event.recurrenceUntil && dateKey > event.recurrenceUntil) return false;
   if (event.recurrence === 'daily') return true;
+  if (event.recurrence === 'custom') {
+    return event.recurrenceWeekdays.includes(getIsoWeekday(dateKey));
+  }
 
   const start = parseDateKey(event.date);
   const current = parseDateKey(dateKey);
@@ -189,14 +205,21 @@ function createEmptyDraft(date: string): EventDraft {
     startTime: DEFAULT_START,
     endTime: DEFAULT_END,
     allDay: false,
-    kind: 'busy',
     recurrence: 'none',
     recurrenceUntil: '',
-    isImportant: false,
+    recurrenceWeekdays: [],
   };
 }
 
 function eventToDraft(event: CalendarEvent): EventDraft {
+  const recurrence = event.recurrence === 'weekly' ? 'custom' : event.recurrence;
+  const recurrenceWeekdays =
+    event.recurrence === 'custom'
+      ? event.recurrenceWeekdays
+      : event.recurrence === 'weekly'
+        ? [getIsoWeekday(event.date)]
+        : [];
+
   return {
     title: event.title,
     note: event.note,
@@ -204,23 +227,26 @@ function eventToDraft(event: CalendarEvent): EventDraft {
     startTime: event.startTime,
     endTime: event.endTime,
     allDay: event.allDay,
-    kind: event.kind,
-    recurrence: event.recurrence,
+    recurrence,
     recurrenceUntil: event.recurrenceUntil || '',
-    isImportant: event.isImportant,
+    recurrenceWeekdays,
   };
-}
-
-function getKindText(kind: CalendarEventKind, lang: 'vi' | 'en') {
-  if (kind === 'free') return lang === 'en' ? 'Free' : 'Rảnh';
-  if (kind === 'note') return lang === 'en' ? 'Note' : 'Ghi chú';
-  return lang === 'en' ? 'Busy' : 'Bận';
 }
 
 function getRecurrenceText(recurrence: CalendarRecurrence, lang: 'vi' | 'en') {
   if (recurrence === 'daily') return lang === 'en' ? 'Daily' : 'Hàng ngày';
   if (recurrence === 'weekly') return lang === 'en' ? 'Weekly' : 'Hàng tuần';
+  if (recurrence === 'custom') return lang === 'en' ? 'Custom days' : 'Theo thứ';
   return lang === 'en' ? 'No repeat' : 'Không lặp';
+}
+
+function getRecurrenceDetail(event: CalendarEvent, lang: 'vi' | 'en') {
+  if (event.recurrence === 'none') return '';
+  const base = getRecurrenceText(event.recurrence, lang);
+  if (event.recurrence === 'custom' && event.recurrenceWeekdays.length > 0) {
+    return `${base}: ${formatWeekdayList(event.recurrenceWeekdays, lang)}`;
+  }
+  return base;
 }
 
 export default function CalendarScreen({
@@ -417,6 +443,37 @@ export default function CalendarScreen({
     setSelectedDate(toDateKey(now));
   };
 
+  const handleDraftDateChange = (date: string) => {
+    setDraft(prev => ({
+      ...prev,
+      date,
+      recurrenceWeekdays:
+        prev.recurrence === 'custom' && prev.recurrenceWeekdays.length === 0
+          ? [getIsoWeekday(date)]
+          : prev.recurrenceWeekdays,
+    }));
+  };
+
+  const handleRecurrenceChange = (recurrence: CalendarRecurrence) => {
+    audioSynth.playPop();
+    setDraft(prev => ({
+      ...prev,
+      recurrence,
+      recurrenceWeekdays: recurrence === 'custom' ? (prev.recurrenceWeekdays.length > 0 ? prev.recurrenceWeekdays : [getIsoWeekday(prev.date)]) : [],
+      recurrenceUntil: recurrence === 'none' ? '' : prev.recurrenceUntil,
+    }));
+  };
+
+  const handleToggleWeekday = (weekday: number) => {
+    audioSynth.playPop();
+    setDraft(prev => {
+      const nextWeekdays = prev.recurrenceWeekdays.includes(weekday)
+        ? prev.recurrenceWeekdays.filter(day => day !== weekday)
+        : [...prev.recurrenceWeekdays, weekday].sort((a, b) => a - b);
+      return { ...prev, recurrenceWeekdays: nextWeekdays };
+    });
+  };
+
   const handleSaveEvent = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!isAuthenticated || !spaceId || !draft.title.trim()) return;
@@ -428,6 +485,10 @@ export default function CalendarScreen({
       setError(isEnglish ? 'Repeat end date is invalid.' : 'Ngày kết thúc lặp chưa hợp lệ.');
       return;
     }
+    if (draft.recurrence === 'custom' && draft.recurrenceWeekdays.length === 0) {
+      setError(isEnglish ? 'Choose at least one weekday.' : 'Chọn ít nhất một thứ trong tuần.');
+      return;
+    }
 
     setIsSavingEvent(true);
     const input: CalendarEventInput = {
@@ -437,11 +498,12 @@ export default function CalendarScreen({
       startTime: draft.startTime,
       endTime: draft.endTime,
       allDay: draft.allDay,
-      kind: draft.kind,
+      kind: 'busy',
       color: currentColor,
-      isImportant: draft.isImportant,
+      isImportant: false,
       recurrence: draft.recurrence,
       recurrenceUntil: draft.recurrence === 'none' ? null : draft.recurrenceUntil || null,
+      recurrenceWeekdays: draft.recurrence === 'custom' ? draft.recurrenceWeekdays : [],
     };
 
     const result = editingEvent
@@ -814,7 +876,6 @@ export default function CalendarScreen({
                           className="block truncate rounded-md px-1.5 py-0.5 text-[10px] font-black leading-tight text-white shadow-2xs"
                           style={{ backgroundColor: event.color }}
                         >
-                          {event.isImportant && '★ '}
                           {event.allDay ? '' : `${event.startTime} `}
                           {event.title}
                         </span>
@@ -869,15 +930,18 @@ export default function CalendarScreen({
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1.5 flex-wrap">
                         <h4 className="text-sm font-black text-zinc-900 dark:text-zinc-100">{event.title}</h4>
-                        {event.isImportant && <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />}
                       </div>
                       <p className="mt-1 text-xs font-bold text-zinc-500 dark:text-zinc-400 flex items-center gap-1.5 flex-wrap">
                         <Clock className="w-3.5 h-3.5" />
                         {event.allDay ? (isEnglish ? 'All day' : 'Cả ngày') : `${event.startTime} - ${event.endTime}`}
                         <span>•</span>
                         <span>{owner?.displayName || (isEnglish ? 'Partner' : 'Người ấy')}</span>
-                        <span>•</span>
-                        <span>{getKindText(event.kind, lang)}</span>
+                        {event.recurrence !== 'none' && (
+                          <>
+                            <span>•</span>
+                            <span>{getRecurrenceDetail(event, lang)}</span>
+                          </>
+                        )}
                       </p>
                       {event.note && (
                         <p className="mt-2 text-sm font-medium text-zinc-600 dark:text-zinc-300 leading-relaxed">{event.note}</p>
@@ -949,15 +1013,12 @@ export default function CalendarScreen({
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1.5">
                           <h4 className="truncate text-xs font-black text-zinc-900 dark:text-zinc-100">{event.title}</h4>
-                          {event.isImportant && <Star className="w-3 h-3 shrink-0 text-amber-400 fill-amber-400" />}
                         </div>
                         <p className="mt-1 truncate text-[11px] font-bold text-zinc-500 dark:text-zinc-400">
                           {event.allDay ? (isEnglish ? 'All day' : 'Cả ngày') : `${event.startTime} - ${event.endTime}`}
                           {' • '}
                           {owner?.displayName || (isEnglish ? 'Partner' : 'Người ấy')}
-                          {' • '}
-                          {getKindText(event.kind, lang)}
-                          {event.recurrence !== 'none' ? ` • ${getRecurrenceText(event.recurrence, lang)}` : ''}
+                          {event.recurrence !== 'none' ? ` • ${getRecurrenceDetail(event, lang)}` : ''}
                         </p>
                         {event.note && (
                           <p className="mt-1 line-clamp-1 text-[11px] font-medium text-zinc-600 dark:text-zinc-300">{event.note}</p>
@@ -996,11 +1057,15 @@ export default function CalendarScreen({
         )}
       </section>
 
-      {isEventModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center bg-zinc-950/45 px-3 py-4 backdrop-blur-sm sm:items-center sm:p-5">
+      {isEventModalOpen && typeof document !== 'undefined' && createPortal(
+        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-zinc-950/45 p-3 backdrop-blur-sm">
           <form
             onSubmit={handleSaveEvent}
-            className="flex w-full max-w-2xl max-h-[88dvh] flex-col overflow-hidden rounded-3xl bg-white dark:bg-zinc-950 border border-zinc-100 dark:border-zinc-800 shadow-soft dark:shadow-soft-dark"
+            style={{
+              width: 'min(720px, calc(100vw - 24px))',
+              maxHeight: 'calc(100dvh - 24px)',
+            }}
+            className="flex flex-col overflow-hidden rounded-3xl bg-white dark:bg-zinc-950 border border-zinc-100 dark:border-zinc-800 shadow-soft dark:shadow-soft-dark"
           >
             <div className="shrink-0 flex items-start justify-between gap-4 border-b border-zinc-100 dark:border-zinc-800 p-4">
               <div>
@@ -1035,7 +1100,7 @@ export default function CalendarScreen({
                   <input
                     type="date"
                     value={draft.date}
-                    onChange={(event) => setDraft(prev => ({ ...prev, date: event.target.value }))}
+                    onChange={(event) => handleDraftDateChange(event.target.value)}
                     required
                     className="w-full px-3 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-sm font-semibold focus:outline-none focus:border-rose-400"
                   />
@@ -1074,61 +1139,71 @@ export default function CalendarScreen({
                 </div>
               )}
 
-              <div className="grid grid-cols-3 gap-2">
-                {(['busy', 'free', 'note'] as CalendarEventKind[]).map(kind => (
-                  <button
-                    key={kind}
-                    type="button"
-                    onClick={() => {
-                      audioSynth.playPop();
-                      setDraft(prev => ({ ...prev, kind }));
-                    }}
-                    className={`py-2 rounded-xl border text-sm font-black cursor-pointer ${
-                      draft.kind === kind
-                        ? 'border-rose-300 bg-rose-50 text-rose-500 dark:bg-rose-950/20 dark:border-rose-900/50'
-                        : 'border-zinc-200 dark:border-zinc-800 text-zinc-500'
-                    }`}
-                  >
-                    {getKindText(kind, lang)}
-                  </button>
-                ))}
+              <div className="space-y-2">
+                <span className="text-[11px] font-black uppercase tracking-wider text-zinc-500">{isEnglish ? 'Repeat' : 'Lặp lại'}</span>
+                <div className="grid grid-cols-3 gap-2">
+                  {(['none', 'daily', 'custom'] as CalendarRecurrence[]).map(recurrence => (
+                    <button
+                      key={recurrence}
+                      type="button"
+                      onClick={() => handleRecurrenceChange(recurrence)}
+                      className={`min-h-10 rounded-xl border px-2 text-xs sm:text-sm font-black cursor-pointer transition-colors ${
+                        draft.recurrence === recurrence
+                          ? 'border-rose-300 bg-rose-50 text-rose-500 dark:bg-rose-950/20 dark:border-rose-900/50'
+                          : 'border-zinc-200 dark:border-zinc-800 text-zinc-500 hover:border-zinc-300 dark:hover:border-zinc-700'
+                      }`}
+                    >
+                      {getRecurrenceText(recurrence, lang)}
+                    </button>
+                  ))}
+                </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {draft.recurrence === 'custom' && (
+                <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-900/70 p-3 space-y-2">
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="text-[11px] font-black uppercase tracking-wider text-zinc-500">
+                      {isEnglish ? 'Weekdays' : 'Thứ trong tuần'}
+                    </span>
+                    <span className="truncate text-[11px] font-bold text-zinc-400">
+                      {draft.recurrenceWeekdays.length > 0
+                        ? formatWeekdayList(draft.recurrenceWeekdays, lang)
+                        : (isEnglish ? 'Pick days' : 'Chọn thứ')}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-7 gap-1.5">
+                    {WEEKDAY_VALUES.map((weekday, index) => {
+                      const selected = draft.recurrenceWeekdays.includes(weekday);
+                      return (
+                        <button
+                          key={weekday}
+                          type="button"
+                          onClick={() => handleToggleWeekday(weekday)}
+                          className={`h-9 min-w-0 rounded-xl border text-[11px] sm:text-xs font-black cursor-pointer transition-colors ${
+                            selected
+                              ? 'border-rose-400 bg-rose-500 text-white shadow-2xs'
+                              : 'border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-500 hover:border-rose-200'
+                          }`}
+                        >
+                          {WEEKDAY_LABELS[lang][index]}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {draft.recurrence !== 'none' && (
                 <label className="block space-y-1.5">
-                  <span className="text-[11px] font-black uppercase tracking-wider text-zinc-500">{isEnglish ? 'Repeat' : 'Lặp lại'}</span>
-                  <select
-                    value={draft.recurrence}
-                    onChange={(event) => setDraft(prev => ({ ...prev, recurrence: event.target.value as CalendarRecurrence }))}
+                  <span className="text-[11px] font-black uppercase tracking-wider text-zinc-500">{isEnglish ? 'Until' : 'Đến ngày'}</span>
+                  <input
+                    type="date"
+                    value={draft.recurrenceUntil}
+                    onChange={(event) => setDraft(prev => ({ ...prev, recurrenceUntil: event.target.value }))}
                     className="w-full px-3 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-sm font-semibold focus:outline-none focus:border-rose-400"
-                  >
-                    <option value="none">{getRecurrenceText('none', lang)}</option>
-                    <option value="daily">{getRecurrenceText('daily', lang)}</option>
-                    <option value="weekly">{getRecurrenceText('weekly', lang)}</option>
-                  </select>
+                  />
                 </label>
-                {draft.recurrence !== 'none' && (
-                  <label className="block space-y-1.5">
-                    <span className="text-[11px] font-black uppercase tracking-wider text-zinc-500">{isEnglish ? 'Until' : 'Đến ngày'}</span>
-                    <input
-                      type="date"
-                      value={draft.recurrenceUntil}
-                      onChange={(event) => setDraft(prev => ({ ...prev, recurrenceUntil: event.target.value }))}
-                      className="w-full px-3 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-sm font-semibold focus:outline-none focus:border-rose-400"
-                    />
-                  </label>
-                )}
-              </div>
-
-              <label className="flex items-center gap-2 rounded-xl border border-zinc-200 dark:border-zinc-800 px-3 py-2.5 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={draft.isImportant}
-                  onChange={(event) => setDraft(prev => ({ ...prev, isImportant: event.target.checked }))}
-                  className="accent-rose-500"
-                />
-                <span className="text-sm font-black text-zinc-700 dark:text-zinc-200">{isEnglish ? 'Important' : 'Quan trọng'}</span>
-              </label>
+              )}
 
               <label className="block space-y-1.5">
                 <span className="text-[11px] font-black uppercase tracking-wider text-zinc-500">{isEnglish ? 'Note' : 'Ghi chú'}</span>
@@ -1153,7 +1228,8 @@ export default function CalendarScreen({
               </button>
             </div>
           </form>
-        </div>
+        </div>,
+        document.body
       )}
 
       {isInviteModalOpen && (

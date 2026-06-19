@@ -68,8 +68,9 @@ type CalendarEventRow = {
   kind: 'busy' | 'free' | 'note';
   color: string | null;
   is_important: boolean;
-  recurrence: 'none' | 'daily' | 'weekly';
+  recurrence: 'none' | 'daily' | 'weekly' | 'custom';
   recurrence_until: string | null;
+  recurrence_weekdays: number[] | null;
   recurrence_group_id: string | null;
   created_at: string;
   updated_at: string;
@@ -171,6 +172,7 @@ function mapEvent(row: CalendarEventRow): CalendarEvent {
     isImportant: row.is_important,
     recurrence: row.recurrence,
     recurrenceUntil: row.recurrence_until,
+    recurrenceWeekdays: Array.isArray(row.recurrence_weekdays) ? row.recurrence_weekdays : [],
     recurrenceGroupId: row.recurrence_group_id,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -193,6 +195,7 @@ function eventInputToRow(identity: Extract<AuthIdentity, { kind: 'authenticated'
     is_important: input.isImportant,
     recurrence: input.recurrence,
     recurrence_until: input.recurrence === 'none' ? null : input.recurrenceUntil,
+    recurrence_weekdays: input.recurrence === 'custom' ? input.recurrenceWeekdays : [],
     recurrence_group_id: input.recurrence === 'none' ? null : createToken(),
   };
 }
@@ -416,7 +419,7 @@ export async function loadCalendarEvents(
 
   const { data, error } = await supabase
     .from(EVENTS_TABLE)
-    .select('id, space_id, owner_user_id, title, note, date, start_time, end_time, all_day, kind, color, is_important, recurrence, recurrence_until, recurrence_group_id, created_at, updated_at, deleted_at')
+    .select('id, space_id, owner_user_id, title, note, date, start_time, end_time, all_day, kind, color, is_important, recurrence, recurrence_until, recurrence_weekdays, recurrence_group_id, created_at, updated_at, deleted_at')
     .eq('space_id', spaceId)
     .is('deleted_at', null)
     .lte('date', endDate)
@@ -440,7 +443,7 @@ export async function createCalendarEvent(
   const { data, error } = await supabase
     .from(EVENTS_TABLE)
     .insert(eventInputToRow(identity, spaceId, input))
-    .select('id, space_id, owner_user_id, title, note, date, start_time, end_time, all_day, kind, color, is_important, recurrence, recurrence_until, recurrence_group_id, created_at, updated_at, deleted_at')
+    .select('id, space_id, owner_user_id, title, note, date, start_time, end_time, all_day, kind, color, is_important, recurrence, recurrence_until, recurrence_weekdays, recurrence_group_id, created_at, updated_at, deleted_at')
     .single();
 
   if (error) return { ok: false, message: error.message };
@@ -470,11 +473,12 @@ export async function updateCalendarEvent(
       is_important: input.isImportant,
       recurrence: input.recurrence,
       recurrence_until: input.recurrence === 'none' ? null : input.recurrenceUntil,
+      recurrence_weekdays: input.recurrence === 'custom' ? input.recurrenceWeekdays : [],
       updated_at: new Date().toISOString(),
     })
     .eq('id', eventId)
     .eq('owner_user_id', identity.supabaseUserId)
-    .select('id, space_id, owner_user_id, title, note, date, start_time, end_time, all_day, kind, color, is_important, recurrence, recurrence_until, recurrence_group_id, created_at, updated_at, deleted_at')
+    .select('id, space_id, owner_user_id, title, note, date, start_time, end_time, all_day, kind, color, is_important, recurrence, recurrence_until, recurrence_weekdays, recurrence_group_id, created_at, updated_at, deleted_at')
     .single();
 
   if (error) return { ok: false, message: error.message };

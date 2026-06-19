@@ -86,7 +86,7 @@ export interface LoveCounterData {
   startDate: string;
 }
 
-export type CalendarRecurrence = 'none' | 'daily' | 'weekly';
+export type CalendarRecurrence = 'none' | 'daily' | 'weekly' | 'custom';
 export type CalendarEventKind = 'busy' | 'free' | 'note';
 export type CalendarMemberRole = 'owner' | 'member';
 export type CalendarInviteStatus = 'pending' | 'accepted' | 'declined' | 'revoked';
@@ -136,6 +136,7 @@ export interface CalendarEvent {
   isImportant: boolean;
   recurrence: CalendarRecurrence;
   recurrenceUntil: string | null;
+  recurrenceWeekdays: number[];
   recurrenceGroupId: string | null;
   createdAt: string;
   updatedAt: string;
@@ -155,4 +156,5 @@ export type CalendarEventInput = Pick<
   | 'isImportant'
   | 'recurrence'
   | 'recurrenceUntil'
+  | 'recurrenceWeekdays'
 >;
