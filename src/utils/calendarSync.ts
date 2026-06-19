@@ -407,6 +407,26 @@ export async function createCalendarInvite(
   return { ok: true, data: mapInvite(data as CalendarInviteRow) };
 }
 
+export async function syncCalendarMemberProfile(
+  identity: AuthIdentity | null,
+  profile: UserProfile
+): Promise<CalendarResult<null>> {
+  if (!canUseCalendar(identity)) {
+    return { ok: false, message: 'Calendar is only available for signed-in users.' };
+  }
+
+  const { error } = await supabase
+    .from(MEMBERS_TABLE)
+    .update({
+      email: normalizeEmail(identity.email),
+      display_name: profile.name,
+    })
+    .eq('user_id', identity.supabaseUserId);
+
+  if (error) return { ok: false, message: error.message };
+  return { ok: true, data: null };
+}
+
 export async function loadCalendarEvents(
   identity: AuthIdentity | null,
   spaceId: string,

@@ -75,6 +75,7 @@ export default function App() {
   const [isPasswordResetOpen, setIsPasswordResetOpen] = useState(false);
   const [authSuccessMessage, setAuthSuccessMessage] = useState('');
   const isAuthScreenRequestedRef = useRef(false);
+  const cloudMutationQueueRef = useRef<Promise<void>>(Promise.resolve());
   
   // App primary states loaded from storage
   const [profile, setProfile] = useState<UserProfile>(DEFAULT_PROFILE);
@@ -121,6 +122,15 @@ export default function App() {
     return new Date(candidate.updatedAt).getTime() >= new Date(reference.updatedAt).getTime();
   };
 
+  const enqueueCloudMutation = <T,>(operation: () => Promise<T>): Promise<T> => {
+    const result = cloudMutationQueueRef.current.then(operation, operation);
+    cloudMutationQueueRef.current = result.then(
+      () => undefined,
+      () => undefined
+    );
+    return result;
+  };
+
   const pushCloudSnapshot = async (snapshot: UserDataSnapshot, identity = authIdentity) => {
     if (identity?.kind !== 'authenticated') {
       setCloudSyncState({ status: 'local_only' });
@@ -128,7 +138,7 @@ export default function App() {
     }
 
     setCloudSyncState({ status: 'syncing' });
-    const result = await saveCloudSnapshot(identity, snapshot);
+    const result = await enqueueCloudMutation(() => saveCloudSnapshot(identity, snapshot));
     if (result.ok === false) {
       setCloudSyncState({ status: 'error', message: result.message });
     } else {
@@ -290,7 +300,9 @@ export default function App() {
             ? { ...localSnapshot, updatedAt: new Date().toISOString() }
             : localSnapshot;
           saveUserDataSnapshot(authIdentity.storageUserId, snapshotToUpload);
-          const saveResult = await saveCloudSnapshot(authIdentity, snapshotToUpload);
+          const saveResult = await enqueueCloudMutation(
+            () => saveCloudSnapshot(authIdentity, snapshotToUpload)
+          );
           if (cancelled) return;
           if (saveResult.ok === false) {
             setCloudSyncState({ status: 'error', message: saveResult.message });
@@ -529,7 +541,7 @@ export default function App() {
     };
     if (authIdentity.kind === 'authenticated') {
       setCloudSyncState({ status: 'syncing' });
-      void deleteCloudSnapshot(authIdentity).then((result) => {
+      void enqueueCloudMutation(() => deleteCloudSnapshot(authIdentity)).then((result) => {
         if (result.ok === false) {
           setCloudSyncState({ status: 'error', message: result.message });
         } else {
@@ -554,6 +566,18 @@ export default function App() {
     const nextSnapshot = buildSnapshot({ profile: profileToSave });
     setProfile(profileToSave);
     persistSnapshot(nextSnapshot);
+    if (authIdentity?.kind === 'authenticated') {
+      void import('./utils/calendarSync')
+        .then(({ syncCalendarMemberProfile }) => syncCalendarMemberProfile(authIdentity, profileToSave))
+        .then((result) => {
+          if (result.ok === false) {
+            console.warn('Failed to sync calendar member profile:', result.message);
+          }
+        })
+        .catch((error) => {
+          console.warn('Failed to load calendar profile sync:', error);
+        });
+    }
   };
 
   const handleSaveSettings = (newSettings: UserSettings) => {
@@ -637,7 +661,9 @@ export default function App() {
     applyDataSnapshot(importedSnapshot);
     setCloudSyncState({ status: 'syncing' });
 
-    const cloudResult = await saveCloudSnapshot(pendingLegacyMigration, importedSnapshot);
+    const cloudResult = await enqueueCloudMutation(
+      () => saveCloudSnapshot(pendingLegacyMigration, importedSnapshot)
+    );
     if (cloudResult.ok === false) {
       setCloudSyncState({ status: 'error', message: cloudResult.message });
     } else {
