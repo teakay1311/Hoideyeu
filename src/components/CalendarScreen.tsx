@@ -580,8 +580,8 @@ export default function CalendarScreen({
   }
 
   return (
-    <div id="calendar-screen" className="space-y-5 pb-20 lg:pb-10 animate-fade-in">
-      <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
+    <div id="calendar-screen" className="flex min-h-0 flex-col gap-3 pb-20 lg:pb-6 animate-fade-in">
+      <div className="flex flex-col gap-3 xl:flex-row xl:items-start xl:justify-between">
         <div className="flex items-center gap-3 min-w-0">
           <button
             onClick={() => {
@@ -593,10 +593,10 @@ export default function CalendarScreen({
             <ArrowLeft className="w-5 h-5" />
           </button>
           <div className="min-w-0">
-            <h2 className="font-serif text-2xl font-bold text-zinc-900 dark:text-zinc-100">
+            <h2 className="font-serif text-xl sm:text-2xl font-bold text-zinc-900 dark:text-zinc-100">
               {isEnglish ? 'Shared Calendar' : 'Lịch của chúng mình'}
             </h2>
-            <p className="text-sm text-zinc-500 dark:text-zinc-400">
+            <p className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400">
               {isEnglish ? 'A clean monthly view for both schedules.' : 'Xem lịch cả tháng của cả hai thật gọn.'}
             </p>
           </div>
@@ -653,15 +653,21 @@ export default function CalendarScreen({
         </div>
       )}
 
-      <section className="overflow-hidden rounded-[28px] border border-zinc-200/70 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-soft">
-        <div className="flex flex-col gap-4 border-b border-zinc-200/70 dark:border-zinc-800 p-4 lg:p-5">
-          <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
-            <h3 className="font-serif text-3xl sm:text-5xl lg:text-6xl font-black tracking-tight text-zinc-900 dark:text-zinc-100">
+      <section
+        className="flex min-h-0 flex-col overflow-hidden rounded-[24px] border border-zinc-200/70 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-soft"
+        style={{ height: 'clamp(420px, calc(100dvh - 16rem), 760px)' }}
+      >
+        <div className="shrink-0 flex flex-col gap-3 border-b border-zinc-200/70 dark:border-zinc-800 p-3 lg:p-4">
+          <div className="flex flex-col gap-3 xl:flex-row xl:items-start xl:justify-between">
+            <h3
+              className="whitespace-nowrap font-serif font-black leading-none text-zinc-900 dark:text-zinc-100"
+              style={{ fontSize: 'clamp(2rem, 3.2vw, 3.35rem)' }}
+            >
               {formatMonthTitle(monthCursor, lang)}
             </h3>
 
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="grid grid-cols-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950/50 p-1">
+            <div className="flex flex-wrap items-center gap-2 xl:justify-end">
+              <div className="grid grid-cols-2 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950/50 p-0.5">
                 {([
                   ['calendar', isEnglish ? 'Calendar' : 'Cuốn lịch', CalendarDays],
                   ['list', isEnglish ? 'List' : 'Danh sách', List],
@@ -673,53 +679,53 @@ export default function CalendarScreen({
                       audioSynth.playPop();
                       setViewMode(mode);
                     }}
-                    className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-black transition-all cursor-pointer ${
+                    className={`inline-flex items-center justify-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-black transition-all cursor-pointer ${
                       viewMode === mode
                         ? 'bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 shadow-soft'
                         : 'text-zinc-500 dark:text-zinc-400 hover:text-rose-500'
                     }`}
                   >
-                    <Icon className="w-4 h-4" />
+                    <Icon className="w-3.5 h-3.5" />
                     {label}
                   </button>
                 ))}
               </div>
 
-              <div className="flex items-center rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950/50 shadow-2xs">
+              <div className="flex items-center rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950/50 shadow-2xs">
                 <button
                   type="button"
                   onClick={() => handleMoveMonth(-1)}
-                  className="p-2 text-zinc-500 hover:text-rose-500 cursor-pointer"
+                  className="p-1.5 text-zinc-500 hover:text-rose-500 cursor-pointer"
                   title={isEnglish ? 'Previous month' : 'Tháng trước'}
                 >
-                  <ChevronLeft className="w-5 h-5" />
+                  <ChevronLeft className="w-4 h-4" />
                 </button>
                 <button
                   type="button"
                   onClick={handleToday}
-                  className="border-x border-zinc-200 dark:border-zinc-800 px-4 py-2 text-sm font-black text-zinc-700 dark:text-zinc-200 hover:text-rose-500 cursor-pointer"
+                  className="border-x border-zinc-200 dark:border-zinc-800 px-3 py-1.5 text-xs font-black text-zinc-700 dark:text-zinc-200 hover:text-rose-500 cursor-pointer"
                 >
                   {isEnglish ? 'Today' : 'Hôm nay'}
                 </button>
                 <button
                   type="button"
                   onClick={() => handleMoveMonth(1)}
-                  className="p-2 text-zinc-500 hover:text-rose-500 cursor-pointer"
+                  className="p-1.5 text-zinc-500 hover:text-rose-500 cursor-pointer"
                   title={isEnglish ? 'Next month' : 'Tháng sau'}
                 >
-                  <ChevronRight className="w-5 h-5" />
+                  <ChevronRight className="w-4 h-4" />
                 </button>
               </div>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex min-h-7 flex-wrap items-center gap-1.5">
             {members.map(member => (
               <span
                 key={member.id}
-                className="inline-flex min-w-0 items-center gap-2 rounded-full border border-zinc-100 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950/60 px-3 py-1 text-xs font-black text-zinc-600 dark:text-zinc-300"
+                className="inline-flex min-w-0 items-center gap-1.5 rounded-full border border-zinc-100 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950/60 px-2.5 py-1 text-[11px] font-black text-zinc-600 dark:text-zinc-300"
               >
-                <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ backgroundColor: member.color }} />
+                <span className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: member.color }} />
                 <span className="truncate max-w-[160px]">{member.displayName}</span>
                 {member.role === 'owner' && <span className="text-zinc-400">{isEnglish ? 'Owner' : 'Chủ'}</span>}
               </span>
@@ -727,7 +733,7 @@ export default function CalendarScreen({
             {invites.map(invite => (
               <span
                 key={invite.id}
-                className="inline-flex min-w-0 items-center gap-1.5 rounded-full border border-zinc-100 dark:border-zinc-800 px-3 py-1 text-xs font-bold text-zinc-400"
+                className="inline-flex min-w-0 items-center gap-1.5 rounded-full border border-zinc-100 dark:border-zinc-800 px-2.5 py-1 text-[11px] font-bold text-zinc-400"
               >
                 <Mail className="w-3.5 h-3.5 shrink-0" />
                 <span className="truncate max-w-[180px]">{invite.email}</span>
@@ -738,12 +744,12 @@ export default function CalendarScreen({
         </div>
 
         {viewMode === 'calendar' ? (
-          <div>
-            <div className="grid grid-cols-7 border-b border-zinc-200/70 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-950/40">
+          <div className="flex min-h-0 flex-1 flex-col">
+            <div className="grid shrink-0 grid-cols-7 border-b border-zinc-200/70 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-950/40">
               {WEEKDAY_LABELS[lang].map((label, index) => (
                 <div
                   key={label}
-                  className={`px-2 py-3 text-center text-xs sm:text-sm font-black ${
+                  className={`px-1.5 py-2 text-center text-[11px] sm:text-xs font-black ${
                     index >= 5 ? 'text-zinc-400' : 'text-zinc-700 dark:text-zinc-300'
                   }`}
                 >
@@ -752,7 +758,7 @@ export default function CalendarScreen({
               ))}
             </div>
 
-            <div className="grid grid-cols-7">
+            <div className="grid min-h-0 flex-1 grid-cols-7 grid-rows-6">
               {visibleDays.map((day, index) => {
                 const dayOccurrences = occurrencesByDate[day.key] || [];
                 const selected = selectedDate === day.key;
@@ -765,7 +771,7 @@ export default function CalendarScreen({
                     type="button"
                     onClick={() => handleSelectDate(day.key)}
                     onDoubleClick={() => openCreateModal(day.key)}
-                  className={`group min-h-[76px] sm:min-h-[126px] lg:min-h-[136px] xl:min-h-[150px] min-w-0 p-1.5 sm:p-2 text-left align-top transition-colors cursor-pointer ${
+                    className={`group min-h-0 min-w-0 overflow-hidden p-1.5 lg:p-2 text-left align-top transition-colors cursor-pointer ${
                       rightEdge ? '' : 'border-r border-zinc-200/70 dark:border-zinc-800'
                     } ${bottomEdge ? '' : 'border-b border-zinc-200/70 dark:border-zinc-800'} ${
                       day.isWeekend ? 'bg-zinc-50/55 dark:bg-zinc-950/20' : 'bg-white dark:bg-zinc-900'
@@ -773,7 +779,7 @@ export default function CalendarScreen({
                   >
                     <div className="flex items-start justify-between gap-1">
                       <span
-                        className={`inline-flex h-6 min-w-6 sm:h-7 sm:min-w-7 items-center justify-center rounded-full px-1 text-xs sm:text-xl font-black ${
+                        className={`inline-flex h-5 min-w-5 sm:h-6 sm:min-w-6 items-center justify-center rounded-full px-1 text-xs sm:text-sm lg:text-base font-black ${
                           isToday
                             ? 'bg-rose-500 text-white'
                             : day.inCurrentMonth
@@ -801,11 +807,11 @@ export default function CalendarScreen({
                       )}
                     </div>
 
-                    <div className="mt-2 hidden sm:block space-y-1">
-                      {dayOccurrences.slice(0, 3).map(({ event, dateKey }) => (
+                    <div className="mt-1 hidden md:block space-y-0.5">
+                      {dayOccurrences.slice(0, 2).map(({ event, dateKey }) => (
                         <span
                           key={`${event.id}-${dateKey}`}
-                          className="block truncate rounded-md px-2 py-0.5 text-[11px] font-black text-white shadow-2xs"
+                          className="block truncate rounded-md px-1.5 py-0.5 text-[10px] font-black leading-tight text-white shadow-2xs"
                           style={{ backgroundColor: event.color }}
                         >
                           {event.isImportant && '★ '}
@@ -813,14 +819,14 @@ export default function CalendarScreen({
                           {event.title}
                         </span>
                       ))}
-                      {dayOccurrences.length > 3 && (
-                        <span className="block text-[11px] font-black text-zinc-400">
-                          +{dayOccurrences.length - 3}
+                      {dayOccurrences.length > 2 && (
+                        <span className="block text-[10px] font-black text-zinc-400">
+                          +{dayOccurrences.length - 2}
                         </span>
                       )}
                     </div>
 
-                    <div className="mt-2 flex sm:hidden flex-wrap gap-1">
+                    <div className="mt-1 flex md:hidden flex-wrap gap-1">
                       {dayOccurrences.slice(0, 4).map(({ event, dateKey }) => (
                         <span
                           key={`${event.id}-${dateKey}-dot`}
@@ -835,7 +841,7 @@ export default function CalendarScreen({
             </div>
           </div>
         ) : (
-          <div className="divide-y divide-zinc-100 dark:divide-zinc-800">
+          <div className="min-h-0 flex-1 overflow-y-auto divide-y divide-zinc-100 dark:divide-zinc-800 scrollbar-none">
             {monthOccurrences.length === 0 ? (
               <div className="p-8 text-center">
                 <div className="mx-auto w-12 h-12 rounded-2xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-100 dark:border-zinc-800 flex items-center justify-center text-zinc-400">
@@ -901,106 +907,107 @@ export default function CalendarScreen({
             )}
           </div>
         )}
-      </section>
 
-      <section className="rounded-3xl border border-zinc-100 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4 shadow-soft">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <h3 className="font-serif text-xl font-black text-zinc-900 dark:text-zinc-100">
-              {formatLongDate(selectedDate, lang)}
-            </h3>
-            <p className="text-sm font-semibold text-zinc-500 dark:text-zinc-400">
-              {selectedOccurrences.length > 0
-                ? (isEnglish ? `${selectedOccurrences.length} schedules` : `${selectedOccurrences.length} lịch`)
-                : (isEnglish ? 'No schedules yet' : 'Chưa có lịch')}
-            </p>
-          </div>
-          <button
-            onClick={() => openCreateModal(selectedDate)}
-            className="p-2 rounded-xl bg-rose-500 text-white cursor-pointer"
-            title={isEnglish ? 'Add schedule' : 'Thêm lịch'}
-          >
-            <Plus className="w-4 h-4" />
-          </button>
-        </div>
+        {viewMode === 'calendar' && (
+          <div className="shrink-0 border-t border-zinc-200/70 dark:border-zinc-800 bg-white/95 dark:bg-zinc-900/95 px-3 py-2 lg:px-4">
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <h3 className="truncate text-sm font-black text-zinc-900 dark:text-zinc-100">
+                  {formatLongDate(selectedDate, lang)}
+                </h3>
+                <p className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">
+                  {selectedOccurrences.length > 0
+                    ? (isEnglish ? `${selectedOccurrences.length} schedules` : `${selectedOccurrences.length} lịch`)
+                    : (isEnglish ? 'No schedules yet' : 'Chưa có lịch')}
+                </p>
+              </div>
+              <button
+                onClick={() => openCreateModal(selectedDate)}
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-rose-500 text-white shadow-2xs cursor-pointer"
+                title={isEnglish ? 'Add schedule' : 'Thêm lịch'}
+              >
+                <Plus className="w-4 h-4" />
+              </button>
+            </div>
 
-        <div className="mt-4 grid grid-cols-1 lg:grid-cols-2 gap-2">
           {selectedOccurrences.length === 0 ? (
-            <div className="lg:col-span-2 py-8 text-center rounded-2xl border border-dashed border-zinc-200 dark:border-zinc-800 text-sm font-semibold text-zinc-400">
+            <div className="mt-2 rounded-xl border border-dashed border-zinc-200 dark:border-zinc-800 px-3 py-2 text-center text-xs font-semibold text-zinc-400">
               {isEnglish ? 'Tap add to make a simple plan.' : 'Bấm thêm để ghi nhanh lịch nhé.'}
             </div>
           ) : (
-            selectedOccurrences.map(({ event, dateKey }) => {
-              const owner = memberById[event.ownerUserId];
-              const isMine = event.ownerUserId === authIdentity.supabaseUserId;
-              return (
-                <div
-                  key={`${event.id}-${dateKey}-detail`}
-                  className="rounded-2xl border border-zinc-100 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-950/40 p-3"
-                >
-                  <div className="flex items-start gap-3">
-                    <span className="mt-1 h-3 w-3 rounded-full shrink-0" style={{ backgroundColor: event.color }} />
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        <h4 className="text-sm font-black text-zinc-900 dark:text-zinc-100 leading-snug">{event.title}</h4>
-                        {event.isImportant && <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />}
-                      </div>
-                      <p className="mt-1 text-xs font-bold text-zinc-500 dark:text-zinc-400 flex items-center gap-1.5 flex-wrap">
-                        <Clock className="w-3.5 h-3.5" />
-                        {event.allDay ? (isEnglish ? 'All day' : 'Cả ngày') : `${event.startTime} - ${event.endTime}`}
-                        <span>•</span>
-                        <span>{owner?.displayName || (isEnglish ? 'Partner' : 'Người ấy')}</span>
-                        <span>•</span>
-                        <span>{getKindText(event.kind, lang)}</span>
-                        {event.recurrence !== 'none' && (
-                          <>
-                            <span>•</span>
-                            <span>{getRecurrenceText(event.recurrence, lang)}</span>
-                          </>
+            <div className="mt-2 flex gap-2 overflow-x-auto pb-1 scrollbar-none">
+              {selectedOccurrences.slice(0, 4).map(({ event, dateKey }) => {
+                const owner = memberById[event.ownerUserId];
+                const isMine = event.ownerUserId === authIdentity.supabaseUserId;
+                return (
+                  <div
+                    key={`${event.id}-${dateKey}-detail`}
+                    className="min-w-[220px] max-w-[320px] flex-1 rounded-xl border border-zinc-100 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-950/40 px-3 py-2"
+                  >
+                    <div className="flex items-start gap-2">
+                      <span className="mt-1 h-2.5 w-2.5 rounded-full shrink-0" style={{ backgroundColor: event.color }} />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-1.5">
+                          <h4 className="truncate text-xs font-black text-zinc-900 dark:text-zinc-100">{event.title}</h4>
+                          {event.isImportant && <Star className="w-3 h-3 shrink-0 text-amber-400 fill-amber-400" />}
+                        </div>
+                        <p className="mt-1 truncate text-[11px] font-bold text-zinc-500 dark:text-zinc-400">
+                          {event.allDay ? (isEnglish ? 'All day' : 'Cả ngày') : `${event.startTime} - ${event.endTime}`}
+                          {' • '}
+                          {owner?.displayName || (isEnglish ? 'Partner' : 'Người ấy')}
+                          {' • '}
+                          {getKindText(event.kind, lang)}
+                          {event.recurrence !== 'none' ? ` • ${getRecurrenceText(event.recurrence, lang)}` : ''}
+                        </p>
+                        {event.note && (
+                          <p className="mt-1 line-clamp-1 text-[11px] font-medium text-zinc-600 dark:text-zinc-300">{event.note}</p>
                         )}
-                      </p>
-                      {event.note && (
-                        <p className="mt-2 text-sm font-medium text-zinc-600 dark:text-zinc-300 leading-relaxed">{event.note}</p>
+                      </div>
+                      {isMine && (
+                        <div className="flex shrink-0 items-center gap-0.5">
+                          <button
+                            onClick={() => openEditModal(event)}
+                            className="p-1 rounded-md text-zinc-400 hover:text-rose-500 hover:bg-white dark:hover:bg-zinc-900 cursor-pointer"
+                            title={isEnglish ? 'Edit' : 'Sửa'}
+                          >
+                            <Edit3 className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            onClick={() => handleDeleteEvent(event)}
+                            className="p-1 rounded-md text-zinc-400 hover:text-rose-500 hover:bg-white dark:hover:bg-zinc-900 cursor-pointer"
+                            title={isEnglish ? 'Delete' : 'Xóa'}
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
                       )}
                     </div>
-                    {isMine && (
-                      <div className="flex items-center gap-1 shrink-0">
-                        <button
-                          onClick={() => openEditModal(event)}
-                          className="p-1.5 rounded-lg text-zinc-400 hover:text-rose-500 hover:bg-white dark:hover:bg-zinc-900 cursor-pointer"
-                          title={isEnglish ? 'Edit' : 'Sửa'}
-                        >
-                          <Edit3 className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          onClick={() => handleDeleteEvent(event)}
-                          className="p-1.5 rounded-lg text-zinc-400 hover:text-rose-500 hover:bg-white dark:hover:bg-zinc-900 cursor-pointer"
-                          title={isEnglish ? 'Delete' : 'Xóa'}
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    )}
                   </div>
+                );
+              })}
+              {selectedOccurrences.length > 4 && (
+                <div className="flex min-w-16 items-center justify-center rounded-xl border border-dashed border-zinc-200 dark:border-zinc-800 px-3 text-xs font-black text-zinc-400">
+                  +{selectedOccurrences.length - 4}
                 </div>
-              );
-            })
+              )}
+            </div>
           )}
-        </div>
+          </div>
+        )}
       </section>
 
       {isEventModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/45 backdrop-blur-sm p-4">
+        <div className="fixed inset-0 z-50 flex items-start justify-center bg-zinc-950/45 px-3 py-4 backdrop-blur-sm sm:items-center sm:p-5">
           <form
             onSubmit={handleSaveEvent}
-            className="w-full max-w-lg max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-3xl bg-white dark:bg-zinc-950 border border-zinc-100 dark:border-zinc-800 p-5 shadow-soft dark:shadow-soft-dark space-y-4"
+            className="flex w-full max-w-2xl max-h-[88dvh] flex-col overflow-hidden rounded-3xl bg-white dark:bg-zinc-950 border border-zinc-100 dark:border-zinc-800 shadow-soft dark:shadow-soft-dark"
           >
-            <div className="flex items-start justify-between gap-4">
+            <div className="shrink-0 flex items-start justify-between gap-4 border-b border-zinc-100 dark:border-zinc-800 p-4">
               <div>
-                <h3 className="font-serif text-2xl font-black text-zinc-900 dark:text-zinc-100">
+                <h3 className="font-serif text-xl sm:text-2xl font-black text-zinc-900 dark:text-zinc-100">
                   {editingEvent ? (isEnglish ? 'Edit schedule' : 'Sửa lịch') : (isEnglish ? 'Add schedule' : 'Thêm lịch')}
                 </h3>
-                <p className="text-sm font-semibold text-zinc-500 dark:text-zinc-400">
+                <p className="text-xs sm:text-sm font-semibold text-zinc-500 dark:text-zinc-400">
                   {isEnglish ? 'Keep it short and easy to read.' : 'Ghi ngắn gọn để cả hai dễ nhìn.'}
                 </p>
               </div>
@@ -1009,138 +1016,142 @@ export default function CalendarScreen({
               </button>
             </div>
 
-            <label className="block space-y-1.5">
-              <span className="text-xs font-black uppercase tracking-wider text-zinc-500">{isEnglish ? 'Title' : 'Nội dung'}</span>
-              <input
-                value={draft.title}
-                onChange={(event) => setDraft(prev => ({ ...prev, title: event.target.value }))}
-                maxLength={80}
-                required
-                placeholder={isEnglish ? 'Class, work, date night...' : 'Đi học, đi làm, hẹn hò...'}
-                className="w-full px-4 py-3 rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-sm font-semibold focus:outline-none focus:border-rose-400"
-              />
-            </label>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4 scrollbar-none">
               <label className="block space-y-1.5">
-                <span className="text-xs font-black uppercase tracking-wider text-zinc-500">{isEnglish ? 'Date' : 'Ngày'}</span>
+                <span className="text-[11px] font-black uppercase tracking-wider text-zinc-500">{isEnglish ? 'Title' : 'Nội dung'}</span>
                 <input
-                  type="date"
-                  value={draft.date}
-                  onChange={(event) => setDraft(prev => ({ ...prev, date: event.target.value }))}
+                  value={draft.title}
+                  onChange={(event) => setDraft(prev => ({ ...prev, title: event.target.value }))}
+                  maxLength={80}
                   required
-                  className="w-full px-4 py-3 rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-sm font-semibold focus:outline-none focus:border-rose-400"
+                  placeholder={isEnglish ? 'Class, work, date night...' : 'Đi học, đi làm, hẹn hò...'}
+                  className="w-full px-3 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-sm font-semibold focus:outline-none focus:border-rose-400"
                 />
               </label>
-              <label className="flex items-center gap-2 rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 px-4 py-3 mt-5 sm:mt-6 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={draft.allDay}
-                  onChange={(event) => setDraft(prev => ({ ...prev, allDay: event.target.checked }))}
-                  className="accent-rose-500"
-                />
-                <span className="text-sm font-black text-zinc-700 dark:text-zinc-200">{isEnglish ? 'All day' : 'Cả ngày'}</span>
-              </label>
-            </div>
 
-            {!draft.allDay && (
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <label className="block space-y-1.5">
-                  <span className="text-xs font-black uppercase tracking-wider text-zinc-500">{isEnglish ? 'Start' : 'Bắt đầu'}</span>
-                  <input
-                    type="time"
-                    value={draft.startTime}
-                    onChange={(event) => setDraft(prev => ({ ...prev, startTime: event.target.value }))}
-                    className="w-full px-4 py-3 rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-sm font-semibold focus:outline-none focus:border-rose-400"
-                  />
-                </label>
-                <label className="block space-y-1.5">
-                  <span className="text-xs font-black uppercase tracking-wider text-zinc-500">{isEnglish ? 'End' : 'Kết thúc'}</span>
-                  <input
-                    type="time"
-                    value={draft.endTime}
-                    onChange={(event) => setDraft(prev => ({ ...prev, endTime: event.target.value }))}
-                    className="w-full px-4 py-3 rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-sm font-semibold focus:outline-none focus:border-rose-400"
-                  />
-                </label>
-              </div>
-            )}
-
-            <div className="grid grid-cols-3 gap-2">
-              {(['busy', 'free', 'note'] as CalendarEventKind[]).map(kind => (
-                <button
-                  key={kind}
-                  type="button"
-                  onClick={() => {
-                    audioSynth.playPop();
-                    setDraft(prev => ({ ...prev, kind }));
-                  }}
-                  className={`py-2.5 rounded-xl border text-sm font-black cursor-pointer ${
-                    draft.kind === kind
-                      ? 'border-rose-300 bg-rose-50 text-rose-500 dark:bg-rose-950/20 dark:border-rose-900/50'
-                      : 'border-zinc-200 dark:border-zinc-800 text-zinc-500'
-                  }`}
-                >
-                  {getKindText(kind, lang)}
-                </button>
-              ))}
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <label className="block space-y-1.5">
-                <span className="text-xs font-black uppercase tracking-wider text-zinc-500">{isEnglish ? 'Repeat' : 'Lặp lại'}</span>
-                <select
-                  value={draft.recurrence}
-                  onChange={(event) => setDraft(prev => ({ ...prev, recurrence: event.target.value as CalendarRecurrence }))}
-                  className="w-full px-4 py-3 rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-sm font-semibold focus:outline-none focus:border-rose-400"
-                >
-                  <option value="none">{getRecurrenceText('none', lang)}</option>
-                  <option value="daily">{getRecurrenceText('daily', lang)}</option>
-                  <option value="weekly">{getRecurrenceText('weekly', lang)}</option>
-                </select>
-              </label>
-              {draft.recurrence !== 'none' && (
-                <label className="block space-y-1.5">
-                  <span className="text-xs font-black uppercase tracking-wider text-zinc-500">{isEnglish ? 'Until' : 'Đến ngày'}</span>
+                  <span className="text-[11px] font-black uppercase tracking-wider text-zinc-500">{isEnglish ? 'Date' : 'Ngày'}</span>
                   <input
                     type="date"
-                    value={draft.recurrenceUntil}
-                    onChange={(event) => setDraft(prev => ({ ...prev, recurrenceUntil: event.target.value }))}
-                    className="w-full px-4 py-3 rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-sm font-semibold focus:outline-none focus:border-rose-400"
+                    value={draft.date}
+                    onChange={(event) => setDraft(prev => ({ ...prev, date: event.target.value }))}
+                    required
+                    className="w-full px-3 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-sm font-semibold focus:outline-none focus:border-rose-400"
                   />
                 </label>
+                <label className="flex items-center gap-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 px-3 py-2.5 sm:mt-[22px] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={draft.allDay}
+                    onChange={(event) => setDraft(prev => ({ ...prev, allDay: event.target.checked }))}
+                    className="accent-rose-500"
+                  />
+                  <span className="text-sm font-black text-zinc-700 dark:text-zinc-200">{isEnglish ? 'All day' : 'Cả ngày'}</span>
+                </label>
+              </div>
+
+              {!draft.allDay && (
+                <div className="grid grid-cols-2 gap-3">
+                  <label className="block space-y-1.5">
+                    <span className="text-[11px] font-black uppercase tracking-wider text-zinc-500">{isEnglish ? 'Start' : 'Bắt đầu'}</span>
+                    <input
+                      type="time"
+                      value={draft.startTime}
+                      onChange={(event) => setDraft(prev => ({ ...prev, startTime: event.target.value }))}
+                      className="w-full px-3 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-sm font-semibold focus:outline-none focus:border-rose-400"
+                    />
+                  </label>
+                  <label className="block space-y-1.5">
+                    <span className="text-[11px] font-black uppercase tracking-wider text-zinc-500">{isEnglish ? 'End' : 'Kết thúc'}</span>
+                    <input
+                      type="time"
+                      value={draft.endTime}
+                      onChange={(event) => setDraft(prev => ({ ...prev, endTime: event.target.value }))}
+                      className="w-full px-3 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-sm font-semibold focus:outline-none focus:border-rose-400"
+                    />
+                  </label>
+                </div>
               )}
+
+              <div className="grid grid-cols-3 gap-2">
+                {(['busy', 'free', 'note'] as CalendarEventKind[]).map(kind => (
+                  <button
+                    key={kind}
+                    type="button"
+                    onClick={() => {
+                      audioSynth.playPop();
+                      setDraft(prev => ({ ...prev, kind }));
+                    }}
+                    className={`py-2 rounded-xl border text-sm font-black cursor-pointer ${
+                      draft.kind === kind
+                        ? 'border-rose-300 bg-rose-50 text-rose-500 dark:bg-rose-950/20 dark:border-rose-900/50'
+                        : 'border-zinc-200 dark:border-zinc-800 text-zinc-500'
+                    }`}
+                  >
+                    {getKindText(kind, lang)}
+                  </button>
+                ))}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <label className="block space-y-1.5">
+                  <span className="text-[11px] font-black uppercase tracking-wider text-zinc-500">{isEnglish ? 'Repeat' : 'Lặp lại'}</span>
+                  <select
+                    value={draft.recurrence}
+                    onChange={(event) => setDraft(prev => ({ ...prev, recurrence: event.target.value as CalendarRecurrence }))}
+                    className="w-full px-3 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-sm font-semibold focus:outline-none focus:border-rose-400"
+                  >
+                    <option value="none">{getRecurrenceText('none', lang)}</option>
+                    <option value="daily">{getRecurrenceText('daily', lang)}</option>
+                    <option value="weekly">{getRecurrenceText('weekly', lang)}</option>
+                  </select>
+                </label>
+                {draft.recurrence !== 'none' && (
+                  <label className="block space-y-1.5">
+                    <span className="text-[11px] font-black uppercase tracking-wider text-zinc-500">{isEnglish ? 'Until' : 'Đến ngày'}</span>
+                    <input
+                      type="date"
+                      value={draft.recurrenceUntil}
+                      onChange={(event) => setDraft(prev => ({ ...prev, recurrenceUntil: event.target.value }))}
+                      className="w-full px-3 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-sm font-semibold focus:outline-none focus:border-rose-400"
+                    />
+                  </label>
+                )}
+              </div>
+
+              <label className="flex items-center gap-2 rounded-xl border border-zinc-200 dark:border-zinc-800 px-3 py-2.5 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={draft.isImportant}
+                  onChange={(event) => setDraft(prev => ({ ...prev, isImportant: event.target.checked }))}
+                  className="accent-rose-500"
+                />
+                <span className="text-sm font-black text-zinc-700 dark:text-zinc-200">{isEnglish ? 'Important' : 'Quan trọng'}</span>
+              </label>
+
+              <label className="block space-y-1.5">
+                <span className="text-[11px] font-black uppercase tracking-wider text-zinc-500">{isEnglish ? 'Note' : 'Ghi chú'}</span>
+                <textarea
+                  value={draft.note}
+                  onChange={(event) => setDraft(prev => ({ ...prev, note: event.target.value }))}
+                  rows={2}
+                  maxLength={240}
+                  className="w-full px-3 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-sm font-semibold focus:outline-none focus:border-rose-400 resize-none"
+                />
+              </label>
             </div>
 
-            <label className="flex items-center gap-2 rounded-2xl border border-zinc-200 dark:border-zinc-800 px-4 py-3 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={draft.isImportant}
-                onChange={(event) => setDraft(prev => ({ ...prev, isImportant: event.target.checked }))}
-                className="accent-rose-500"
-              />
-              <span className="text-sm font-black text-zinc-700 dark:text-zinc-200">{isEnglish ? 'Important' : 'Quan trọng'}</span>
-            </label>
-
-            <label className="block space-y-1.5">
-              <span className="text-xs font-black uppercase tracking-wider text-zinc-500">{isEnglish ? 'Note' : 'Ghi chú'}</span>
-              <textarea
-                value={draft.note}
-                onChange={(event) => setDraft(prev => ({ ...prev, note: event.target.value }))}
-                rows={3}
-                maxLength={240}
-                className="w-full px-4 py-3 rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-sm font-semibold focus:outline-none focus:border-rose-400 resize-none"
-              />
-            </label>
-
-            <button
-              type="submit"
-              disabled={isSavingEvent}
-              className="w-full py-3 rounded-2xl bg-gradient-to-r from-rose-500 to-pink-500 text-white text-sm font-black shadow-lg disabled:opacity-60 cursor-pointer flex items-center justify-center gap-2"
-            >
-              {isSavingEvent ? (isEnglish ? 'Saving...' : 'Đang lưu...') : (isEnglish ? 'Save' : 'Lưu lịch')}
-              {!isSavingEvent && <Check className="w-4 h-4" />}
-            </button>
+            <div className="shrink-0 border-t border-zinc-100 dark:border-zinc-800 p-3">
+              <button
+                type="submit"
+                disabled={isSavingEvent}
+                className="w-full py-2.5 rounded-xl bg-gradient-to-r from-rose-500 to-pink-500 text-white text-sm font-black shadow-lg disabled:opacity-60 cursor-pointer flex items-center justify-center gap-2"
+              >
+                {isSavingEvent ? (isEnglish ? 'Saving...' : 'Đang lưu...') : (isEnglish ? 'Save' : 'Lưu lịch')}
+                {!isSavingEvent && <Check className="w-4 h-4" />}
+              </button>
+            </div>
           </form>
         </div>
       )}
