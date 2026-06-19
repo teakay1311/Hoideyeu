@@ -28,6 +28,7 @@ import {
   loadUserDataSnapshot,
   markLegacyMigrationDecision,
   migrateLegacyDataToGuestIfNeeded,
+  removeHistoryEvents,
   saveUserDataSnapshot,
   shouldOfferLegacyMigration,
   UserDataSnapshot
@@ -79,6 +80,7 @@ export default function App() {
   const isAuthScreenRequestedRef = useRef(false);
   const cloudMutationQueueRef = useRef<Promise<void>>(Promise.resolve());
   const mainScrollRef = useRef<HTMLElement>(null);
+  const authIdentityRef = useRef<AuthIdentity | null>(null);
   
   // App primary states loaded from storage
   const [profile, setProfile] = useState<UserProfile>(DEFAULT_PROFILE);
@@ -105,6 +107,7 @@ export default function App() {
     : 'Email đã được xác nhận. Bạn có thể đăng nhập để sử dụng.';
 
   const storageUserId = authIdentity?.storageUserId;
+  authIdentityRef.current = authIdentity;
 
   const applyDataSnapshot = (snapshot: UserDataSnapshot) => {
     setProfile(snapshot.profile);
@@ -170,6 +173,23 @@ export default function App() {
       },
       changed: true,
     };
+  };
+
+  const syncCalendarProfile = (
+    identity: AuthenticatedIdentity,
+    nextProfile: UserProfile,
+    warningContext: string
+  ) => {
+    void import('./utils/calendarSync')
+      .then(({ syncCalendarMemberProfile }) => syncCalendarMemberProfile(identity, nextProfile))
+      .then((result) => {
+        if (result.ok === false) {
+          console.warn(`${warningContext}:`, result.message);
+        }
+      })
+      .catch((error) => {
+        console.warn(`${warningContext}:`, error);
+      });
   };
 
   const enqueueCloudMutation = <T,>(operation: () => Promise<T>): Promise<T> => {
@@ -337,6 +357,7 @@ export default function App() {
 
         if (cloudResult.ok === false) {
           setCloudSyncState({ status: 'error', message: cloudResult.message });
+          syncCalendarProfile(authIdentity, localSnapshot.profile, 'Failed to sync local calendar member profile');
           return;
         }
 
@@ -350,6 +371,7 @@ export default function App() {
 
           saveUserDataSnapshot(authIdentity.storageUserId, snapshotToKeep);
           applyDataSnapshot(snapshotToKeep);
+          syncCalendarProfile(authIdentity, snapshotToKeep.profile, 'Failed to sync cloud calendar member profile');
 
           if (!shouldUseCloudBase || reconciled.changed) {
             const saveResult = await enqueueCloudMutation(
@@ -369,6 +391,7 @@ export default function App() {
             ? { ...localSnapshot, updatedAt: new Date().toISOString() }
             : localSnapshot;
           saveUserDataSnapshot(authIdentity.storageUserId, snapshotToUpload);
+          syncCalendarProfile(authIdentity, snapshotToUpload.profile, 'Failed to sync calendar member profile');
           const saveResult = await enqueueCloudMutation(
             () => saveCloudSnapshot(authIdentity, snapshotToUpload)
           );
@@ -520,45 +543,7 @@ export default function App() {
   const handleDeleteEvents = (eventIds: string[]) => {
     if (!storageUserId) return;
     setStats((prev) => {
-      const getLatestEvent = (events: typeof prev.history) => {
-        return [...events].sort(
-          (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
-        )[0];
-      };
-      const itemsToDelete = prev.history.filter(evt => eventIds.includes(evt.id));
-      const nextHistory = prev.history.filter(evt => !eventIds.includes(evt.id));
-      const affectedQuestionIds = [...new Set(itemsToDelete.map(item => item.questionId))];
-
-      let nextAnswered = prev.answeredIds.filter(id => !affectedQuestionIds.includes(id));
-      let nextSkipped = prev.skippedIds.filter(id => !affectedQuestionIds.includes(id));
-      let nextViewed = prev.viewedIds.filter(id => !affectedQuestionIds.includes(id));
-
-      affectedQuestionIds.forEach(questionId => {
-        const remainingEvents = nextHistory.filter(evt => evt.questionId === questionId);
-        const latestProgressEvent = getLatestEvent(
-          remainingEvents.filter(evt => evt.type === 'answered' || evt.type === 'skipped')
-        );
-
-        if (latestProgressEvent?.type === 'answered') {
-          nextAnswered.push(questionId);
-        } else if (latestProgressEvent?.type === 'skipped') {
-          nextSkipped.push(questionId);
-        }
-
-        if (remainingEvents.length > 0) {
-          nextViewed.push(questionId);
-        }
-      });
-
-      const nextStats: UserStats = {
-        ...prev,
-        answeredIds: [...new Set(nextAnswered)],
-        skippedIds: [...new Set(nextSkipped)],
-        viewedIds: [...new Set(nextViewed)],
-        favoriteIds: prev.favoriteIds,
-        history: nextHistory
-      };
-
+      const nextStats = removeHistoryEvents(prev, eventIds);
       persistSnapshot(buildSnapshot({ stats: nextStats }));
       return nextStats;
     });
@@ -613,6 +598,9 @@ export default function App() {
     setLoveCounter(DEFAULT_LOVE_COUNTER);
     setLoveCounterUpdatedAt(resetSnapshot.loveCounterUpdatedAt);
     saveUserDataSnapshot(storageUserId, resetSnapshot);
+    if (authIdentity.kind === 'authenticated') {
+      syncCalendarProfile(authIdentity, resetProfile, 'Failed to reset calendar member profile');
+    }
     audioSynth.setMute(false);
     setCurrentScreen('home');
   };
@@ -624,16 +612,7 @@ export default function App() {
     setProfile(profileToSave);
     persistSnapshot(nextSnapshot);
     if (authIdentity?.kind === 'authenticated') {
-      void import('./utils/calendarSync')
-        .then(({ syncCalendarMemberProfile }) => syncCalendarMemberProfile(authIdentity, profileToSave))
-        .then((result) => {
-          if (result.ok === false) {
-            console.warn('Failed to sync calendar member profile:', result.message);
-          }
-        })
-        .catch((error) => {
-          console.warn('Failed to load calendar profile sync:', error);
-        });
+      syncCalendarProfile(authIdentity, profileToSave, 'Failed to sync calendar member profile');
     }
   };
 
@@ -692,8 +671,63 @@ export default function App() {
 
   const handleManualCloudSync = () => {
     if (!storageUserId || authIdentity?.kind !== 'authenticated') return;
-    const snapshot = loadUserDataSnapshot(storageUserId, authIdentity.email, authIdentity.displayName);
-    void pushCloudSnapshot(snapshot, authIdentity);
+    const identity = authIdentity;
+    const isStillActive = () => authIdentityRef.current?.storageUserId === identity.storageUserId;
+    setCloudSyncState({ status: 'syncing' });
+
+    void (async () => {
+      const localSnapshot = loadUserDataSnapshot(
+        identity.storageUserId,
+        identity.email,
+        identity.displayName
+      );
+      const cloudResult = await loadCloudSnapshot(identity);
+      if (!isStillActive()) return;
+
+      if (cloudResult.ok === false) {
+        setCloudSyncState({ status: 'error', message: cloudResult.message });
+        return;
+      }
+
+      if (!cloudResult.data) {
+        const saveResult = await enqueueCloudMutation(
+          () => saveCloudSnapshot(identity, localSnapshot)
+        );
+        if (!isStillActive()) return;
+        if (saveResult.ok === false) {
+          setCloudSyncState({ status: 'error', message: saveResult.message });
+        } else {
+          setCloudSyncState({ status: 'synced' });
+        }
+        return;
+      }
+
+      const cloudSnapshot = cloudResult.data;
+      const shouldUseCloudBase = isSnapshotNewerOrEqual(cloudSnapshot, localSnapshot);
+      const baseSnapshot = shouldUseCloudBase ? cloudSnapshot : localSnapshot;
+      const counterCandidate = shouldUseCloudBase ? localSnapshot : cloudSnapshot;
+      const reconciled = reconcileLoveCounterSnapshot(baseSnapshot, counterCandidate);
+      const snapshotToKeep = reconciled.snapshot;
+
+      saveUserDataSnapshot(identity.storageUserId, snapshotToKeep);
+      applyDataSnapshot(snapshotToKeep);
+      syncCalendarProfile(identity, snapshotToKeep.profile, 'Failed to sync manual calendar member profile');
+
+      if (!shouldUseCloudBase || reconciled.changed) {
+        const saveResult = await enqueueCloudMutation(
+          () => saveCloudSnapshot(identity, snapshotToKeep)
+        );
+        if (!isStillActive()) return;
+        if (saveResult.ok === false) {
+          setCloudSyncState({ status: 'error', message: saveResult.message });
+          return;
+        }
+      }
+
+      if (isStillActive()) {
+        setCloudSyncState({ status: 'synced' });
+      }
+    })();
   };
 
   const handleClosePasswordReset = () => {
@@ -727,6 +761,11 @@ export default function App() {
     } else {
       setCloudSyncState({ status: 'synced' });
     }
+    syncCalendarProfile(
+      pendingLegacyMigration,
+      importedSnapshot.profile,
+      'Failed to sync imported calendar member profile'
+    );
     setIsLegacyMigrationWorking(false);
     setPendingLegacyMigration(null);
     audioSynth.playSuccess();

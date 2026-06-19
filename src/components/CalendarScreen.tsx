@@ -755,8 +755,9 @@ export default function CalendarScreen({
       return;
     }
     audioSynth.playSuccess();
-    setPendingInvites([]);
+    setPendingInvites(prev => prev.filter(item => item.id !== invite.id));
     void refreshBundle();
+    void refreshPendingInvites();
   };
 
   const statusContent = (() => {
@@ -918,8 +919,8 @@ export default function CalendarScreen({
               {formatMonthTitle(monthCursor, lang)}
             </h3>
 
-            <div className="flex flex-wrap items-center gap-2 xl:justify-end">
-              <div className="grid grid-cols-2 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950/50 p-0.5">
+            <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-stretch gap-1.5 sm:flex sm:flex-wrap sm:items-center sm:gap-2 xl:justify-end">
+              <div className="grid min-w-0 grid-cols-2 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950/50 p-0.5">
                 {([
                   ['calendar', isEnglish ? 'Calendar' : 'Cuốn lịch', CalendarDays],
                   ['list', isEnglish ? 'List' : 'Danh sách', List],
@@ -931,23 +932,31 @@ export default function CalendarScreen({
                       audioSynth.playPop();
                       setViewMode(mode);
                     }}
-                    className={`inline-flex min-h-10 items-center justify-center gap-1.5 rounded-md px-3 py-2 text-sm font-black transition-all cursor-pointer sm:min-h-0 sm:px-2.5 sm:py-1.5 sm:text-xs ${
+                    aria-label={label}
+                    title={label}
+                    className={`inline-flex min-h-10 min-w-0 items-center justify-center gap-1 rounded-md px-1.5 py-2 text-xs font-black transition-all cursor-pointer sm:min-h-0 sm:gap-1.5 sm:px-2.5 sm:py-1.5 ${
                       viewMode === mode
                         ? 'bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-100 shadow-soft'
                         : 'text-zinc-500 dark:text-zinc-400 hover:text-rose-500'
                     }`}
                   >
-                    <Icon className="w-3.5 h-3.5" />
-                    {label}
+                    <Icon className="hidden h-3.5 w-3.5 shrink-0 sm:block" />
+                    <span className="min-w-0 truncate max-[359px]:hidden sm:hidden">
+                      {mode === 'calendar' && !isEnglish ? 'Lịch' : label}
+                    </span>
+                    <span className="hidden max-[359px]:inline">
+                      {mode === 'calendar' ? (isEnglish ? 'Cal' : 'Lịch') : (isEnglish ? 'List' : 'DS')}
+                    </span>
+                    <span className="hidden sm:inline">{label}</span>
                   </button>
                 ))}
               </div>
 
-              <div className="flex min-h-10 items-center rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950/50 shadow-2xs">
+              <div className="flex min-h-10 shrink-0 items-center rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950/50 shadow-2xs">
                 <button
                   type="button"
                   onClick={() => handleMoveMonth(-1)}
-                  className="flex h-10 w-11 items-center justify-center text-zinc-500 hover:text-rose-500 cursor-pointer sm:h-auto sm:w-auto sm:p-1.5"
+                  className="flex h-10 w-9 items-center justify-center text-zinc-500 hover:text-rose-500 cursor-pointer sm:h-auto sm:w-auto sm:p-1.5"
                   title={isEnglish ? 'Previous month' : 'Tháng trước'}
                 >
                   <ChevronLeft className="w-4 h-4" />
@@ -955,14 +964,14 @@ export default function CalendarScreen({
                 <button
                   type="button"
                   onClick={handleToday}
-                  className="min-h-10 border-x border-zinc-200 dark:border-zinc-800 px-4 py-2 text-sm font-black text-zinc-700 dark:text-zinc-200 hover:text-rose-500 cursor-pointer sm:min-h-0 sm:px-3 sm:py-1.5 sm:text-xs"
+                  className="min-h-10 whitespace-nowrap border-x border-zinc-200 dark:border-zinc-800 px-2 py-2 text-xs font-black text-zinc-700 dark:text-zinc-200 hover:text-rose-500 cursor-pointer sm:min-h-0 sm:px-3 sm:py-1.5"
                 >
                   {isEnglish ? 'Today' : 'Hôm nay'}
                 </button>
                 <button
                   type="button"
                   onClick={() => handleMoveMonth(1)}
-                  className="flex h-10 w-11 items-center justify-center text-zinc-500 hover:text-rose-500 cursor-pointer sm:h-auto sm:w-auto sm:p-1.5"
+                  className="flex h-10 w-9 items-center justify-center text-zinc-500 hover:text-rose-500 cursor-pointer sm:h-auto sm:w-auto sm:p-1.5"
                   title={isEnglish ? 'Next month' : 'Tháng sau'}
                 >
                   <ChevronRight className="w-4 h-4" />

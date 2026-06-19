@@ -170,17 +170,23 @@ to authenticated
 with check (
   user_id = auth.uid()
   and (
-    exists (
-      select 1 from public.calendar_spaces cs
-      where cs.id = space_id and cs.created_by = auth.uid()
+    (
+      role = 'owner'
+      and exists (
+        select 1 from public.calendar_spaces cs
+        where cs.id = space_id and cs.created_by = auth.uid()
+      )
     )
-    or exists (
-      select 1 from public.calendar_invites ci
-      where ci.space_id = calendar_members.space_id
-        and lower(ci.email) = lower(coalesce(calendar_members.email, ''))
-        and lower(ci.email) = lower(coalesce(auth.jwt() ->> 'email', ''))
-        and ci.status = 'pending'
-        and ci.expires_at >= now()
+    or (
+      role = 'member'
+      and exists (
+        select 1 from public.calendar_invites ci
+        where ci.space_id = calendar_members.space_id
+          and lower(ci.email) = lower(coalesce(calendar_members.email, ''))
+          and lower(ci.email) = lower(coalesce(auth.jwt() ->> 'email', ''))
+          and ci.status = 'pending'
+          and ci.expires_at >= now()
+      )
     )
   )
 );
@@ -211,6 +217,8 @@ to authenticated
 with check (
   invited_by = auth.uid()
   and public.is_calendar_member(space_id)
+  and status = 'pending'
+  and expires_at > now()
 );
 
 drop policy if exists "Invitees and members can update invites" on public.calendar_invites;
@@ -223,8 +231,14 @@ using (
   or public.is_calendar_member(space_id)
 )
 with check (
-  lower(email) = lower(coalesce(auth.jwt() ->> 'email', ''))
-  or public.is_calendar_member(space_id)
+  (
+    lower(email) = lower(coalesce(auth.jwt() ->> 'email', ''))
+    and status in ('accepted', 'declined')
+  )
+  or (
+    public.is_calendar_member(space_id)
+    and status = 'revoked'
+  )
 );
 
 drop policy if exists "Members can read calendar events" on public.calendar_events;
@@ -252,7 +266,10 @@ on public.calendar_events
 for update
 to authenticated
 using (owner_user_id = auth.uid())
-with check (owner_user_id = auth.uid());
+with check (
+  owner_user_id = auth.uid()
+  and public.is_calendar_member(space_id)
+);
 
 drop policy if exists "Users can delete own calendar events" on public.calendar_events;
 create policy "Users can delete own calendar events"
@@ -260,6 +277,72 @@ on public.calendar_events
 for delete
 to authenticated
 using (owner_user_id = auth.uid());
+
+create or replace function public.protect_calendar_member_identity()
+returns trigger
+language plpgsql
+set search_path = public
+as $$
+begin
+  if new.space_id is distinct from old.space_id
+    or new.user_id is distinct from old.user_id
+    or new.role is distinct from old.role
+    or new.joined_at is distinct from old.joined_at
+  then
+    raise exception 'Calendar member identity fields cannot be changed';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists protect_calendar_member_identity on public.calendar_members;
+create trigger protect_calendar_member_identity
+before update on public.calendar_members
+for each row execute function public.protect_calendar_member_identity();
+
+create or replace function public.protect_calendar_invite_identity()
+returns trigger
+language plpgsql
+set search_path = public
+as $$
+begin
+  if new.space_id is distinct from old.space_id
+    or new.email is distinct from old.email
+    or new.invited_by is distinct from old.invited_by
+    or new.token is distinct from old.token
+    or new.created_at is distinct from old.created_at
+    or new.expires_at is distinct from old.expires_at
+  then
+    raise exception 'Calendar invite identity fields cannot be changed';
+  end if;
+
+  if new.status is distinct from old.status then
+    if old.status <> 'pending' then
+      raise exception 'Only pending calendar invites can change status';
+    end if;
+
+    if (
+      lower(old.email) = lower(coalesce(auth.jwt() ->> 'email', ''))
+      and new.status in ('accepted', 'declined')
+    ) then
+      return new;
+    end if;
+
+    if public.is_calendar_member(old.space_id) and new.status = 'revoked' then
+      return new;
+    end if;
+
+    raise exception 'Calendar invite status change is not allowed';
+  end if;
+
+  return new;
+end;
+$$;
+
+drop trigger if exists protect_calendar_invite_identity on public.calendar_invites;
+create trigger protect_calendar_invite_identity
+before update on public.calendar_invites
+for each row execute function public.protect_calendar_invite_identity();
 
 do $$
 begin

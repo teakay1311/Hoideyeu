@@ -336,6 +336,60 @@ export function appendHistoryEvent(
   return newStats;
 }
 
+export function removeHistoryEvents(stats: UserStats, eventIds: string[]): UserStats {
+  const eventIdSet = new Set(eventIds);
+  const itemsToDelete = stats.history.filter(event => eventIdSet.has(event.id));
+  if (itemsToDelete.length === 0) return stats;
+
+  const nextHistory = stats.history.filter(event => !eventIdSet.has(event.id));
+  const progressQuestionIds = new Set(
+    itemsToDelete
+      .filter(event => event.type === 'answered' || event.type === 'skipped')
+      .map(event => event.questionId)
+  );
+  const viewedQuestionIds = new Set(
+    itemsToDelete
+      .filter(event => event.type === 'viewed')
+      .map(event => event.questionId)
+  );
+
+  const nextAnswered = stats.answeredIds.filter(id => !progressQuestionIds.has(id));
+  const nextSkipped = stats.skippedIds.filter(id => !progressQuestionIds.has(id));
+  const nextViewed = stats.viewedIds.filter(id => !viewedQuestionIds.has(id));
+
+  progressQuestionIds.forEach(questionId => {
+    const latestProgressEvent = nextHistory
+      .filter(event => (
+        event.questionId === questionId
+        && (event.type === 'answered' || event.type === 'skipped')
+      ))
+      .sort(
+        (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
+      )[0];
+
+    if (latestProgressEvent?.type === 'answered') {
+      nextAnswered.push(questionId);
+    } else if (latestProgressEvent?.type === 'skipped') {
+      nextSkipped.push(questionId);
+    }
+  });
+
+  viewedQuestionIds.forEach(questionId => {
+    if (nextHistory.some(event => event.questionId === questionId)) {
+      nextViewed.push(questionId);
+    }
+  });
+
+  return {
+    ...stats,
+    answeredIds: [...new Set(nextAnswered)],
+    skippedIds: [...new Set(nextSkipped)],
+    favoriteIds: stats.favoriteIds,
+    viewedIds: [...new Set(nextViewed)],
+    history: nextHistory,
+  };
+}
+
 export function loadLoveCounter(userId: string): LoveCounterData {
   return readJson<LoveCounterData>(
     getUserStorageKey(userId, USER_DATA_KEYS.LOVE_COUNTER),

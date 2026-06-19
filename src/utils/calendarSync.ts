@@ -219,6 +219,7 @@ async function loadOpenInvites(spaceId: string): Promise<CalendarResult<Calendar
     .select('id, space_id, email, invited_by, status, token, created_at, expires_at')
     .eq('space_id', spaceId)
     .eq('status', 'pending')
+    .gte('expires_at', new Date().toISOString())
     .order('created_at', { ascending: false });
 
   if (error) return { ok: false, message: error.message };
