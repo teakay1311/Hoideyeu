@@ -12,6 +12,7 @@ import {
   findCalendarConflicts,
   getCalendarMonthGridDayCount,
   moveCalendarDateKey,
+  shiftCalendarDateKey,
   normalizeCalendarSearch,
   sortCalendarEvents,
   timeRangesOverlap,
@@ -160,6 +161,17 @@ test('moves the selected day across month and year boundaries', () => {
   assert.equal(moveCalendarDateKey('2026-07-01', -1), '2026-06-30');
   assert.equal(moveCalendarDateKey('2026-12-31', 1), '2027-01-01');
   assert.equal(moveCalendarDateKey('2028-02-28', 1), '2028-02-29');
+});
+
+test('shifts duplicated schedule boundaries by the occurrence offset', () => {
+  assert.equal(
+    shiftCalendarDateKey('2026-06-22', '2026-06-19', '2026-06-20'),
+    '2026-06-23'
+  );
+  assert.equal(
+    shiftCalendarDateKey('2026-07-31', '2026-06-19', '2026-06-26'),
+    '2026-08-07'
+  );
 });
 
 test('shows a non-recurring event on every day in its range', () => {

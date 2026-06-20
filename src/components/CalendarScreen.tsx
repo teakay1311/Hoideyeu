@@ -61,6 +61,7 @@ import {
   findCalendarConflicts,
   getCalendarMonthGridDayCount,
   moveCalendarDateKey,
+  shiftCalendarDateKey,
   sortCalendarEvents,
   type CalendarOwnerFilter,
 } from '../utils/calendarFeatures';
@@ -666,6 +667,10 @@ export default function CalendarScreen({
     setDraft({
       ...eventToDraft(event),
       date: occurrenceDate,
+      endDate: shiftCalendarDateKey(event.endDate, event.date, occurrenceDate),
+      recurrenceUntil: event.recurrenceUntil
+        ? shiftCalendarDateKey(event.recurrenceUntil, event.date, occurrenceDate)
+        : '',
     });
     setConflicts([]);
     setIsEventModalOpen(true);

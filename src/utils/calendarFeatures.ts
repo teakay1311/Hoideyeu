@@ -49,6 +49,16 @@ export function moveCalendarDateKey(dateKey: string, amount: number) {
   return toCalendarDateKey(addCalendarDays(parseCalendarDateKey(dateKey), amount));
 }
 
+export function shiftCalendarDateKey(dateKey: string, fromDateKey: string, toDateKey: string) {
+  const from = parseCalendarDateKey(fromDateKey);
+  const to = parseCalendarDateKey(toDateKey);
+  const offsetDays = Math.round((
+    Date.UTC(to.getFullYear(), to.getMonth(), to.getDate())
+    - Date.UTC(from.getFullYear(), from.getMonth(), from.getDate())
+  ) / (24 * 60 * 60 * 1000));
+  return moveCalendarDateKey(dateKey, offsetDays);
+}
+
 function getIsoWeekday(dateKey: string) {
   const day = parseCalendarDateKey(dateKey).getDay();
   return day === 0 ? 7 : day;

@@ -75,8 +75,17 @@ export default function HistoryScreen({
     }
   }, [mappedEvents, activeTab]);
 
-  const favoriteEventCount = useMemo(() => {
-    return mappedEvents.filter(e => e.type === 'favorite_added').length;
+  const historyEventCounts = useMemo(() => {
+    return mappedEvents.reduce(
+      (counts, event) => {
+        if (event.type === 'answered') counts.answered += 1;
+        if (event.type === 'skipped') counts.skipped += 1;
+        if (event.type === 'viewed') counts.viewed += 1;
+        if (event.type === 'favorite_added') counts.favorites += 1;
+        return counts;
+      },
+      { answered: 0, skipped: 0, viewed: 0, favorites: 0 }
+    );
   }, [mappedEvents]);
 
   // Calculations for custom SVG charts (Stage breakdown)
@@ -300,7 +309,7 @@ export default function HistoryScreen({
               : 'bg-zinc-50 hover:bg-zinc-100 text-zinc-500 dark:bg-zinc-900 dark:text-zinc-400'
           }`}
         >
-          {t('tab_answered')} ({stats.answeredIds.length})
+          {t('tab_answered')} ({historyEventCounts.answered})
         </button>
         <button
           onClick={() => { audioSynth.playPop(); setActiveTab('skipped'); setSelectedIds([]); }}
@@ -310,7 +319,7 @@ export default function HistoryScreen({
               : 'bg-zinc-50 hover:bg-zinc-100 text-zinc-500 dark:bg-zinc-900 dark:text-zinc-400'
           }`}
         >
-          {t('tab_skipped')} ({stats.skippedIds.length})
+          {t('tab_skipped')} ({historyEventCounts.skipped})
         </button>
         <button
           onClick={() => { audioSynth.playPop(); setActiveTab('viewed'); setSelectedIds([]); }}
@@ -320,7 +329,7 @@ export default function HistoryScreen({
               : 'bg-zinc-50 hover:bg-zinc-100 text-zinc-500 dark:bg-zinc-900 dark:text-zinc-400'
           }`}
         >
-          {t('tab_viewed')} ({stats.viewedIds.length})
+          {t('tab_viewed')} ({historyEventCounts.viewed})
         </button>
         <button
           onClick={() => { audioSynth.playPop(); setActiveTab('favorites'); setSelectedIds([]); }}
@@ -330,7 +339,7 @@ export default function HistoryScreen({
               : 'bg-zinc-50 hover:bg-zinc-100 text-zinc-500 dark:bg-zinc-900 dark:text-zinc-400'
           }`}
         >
-          {t('tab_favorites')} ({favoriteEventCount})
+          {t('tab_favorites')} ({historyEventCounts.favorites})
         </button>
       </div>
 

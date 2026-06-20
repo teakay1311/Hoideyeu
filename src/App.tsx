@@ -444,23 +444,29 @@ export default function App() {
         if (cloudRecord) {
           const pendingMutations = loadCloudMutationQueue(authIdentity.storageUserId);
           const cloudSnapshot = cloudRecord.snapshot;
-          const localIsNewer =
-            localHasData &&
-            getSnapshotTime(localSnapshot.updatedAt) > getSnapshotTime(cloudSnapshot.updatedAt);
+          const localSettingsIsNewer =
+            getSnapshotTime(localSnapshot.settingsUpdatedAt) >
+            getSnapshotTime(cloudSnapshot.settingsUpdatedAt);
+          const localProfileIsNewer =
+            getSnapshotTime(localSnapshot.profileUpdatedAt) >
+            getSnapshotTime(cloudSnapshot.profileUpdatedAt);
+          const localStatsIsNewer =
+            getSnapshotTime(localSnapshot.statsUpdatedAt) >
+            getSnapshotTime(cloudSnapshot.statsUpdatedAt);
           const localCounterIsNewer =
             getSnapshotTime(localSnapshot.loveCounterUpdatedAt) >
             getSnapshotTime(cloudSnapshot.loveCounterUpdatedAt);
-
-          if (pendingMutations.length === 0 && localIsNewer) {
-            queueSnapshotSections(authIdentity, localSnapshot);
-          } else if (pendingMutations.length === 0 && localCounterIsNewer) {
-            appendCloudMutation(
-              authIdentity.storageUserId,
-              createCloudMutation('replace_love_counter', {
-                loveCounter: localSnapshot.loveCounter,
-                loveCounterUpdatedAt: localSnapshot.loveCounterUpdatedAt,
-              })
+          const hasNewerLocalSection =
+            localHasData &&
+            (
+              localSettingsIsNewer
+              || localProfileIsNewer
+              || localStatsIsNewer
+              || localCounterIsNewer
             );
+
+          if (pendingMutations.length === 0 && hasNewerLocalSection) {
+            queueSnapshotSections(authIdentity, localSnapshot, localStatsIsNewer);
           }
 
           if (loadCloudMutationQueue(authIdentity.storageUserId).length > 0) {

@@ -180,7 +180,7 @@ export default function SettingsScreen({
             </span>
             <div className="space-y-1 min-w-0 flex-1">
               <span className="block text-base font-bold text-zinc-800 dark:text-zinc-100 leading-none">{profile.name}</span>
-              <span className="block text-sm text-zinc-500 dark:text-zinc-400 font-mono leading-snug break-all">
+              <span className={`block text-sm text-zinc-500 dark:text-zinc-400 font-mono leading-snug ${isAuthenticated ? 'break-all' : 'break-words'}`}>
                 {isAuthenticated
                   ? (authIdentity.email || authIdentity.label)
                   : (lang === 'en' ? 'Guest data on this device' : 'Dữ liệu khách trên thiết bị này')}
