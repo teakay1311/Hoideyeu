@@ -135,6 +135,10 @@ body {
   height: auto;
 }
 
+.calendar-selected-day-panel {
+  min-height: 100px;
+}
+
 .calendar-month-grid--5 {
   grid-template-rows: repeat(5, minmax(52px, auto));
 }
@@ -164,16 +168,20 @@ body {
 }
 
 @media (min-width: 1024px) {
-  .calendar-month-panel {
+  .calendar-month-panel--list {
     height: clamp(680px, calc(100dvh - 10rem), 880px);
   }
 
   .calendar-month-grid--5 {
-    grid-template-rows: repeat(5, minmax(0, 1fr));
+    grid-template-rows: repeat(5, minmax(88px, auto));
   }
 
   .calendar-month-grid--6 {
-    grid-template-rows: repeat(6, minmax(0, 1fr));
+    grid-template-rows: repeat(6, minmax(88px, auto));
+  }
+
+  .calendar-selected-day-panel {
+    min-height: 140px;
   }
 }
 

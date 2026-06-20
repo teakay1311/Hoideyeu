@@ -722,7 +722,7 @@ export default function LoveCounterScreen({ data, settings, isLocalOnly = false,
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
           <form
             onSubmit={handleSaveAnniversary}
-            className="w-full max-w-sm overflow-hidden rounded-3xl border border-zinc-100 bg-white shadow-2xl animate-fade-in dark:border-zinc-800 dark:bg-zinc-900"
+            className="w-full max-w-sm max-h-[calc(100dvh-2rem)] overflow-x-hidden overflow-y-auto overscroll-contain rounded-3xl border border-zinc-100 bg-white shadow-2xl animate-fade-in dark:border-zinc-800 dark:bg-zinc-900"
             role="dialog"
             aria-modal="true"
             aria-labelledby="anniversary-modal-title"

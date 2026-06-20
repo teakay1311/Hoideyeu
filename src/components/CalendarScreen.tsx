@@ -64,7 +64,9 @@ import {
 } from '../utils/calendarFeatures';
 import {
   areCalendarMemberColorsUnique,
-  CALENDAR_MEMBER_COLORS,
+  CALENDAR_BRIGHT_MEMBER_COLORS,
+  CALENDAR_DEEP_MEMBER_COLORS,
+  getCalendarColorErrorMessage,
   getReadableTextColor,
   isHexColor,
 } from '../utils/calendarAppearance';
@@ -696,7 +698,8 @@ export default function CalendarScreen({
     const result = await updateCalendarMemberColors(authIdentity, spaceId, colorDrafts);
     setIsSavingColors(false);
     if (result.ok === false) {
-      setColorError(result.message);
+      console.warn('Failed to update calendar member colors:', result.message);
+      setColorError(getCalendarColorErrorMessage(result.message, lang));
       return;
     }
 
@@ -1005,7 +1008,7 @@ export default function CalendarScreen({
       )}
 
       <section
-        className="calendar-month-panel flex min-h-0 flex-col overflow-hidden rounded-[24px] border border-zinc-200/70 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-soft"
+        className={`calendar-month-panel calendar-month-panel--${viewMode} flex min-h-0 flex-col overflow-hidden rounded-[24px] border border-zinc-200/70 dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-soft`}
       >
         <div className="shrink-0 flex flex-col gap-3 border-b border-zinc-200/70 dark:border-zinc-800 p-3 lg:p-4">
           <div className="flex flex-col gap-3 xl:flex-row xl:items-start xl:justify-between">
@@ -1156,7 +1159,7 @@ export default function CalendarScreen({
         </div>
 
         {viewMode === 'calendar' ? (
-          <div className="flex min-h-0 flex-1 flex-col">
+          <div className="calendar-month-view flex flex-none flex-col">
             <div className="grid shrink-0 grid-cols-7 border-b border-zinc-200/70 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-950/40">
               {WEEKDAY_LABELS[lang].map((label, index) => (
                 <div
@@ -1170,7 +1173,7 @@ export default function CalendarScreen({
               ))}
             </div>
 
-            <div className={`calendar-month-grid calendar-month-grid--${visibleWeekCount} grid min-h-0 flex-1 grid-cols-7`}>
+            <div className={`calendar-month-grid calendar-month-grid--${visibleWeekCount} grid flex-none grid-cols-7`}>
               {visibleDays.map((day, index) => {
                 const dayOccurrences = occurrencesByDate[day.key] || [];
                 const hasImportantOccurrence = dayOccurrences.some(({ event }) => event.isImportant);
@@ -1323,7 +1326,7 @@ export default function CalendarScreen({
         )}
 
         {viewMode === 'calendar' && (
-          <div className="shrink-0 border-t border-zinc-200/70 dark:border-zinc-800 bg-white/95 dark:bg-zinc-900/95 px-3 py-2 lg:px-4">
+          <div className="calendar-selected-day-panel shrink-0 border-t border-zinc-200/70 dark:border-zinc-800 bg-white/95 dark:bg-zinc-900/95 px-3 py-2 lg:px-4">
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0">
                 <h3 className="truncate text-sm font-black text-zinc-900 dark:text-zinc-100">
@@ -1359,7 +1362,7 @@ export default function CalendarScreen({
                     key={`${event.id}-${dateKey}-detail`}
                     type="button"
                     onClick={() => openOccurrenceDetail(event, dateKey)}
-                    className="min-w-[236px] max-w-[340px] flex-1 rounded-xl border border-zinc-100 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-950/40 px-3 py-3 text-left transition-colors hover:border-rose-100 hover:bg-rose-50/40 dark:hover:bg-zinc-950 cursor-pointer"
+                    className="min-h-[68px] min-w-[236px] max-w-[340px] flex-1 rounded-xl border border-zinc-100 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-950/40 px-3 py-3 text-left transition-colors hover:border-rose-100 hover:bg-rose-50/40 dark:hover:bg-zinc-950 cursor-pointer"
                   >
                     <div className="flex items-start gap-2">
                       <span className="mt-1 h-2.5 w-2.5 rounded-full shrink-0" style={{ backgroundColor: getEventDisplayColor(event) }} />
@@ -1885,29 +1888,37 @@ export default function CalendarScreen({
                         {isCurrentUser ? (isEnglish ? 'You' : 'Bạn') : (isEnglish ? 'Partner' : 'Người ấy')}
                       </span>
                     </div>
-                    <div className="grid grid-cols-5 gap-2 sm:grid-cols-10">
-                      {CALENDAR_MEMBER_COLORS.map(color => {
-                        const isSelected = selectedColor.toLowerCase() === color.toLowerCase();
-                        return (
-                          <button
-                            key={color}
-                            type="button"
-                            onClick={() => {
-                              audioSynth.playPop();
-                              handleChooseMemberColor(member.userId, color);
-                            }}
-                            className={`relative aspect-square min-h-9 rounded-full border-2 transition-transform hover:scale-105 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-300 ${
-                              isSelected ? 'border-zinc-900 ring-2 ring-white dark:border-white dark:ring-zinc-950' : 'border-transparent'
-                            }`}
-                            style={{ backgroundColor: color }}
-                            aria-label={`${member.displayName}: ${color}`}
-                            aria-pressed={isSelected}
-                          >
-                            {isSelected && <Check className="absolute inset-0 m-auto h-4 w-4" style={{ color: getReadableTextColor(color) }} />}
-                          </button>
-                        );
-                      })}
-                    </div>
+                    {([
+                      [isEnglish ? 'Bright' : 'Tươi sáng', CALENDAR_BRIGHT_MEMBER_COLORS],
+                      [isEnglish ? 'Deep' : 'Đậm', CALENDAR_DEEP_MEMBER_COLORS],
+                    ] as const).map(([groupLabel, colors]) => (
+                      <div key={groupLabel} className="space-y-2">
+                        <span className="block text-[11px] font-black uppercase text-zinc-400">{groupLabel}</span>
+                        <div className={`grid gap-2 ${colors.length <= 9 ? 'grid-cols-5 sm:grid-cols-9' : 'grid-cols-5 sm:grid-cols-10'}`}>
+                          {colors.map(color => {
+                            const isSelected = selectedColor.toLowerCase() === color.toLowerCase();
+                            return (
+                              <button
+                                key={color}
+                                type="button"
+                                onClick={() => {
+                                  audioSynth.playPop();
+                                  handleChooseMemberColor(member.userId, color);
+                                }}
+                                className={`relative aspect-square min-h-9 rounded-full border-2 transition-transform hover:scale-105 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-300 ${
+                                  isSelected ? 'border-zinc-900 ring-2 ring-white dark:border-white dark:ring-zinc-950' : 'border-transparent'
+                                }`}
+                                style={{ backgroundColor: color }}
+                                aria-label={`${member.displayName}: ${color}`}
+                                aria-pressed={isSelected}
+                              >
+                                {isSelected && <Check className="absolute inset-0 m-auto h-4 w-4" style={{ color: getReadableTextColor(color) }} />}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    ))}
                   </fieldset>
                 );
               })}

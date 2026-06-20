@@ -328,7 +328,9 @@ begin
     into next_color
     from unnest(array[
       '#e11d48', '#0f766e', '#4f46e5', '#b45309', '#7e22ce',
-      '#15803d', '#0369a1', '#be185d', '#c2410c', '#4338ca'
+      '#15803d', '#0369a1', '#be185d', '#c2410c', '#4338ca',
+      '#f43f5e', '#fb7185', '#f472b6', '#fb923c', '#fbbf24',
+      '#84cc16', '#2dd4bf', '#38bdf8', '#a78bfa'
     ]::text[]) with ordinality as candidate(color, position)
     where not exists (
       select 1
@@ -365,6 +367,7 @@ set search_path = public
 as $$
 declare
   member_count integer;
+  provided_count integer;
   matched_count integer;
   updated_count integer;
 begin
@@ -381,13 +384,16 @@ begin
   from public.calendar_members
   where space_id = target_space_id;
 
+  select count(*) into provided_count
+  from jsonb_each_text(colors_by_user_id);
+
   select count(*) into matched_count
   from jsonb_each_text(colors_by_user_id) colors
   join public.calendar_members cm
     on cm.space_id = target_space_id
    and cm.user_id::text = colors.key;
 
-  if jsonb_object_length(colors_by_user_id) <> member_count or matched_count <> member_count then
+  if provided_count <> member_count or matched_count <> member_count then
     raise exception 'Calendar colors must include every member exactly once';
   end if;
   if exists (
