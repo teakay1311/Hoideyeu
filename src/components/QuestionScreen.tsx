@@ -524,7 +524,7 @@ export default function QuestionScreen({
                 <button
                   onClick={handleBack}
                   disabled={currIndex === 0}
-                  className={`min-h-12 p-3 border rounded-[18px] flex items-center justify-center transition-all cursor-pointer ${
+                  className={`min-h-12 min-w-0 p-3 border rounded-[18px] flex items-center justify-center transition-all cursor-pointer ${
                     currIndex === 0
                       ? 'border-zinc-100 text-zinc-300 opacity-40 cursor-not-allowed dark:border-zinc-900 dark:text-zinc-700'
                       : 'border-zinc-200 bg-white hover:bg-zinc-50 text-zinc-600 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400 shadow-soft'
@@ -537,7 +537,7 @@ export default function QuestionScreen({
                 {/* 2. Bỏ qua option */}
                 <button
                   onClick={handleSkip}
-                  className="min-h-12 py-3 px-3 border border-zinc-200 bg-white hover:bg-zinc-50 text-zinc-600 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400 text-center text-sm font-extrabold rounded-[18px] transition-all shadow-soft cursor-pointer"
+                  className="min-h-12 min-w-0 py-3 px-3 border border-zinc-200 bg-white hover:bg-zinc-50 text-zinc-600 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400 text-center text-sm font-extrabold rounded-[18px] transition-all shadow-soft cursor-pointer"
                 >
                   {lang === 'en' ? "Skip Question 👀" : "Bỏ qua câu này 👀"}
                 </button>
@@ -545,7 +545,7 @@ export default function QuestionScreen({
                 {/* 3. Đã trả lời Check button */}
                 <button
                   onClick={handleMarkAnswered}
-                  className="min-h-12 py-3 px-3 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 focus:ring-2 focus:ring-emerald-200 text-white text-center text-sm font-extrabold rounded-[18px] transition-all shadow-soft flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="min-h-12 min-w-0 py-3 px-3 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 focus:ring-2 focus:ring-emerald-200 text-white text-center text-sm font-extrabold rounded-[18px] transition-all shadow-soft flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <Check className="w-4 h-4 text-white" />
                   {lang === 'en' ? "Answered ✓" : "Đã trả lời! ✓"}
@@ -554,7 +554,7 @@ export default function QuestionScreen({
                 {/* 4. Câu tiếp theo trigger if you just want to progress without marking */}
                 <button
                   onClick={handleNext}
-                  className="min-h-12 py-3 px-3 bg-zinc-50 hover:bg-zinc-100 dark:bg-zinc-900 dark:hover:bg-zinc-800 select-none text-zinc-600 dark:text-zinc-300 text-sm font-bold rounded-[18px] border border-zinc-200 dark:border-zinc-800 flex items-center justify-center gap-1 transition-colors cursor-pointer col-span-2 sm:col-span-1"
+                  className="min-h-12 min-w-0 py-3 px-3 bg-zinc-50 hover:bg-zinc-100 dark:bg-zinc-900 dark:hover:bg-zinc-800 select-none text-zinc-600 dark:text-zinc-300 text-sm font-bold rounded-[18px] border border-zinc-200 dark:border-zinc-800 flex items-center justify-center gap-1 transition-colors cursor-pointer col-span-2 sm:col-span-1"
                 >
                   {lang === 'en' ? 'Next Question' : 'Câu tiếp theo'}
                   <ChevronRight className="w-4 h-4" />
@@ -563,7 +563,7 @@ export default function QuestionScreen({
                 {/* 5. Lưu câu hỏi bookmark hearts toggle */}
                 <button
                   onClick={handleToggleFavorite}
-                  className={`min-h-12 p-3 border rounded-[18px] flex items-center justify-center transition-all cursor-pointer col-span-2 sm:col-span-1 ${
+                  className={`min-h-12 min-w-0 p-3 border rounded-[18px] flex items-center justify-center transition-all cursor-pointer col-span-2 sm:col-span-1 ${
                     isFavorited
                       ? 'bg-rose-500 border-rose-500 text-white shadow-soft'
                       : 'border-zinc-200 bg-white hover:bg-red-50/50 text-red-400 dark:border-zinc-800 dark:bg-zinc-900'

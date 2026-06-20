@@ -662,31 +662,31 @@ export default function LoveCounterScreen({ data, settings, isLocalOnly = false,
                 const anniversary = (data.customAnniversaries || []).find(item => item.id === milestone.sourceId);
                 if (anniversary) openAnniversaryModal(anniversary);
               }}
-              className={`p-4 bg-white dark:bg-zinc-900 border rounded-2xl flex items-center justify-between gap-4 transition-all hover:bg-zinc-50 dark:hover:bg-zinc-950/40 ${milestone.sourceId ? 'cursor-pointer focus:outline-none focus:ring-2 focus:ring-rose-300' : ''} ${
+              className={`min-w-0 p-4 bg-white dark:bg-zinc-900 border rounded-2xl flex items-center justify-between gap-4 transition-all hover:bg-zinc-50 dark:hover:bg-zinc-950/40 ${milestone.sourceId ? 'cursor-pointer focus:outline-none focus:ring-2 focus:ring-rose-300' : ''} ${
                 milestone.isToday 
                   ? 'border-rose-400 bg-rose-500/[0.03] dark:border-rose-900/50' 
                   : 'border-zinc-100 dark:border-zinc-800'
               }`}
             >
-              <div className="flex items-center gap-3">
-                <div className={`p-2.5 rounded-xl border ${
+              <div className="flex min-w-0 items-center gap-3">
+                <div className={`shrink-0 p-2.5 rounded-xl border ${
                   milestone.isToday 
                     ? 'bg-rose-500/15 text-rose-500 border-rose-300' 
                     : 'bg-rose-50/50 border-rose-100/20 text-rose-500 dark:bg-rose-950/25 dark:border-rose-900/30 dark:text-rose-400'
                 }`}>
                   {milestone.type.startsWith('birthday') ? <Gift className="w-4.5 h-4.5" /> : <Sparkles className="w-4.5 h-4.5" />}
                 </div>
-                <div className="space-y-1">
-                  <span className="block text-base font-black text-zinc-900 dark:text-zinc-100 leading-none">
+                <div className="min-w-0 space-y-1">
+                  <span className="block break-words text-base font-black text-zinc-900 dark:text-zinc-100 leading-tight">
                     {milestone.title}
                   </span>
-                  <span className="block text-sm text-zinc-500 dark:text-zinc-400 font-semibold leading-snug">
+                  <span className="block break-words text-sm text-zinc-500 dark:text-zinc-400 font-semibold leading-snug">
                     {milestone.subtitle}
                   </span>
                 </div>
               </div>
 
-              <div className="text-right">
+              <div className="shrink-0 text-right">
                 <span className={`text-sm font-mono font-bold leading-none block ${
                   milestone.isToday ? 'text-rose-500 font-extrabold animate-pulse' : 'text-zinc-600 dark:text-zinc-300'
                 }`}>
@@ -754,16 +754,18 @@ export default function LoveCounterScreen({ data, settings, isLocalOnly = false,
               </label>
               <label className="block space-y-1.5" htmlFor="anniversary-date-input">
                 <span className="text-xs font-black uppercase text-zinc-500">{t('anniversary_date')}</span>
-                <input
-                  id="anniversary-date-input"
-                  type="date"
-                  value={anniversaryDate}
-                  onChange={(event) => {
-                    setAnniversaryDate(event.target.value);
-                    setAnniversaryError('');
-                  }}
-                  className="block w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-3 text-base font-semibold text-zinc-900 outline-none focus:border-rose-400 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100"
-                />
+                <div className="native-picker-shell rounded-xl border border-zinc-200 bg-zinc-50 text-zinc-900 focus-within:border-rose-400 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100">
+                  <input
+                    id="anniversary-date-input"
+                    type="date"
+                    value={anniversaryDate}
+                    onChange={(event) => {
+                      setAnniversaryDate(event.target.value);
+                      setAnniversaryError('');
+                    }}
+                    className="native-picker-control px-3 py-3 text-base font-semibold outline-none"
+                  />
+                </div>
               </label>
               <p className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">
                 {lang === 'en' ? 'This anniversary repeats every year.' : 'Ngày kỷ niệm này sẽ được nhắc lại hằng năm.'}
@@ -831,13 +833,15 @@ export default function LoveCounterScreen({ data, settings, isLocalOnly = false,
 
                   <div className="space-y-1">
                     <label htmlFor="partner-a-birthday-input" className="text-xs font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-wide">{t('edit_birthday')}</label>
-                    <input
-                      id="partner-a-birthday-input"
-                      type="date"
-                      className="block w-full min-w-0 max-w-full box-border appearance-none px-3 py-2.5 text-sm font-semibold bg-white dark:bg-zinc-900 text-zinc-800 dark:text-zinc-100 border border-zinc-200 dark:border-zinc-800 rounded-xl outline-none focus:border-rose-400"
-                      value={partnerABirthday}
-                      onChange={(e) => setPartnerABirthday(e.target.value)}
-                    />
+                    <div className="native-picker-shell rounded-xl border border-zinc-200 bg-white text-zinc-800 focus-within:border-rose-400 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100">
+                      <input
+                        id="partner-a-birthday-input"
+                        type="date"
+                        className="native-picker-control px-3 py-2.5 text-sm font-semibold outline-none"
+                        value={partnerABirthday}
+                        onChange={(e) => setPartnerABirthday(e.target.value)}
+                      />
+                    </div>
                   </div>
 
                   {/* Upload photo representation */}
@@ -891,13 +895,15 @@ export default function LoveCounterScreen({ data, settings, isLocalOnly = false,
 
                   <div className="space-y-1">
                     <label htmlFor="partner-b-birthday-input" className="text-xs font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-wide">{t('edit_birthday')}</label>
-                    <input
-                      id="partner-b-birthday-input"
-                      type="date"
-                      className="block w-full min-w-0 max-w-full box-border appearance-none px-3 py-2.5 text-sm font-semibold bg-white dark:bg-zinc-900 text-zinc-800 dark:text-zinc-100 border border-zinc-200 dark:border-zinc-800 rounded-xl outline-none focus:border-rose-400"
-                      value={partnerBBirthday}
-                      onChange={(e) => setPartnerBBirthday(e.target.value)}
-                    />
+                    <div className="native-picker-shell rounded-xl border border-zinc-200 bg-white text-zinc-800 focus-within:border-rose-400 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100">
+                      <input
+                        id="partner-b-birthday-input"
+                        type="date"
+                        className="native-picker-control px-3 py-2.5 text-sm font-semibold outline-none"
+                        value={partnerBBirthday}
+                        onChange={(e) => setPartnerBBirthday(e.target.value)}
+                      />
+                    </div>
                   </div>
 
                   {/* Upload photo representation for B */}
@@ -936,13 +942,13 @@ export default function LoveCounterScreen({ data, settings, isLocalOnly = false,
                   <label htmlFor="love-start-date-input" className="text-xs font-bold text-rose-500 uppercase tracking-wider block">
                     {t('start_love_date')}
                   </label>
-                  <div className="relative min-w-0">
-                    <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-rose-400" />
+                  <div className="native-picker-shell relative rounded-xl border border-rose-200 bg-white text-zinc-800 focus-within:border-rose-400 focus-within:ring-1 focus-within:ring-rose-300 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100">
+                    <Calendar className="pointer-events-none absolute left-3 top-1/2 z-10 w-4 -translate-y-1/2 text-rose-400" />
                     <input
                       id="love-start-date-input"
                       type="date"
                       required
-                      className="block w-full min-w-0 max-w-full box-border appearance-none pl-9 pr-3 py-3 text-sm font-bold bg-white dark:bg-zinc-900 text-zinc-800 dark:text-zinc-100 border border-rose-200 dark:border-zinc-800 rounded-xl outline-none focus:border-rose-400 focus:ring-1 focus:ring-rose-300"
+                      className="native-picker-control py-3 pl-9 pr-3 text-sm font-bold outline-none"
                       value={startDate}
                       onChange={(e) => setStartDate(e.target.value)}
                     />

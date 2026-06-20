@@ -15,7 +15,15 @@ body {
   overflow-x: hidden;
 }
 
-#calendar-event-modal-form .calendar-native-picker {
+.native-picker-shell {
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  overflow: hidden;
+}
+
+.native-picker-control {
   display: block;
   box-sizing: border-box;
   inline-size: 100%;
@@ -25,24 +33,39 @@ body {
   min-width: 0;
   max-width: 100%;
   -webkit-min-logical-width: 0;
-  overflow: hidden;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: inherit;
 }
 
-#calendar-event-modal-form .calendar-native-picker::-webkit-date-and-time-value,
-#calendar-event-modal-form .calendar-native-picker::-webkit-datetime-edit,
-#calendar-event-modal-form .calendar-native-picker::-webkit-datetime-edit-fields-wrapper {
+.native-picker-control::-webkit-date-and-time-value,
+.native-picker-control::-webkit-datetime-edit,
+.native-picker-control::-webkit-datetime-edit-fields-wrapper {
   min-width: 0;
   max-width: 100%;
 }
 
-#calendar-event-modal-form .calendar-native-picker::-webkit-date-and-time-value {
+.native-picker-control::-webkit-date-and-time-value {
   width: 100%;
   text-align: left;
 }
 
-#calendar-event-modal-form .calendar-native-picker::-webkit-datetime-edit {
+.native-picker-control::-webkit-datetime-edit {
   overflow: hidden;
   padding: 0;
+}
+
+.native-picker-control::-webkit-calendar-picker-indicator {
+  flex: 0 0 auto;
+  margin: 0;
+  padding-left: 0.25rem;
+}
+
+@supports (-webkit-touch-callout: none) {
+  .native-picker-control {
+    width: -webkit-fill-available;
+  }
 }
 
 @media (max-width: 639px) {

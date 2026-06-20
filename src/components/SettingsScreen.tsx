@@ -179,7 +179,7 @@ export default function SettingsScreen({
               {profile.avatar}
             </span>
             <div className="space-y-1 min-w-0 flex-1">
-              <span className="block text-base font-bold text-zinc-800 dark:text-zinc-100 leading-none">{profile.name}</span>
+              <span className="block min-w-0 text-base font-bold leading-tight text-zinc-800 [overflow-wrap:anywhere] dark:text-zinc-100">{profile.name}</span>
               <span className={`block text-sm text-zinc-500 dark:text-zinc-400 font-mono leading-snug ${isAuthenticated ? 'break-all' : 'break-words'}`}>
                 {isAuthenticated
                   ? (authIdentity.email || authIdentity.label)
@@ -397,14 +397,16 @@ export default function SettingsScreen({
         </div>
 
         {settings.notificationEnabled && (
-          <div className="p-3 bg-zinc-50 dark:bg-zinc-950/70 border border-zinc-100 dark:border-zinc-800/80 rounded-2xl flex items-center justify-between">
-            <span className="text-sm font-semibold text-zinc-600 dark:text-zinc-400">{t('reminder_time')}</span>
-            <input
-              type="time"
-              value={settings.dailyReminderTime}
-              onChange={(e) => handleChangeReminderTime(e.target.value)}
-              className="px-3 py-1.5 text-sm font-black font-mono border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-800 dark:text-zinc-100 rounded-lg outline-none focus:border-rose-400"
-            />
+          <div className="grid min-w-0 grid-cols-1 gap-2 rounded-2xl border border-zinc-100 bg-zinc-50 p-3 min-[360px]:grid-cols-[minmax(0,1fr)_9rem] min-[360px]:items-center dark:border-zinc-800/80 dark:bg-zinc-950/70">
+            <span className="min-w-0 text-sm font-semibold text-zinc-600 dark:text-zinc-400">{t('reminder_time')}</span>
+            <div className="native-picker-shell rounded-lg border border-zinc-200 bg-white text-zinc-800 focus-within:border-rose-400 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100">
+              <input
+                type="time"
+                value={settings.dailyReminderTime}
+                onChange={(e) => handleChangeReminderTime(e.target.value)}
+                className="native-picker-control px-3 py-1.5 text-sm font-black font-mono outline-none"
+              />
+            </div>
           </div>
         )}
       </div>

@@ -122,8 +122,8 @@ export default function HomeScreen({
           <div className="space-y-1.5 min-w-0">
             <span className="text-red-100 text-base font-black tracking-wider uppercase">{greetingText}</span>
             <div className="flex items-center gap-2.5 min-w-0">
-              <h2 className="font-serif text-3xl lg:text-5xl font-black tracking-tight">{profile.name}</h2>
-              <span className="text-3xl filter drop-shadow animate-bounce cursor-pointer" onClick={onEditProfile} title={t('edit_profile')}>
+              <h2 className="min-w-0 font-serif text-3xl lg:text-5xl font-black leading-tight tracking-tight [overflow-wrap:anywhere]">{profile.name}</h2>
+              <span className="shrink-0 text-3xl filter drop-shadow animate-bounce cursor-pointer" onClick={onEditProfile} title={t('edit_profile')}>
                 {profile.avatar}
               </span>
             </div>
@@ -187,7 +187,7 @@ export default function HomeScreen({
                   audioSynth.playPop();
                   setSelectedLevel(level);
                 }}
-                className={`px-3 py-2 text-xs sm:text-sm font-black rounded-xl transition-all cursor-pointer ${
+                className={`min-w-0 px-1.5 py-2 text-xs leading-tight sm:px-3 sm:text-sm font-black rounded-xl transition-all cursor-pointer ${
                   selectedLevel === level
                     ? 'bg-white dark:bg-zinc-950 text-rose-500 shadow-soft'
                     : 'text-zinc-500 dark:text-zinc-400 hover:text-rose-500'
