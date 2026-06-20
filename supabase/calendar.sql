@@ -470,6 +470,91 @@ create trigger protect_calendar_invite_identity
 before update on public.calendar_invites
 for each row execute function public.protect_calendar_invite_identity();
 
+create or replace function public.accept_calendar_invite(
+  invite_id uuid,
+  member_display_name text
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  target_invite public.calendar_invites%rowtype;
+  current_email text;
+begin
+  if auth.uid() is null then
+    raise exception 'Authentication is required';
+  end if;
+
+  current_email := lower(coalesce(auth.jwt() ->> 'email', ''));
+  if current_email = '' then
+    raise exception 'A verified account email is required';
+  end if;
+
+  select *
+  into target_invite
+  from public.calendar_invites
+  where id = invite_id
+  for update;
+
+  if not found then
+    raise exception 'Calendar invitation was not found';
+  end if;
+  if lower(target_invite.email) <> current_email then
+    raise exception 'This invitation belongs to another email';
+  end if;
+
+  if target_invite.status = 'accepted' and exists (
+    select 1
+    from public.calendar_members cm
+    where cm.space_id = target_invite.space_id
+      and cm.user_id = auth.uid()
+  ) then
+    return target_invite.space_id;
+  end if;
+  if target_invite.status not in ('pending', 'accepted') then
+    raise exception 'This invitation is no longer pending';
+  end if;
+  if target_invite.status = 'pending' and target_invite.expires_at < now() then
+    raise exception 'This invitation has expired';
+  end if;
+
+  perform pg_advisory_xact_lock(hashtextextended(target_invite.space_id::text, 0));
+
+  insert into public.calendar_members (
+    space_id,
+    user_id,
+    email,
+    display_name,
+    color,
+    role
+  )
+  values (
+    target_invite.space_id,
+    auth.uid(),
+    current_email,
+    nullif(trim(member_display_name), ''),
+    '',
+    'member'
+  )
+  on conflict (space_id, user_id) do update
+  set email = excluded.email,
+      display_name = coalesce(excluded.display_name, public.calendar_members.display_name);
+
+  if target_invite.status = 'pending' then
+    update public.calendar_invites
+    set status = 'accepted'
+    where id = target_invite.id;
+  end if;
+
+  return target_invite.space_id;
+end;
+$$;
+
+revoke all on function public.accept_calendar_invite(uuid, text) from public;
+grant execute on function public.accept_calendar_invite(uuid, text) to authenticated;
+
 do $$
 begin
   if not exists (

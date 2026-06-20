@@ -5,13 +5,14 @@
 
 import type { AuthIdentity } from './auth';
 import { supabase } from '../lib/supabase';
+import type { CloudMutation } from './cloudMutations';
 import {
   DEFAULT_LOVE_COUNTER,
   DEFAULT_SETTINGS,
   DEFAULT_STATS,
   createDefaultProfile,
   isDefaultLoveCounter,
-  UserDataSnapshot,
+  type UserDataSnapshot,
 } from './storage';
 import { normalizeLoveCounterData } from './loveCounter';
 
@@ -22,6 +23,7 @@ type CloudRow = {
   profile: unknown;
   stats: unknown;
   love_counter: unknown;
+  revision: number | string | null;
   updated_at: string | null;
 };
 
@@ -29,6 +31,11 @@ type CloudLoveCounterPayload = Partial<typeof DEFAULT_LOVE_COUNTER> & {
   _updatedAt?: string;
   updatedAt?: string;
 };
+
+export interface VersionedCloudSnapshot {
+  snapshot: UserDataSnapshot;
+  revision: number;
+}
 
 type CloudSyncResult<T> =
   | { ok: true; data: T }
@@ -41,7 +48,7 @@ function canSyncCloud(identity: AuthIdentity | null): identity is Extract<AuthId
 function normalizeCloudSnapshot(
   identity: Extract<AuthIdentity, { kind: 'authenticated' }>,
   row: CloudRow
-): UserDataSnapshot {
+): VersionedCloudSnapshot {
   const loveCounterPayload = (row.love_counter || {}) as CloudLoveCounterPayload;
   const { _updatedAt, updatedAt: embeddedUpdatedAt, ...loveCounterData } = loveCounterPayload;
   const rowUpdatedAt = row.updated_at || new Date(0).toISOString();
@@ -52,44 +59,44 @@ function normalizeCloudSnapshot(
     (isDefaultLoveCounter(normalizedLoveCounter) ? new Date(0).toISOString() : rowUpdatedAt);
 
   return {
-    settings: { ...DEFAULT_SETTINGS, ...(row.settings as object) },
-    profile: {
-      ...createDefaultProfile(identity.storageUserId, identity.email, identity.displayName),
-      ...(row.profile as object),
-      userId: identity.storageUserId,
-      email: identity.email || (row.profile as { email?: string } | null)?.email,
+    revision: Number(row.revision || 0),
+    snapshot: {
+      settings: { ...DEFAULT_SETTINGS, ...(row.settings as object) },
+      profile: {
+        ...createDefaultProfile(identity.storageUserId, identity.email, identity.displayName),
+        ...(row.profile as object),
+        userId: identity.storageUserId,
+        email: identity.email || (row.profile as { email?: string } | null)?.email,
+      },
+      stats: { ...DEFAULT_STATS, ...(row.stats as object) },
+      loveCounter: normalizedLoveCounter,
+      loveCounterUpdatedAt,
+      updatedAt: rowUpdatedAt,
     },
-    stats: { ...DEFAULT_STATS, ...(row.stats as object) },
-    loveCounter: normalizedLoveCounter,
-    loveCounterUpdatedAt,
-    updatedAt: rowUpdatedAt,
   };
 }
 
 export async function loadCloudSnapshot(
   identity: AuthIdentity | null
-): Promise<CloudSyncResult<UserDataSnapshot | null>> {
+): Promise<CloudSyncResult<VersionedCloudSnapshot | null>> {
   if (!canSyncCloud(identity)) {
     return { ok: false, message: 'Cloud sync is only available for signed-in users.' };
   }
 
   const { data, error } = await supabase
     .from(APP_DATA_TABLE)
-    .select('settings, profile, stats, love_counter, updated_at')
+    .select('settings, profile, stats, love_counter, revision, updated_at')
     .eq('user_id', identity.supabaseUserId)
     .maybeSingle<CloudRow>();
 
-  if (error) {
-    return { ok: false, message: error.message };
-  }
-
+  if (error) return { ok: false, message: error.message };
   return { ok: true, data: data ? normalizeCloudSnapshot(identity, data) : null };
 }
 
-export async function saveCloudSnapshot(
+export async function initializeCloudSnapshot(
   identity: AuthIdentity | null,
   snapshot: UserDataSnapshot
-): Promise<CloudSyncResult<null>> {
+): Promise<CloudSyncResult<VersionedCloudSnapshot>> {
   if (!canSyncCloud(identity)) {
     return { ok: false, message: 'Cloud sync is only available for signed-in users.' };
   }
@@ -108,14 +115,35 @@ export async function saveCloudSnapshot(
         },
         updated_at: snapshot.updatedAt,
       },
-      { onConflict: 'user_id' }
+      { onConflict: 'user_id', ignoreDuplicates: true }
     );
 
-  if (error) {
-    return { ok: false, message: error.message };
+  if (error) return { ok: false, message: error.message };
+  const loaded = await loadCloudSnapshot(identity);
+  if (loaded.ok === false) return loaded;
+  if (!loaded.data) return { ok: false, message: 'Cloud data could not be initialized.' };
+  return { ok: true, data: loaded.data };
+}
+
+export async function applyCloudMutation(
+  identity: AuthIdentity | null,
+  mutation: CloudMutation
+): Promise<CloudSyncResult<VersionedCloudSnapshot>> {
+  if (!canSyncCloud(identity)) {
+    return { ok: false, message: 'Cloud sync is only available for signed-in users.' };
   }
 
-  return { ok: true, data: null };
+  const { data, error } = await supabase.rpc('apply_user_app_mutation', {
+    mutation_id: mutation.id,
+    mutation_type: mutation.type,
+    mutation_payload: mutation.payload,
+    mutation_created_at: mutation.createdAt,
+  });
+
+  if (error) return { ok: false, message: error.message };
+  const row = (Array.isArray(data) ? data[0] : data) as CloudRow | null;
+  if (!row) return { ok: false, message: 'Cloud mutation returned no data.' };
+  return { ok: true, data: normalizeCloudSnapshot(identity, row) };
 }
 
 export async function deleteCloudSnapshot(identity: AuthIdentity | null): Promise<CloudSyncResult<null>> {
@@ -128,9 +156,6 @@ export async function deleteCloudSnapshot(identity: AuthIdentity | null): Promis
     .delete()
     .eq('user_id', identity.supabaseUserId);
 
-  if (error) {
-    return { ok: false, message: error.message };
-  }
-
+  if (error) return { ok: false, message: error.message };
   return { ok: true, data: null };
 }

@@ -526,7 +526,7 @@ export default function QuestionScreen({
                   disabled={currIndex === 0}
                   className={`min-h-12 p-3 border rounded-[18px] flex items-center justify-center transition-all cursor-pointer ${
                     currIndex === 0
-                      ? 'border-zinc-100 text-zinc-300 cursor-not-allowed dark:border-zinc-900 dark:text-zinc-700'
+                      ? 'border-zinc-100 text-zinc-300 opacity-40 cursor-not-allowed dark:border-zinc-900 dark:text-zinc-700'
                       : 'border-zinc-200 bg-white hover:bg-zinc-50 text-zinc-600 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400 shadow-soft'
                   }`}
                   title={lang === 'en' ? "Back" : "Quay lại câu trước"}
@@ -645,7 +645,7 @@ export default function QuestionScreen({
                 disabled={baseQuestions.filter(q => stats.skippedIds.includes(q.id)).length === 0}
                 className={`w-full py-3 text-sm font-bold rounded-xl border flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
                   baseQuestions.filter(q => stats.skippedIds.includes(q.id)).length === 0
-                    ? 'border-zinc-100 text-zinc-400 bg-zinc-50 dark:border-zinc-900 dark:text-zinc-700 cursor-not-allowed'
+                    ? 'border-zinc-100 text-zinc-400 bg-zinc-50 opacity-50 dark:border-zinc-900 dark:text-zinc-700 cursor-not-allowed'
                     : 'bg-white hover:bg-amber-50 dark:bg-zinc-950 dark:hover:bg-zinc-900 border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300'
                 }`}
               >
@@ -659,7 +659,7 @@ export default function QuestionScreen({
                 disabled={baseQuestions.filter(q => stats.favoriteIds.includes(q.id)).length === 0}
                 className={`w-full py-3 text-sm font-bold rounded-xl border flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
                   baseQuestions.filter(q => stats.favoriteIds.includes(q.id)).length === 0
-                    ? 'border-zinc-100 text-zinc-400 bg-zinc-50 dark:border-zinc-900 dark:text-zinc-700 cursor-not-allowed'
+                    ? 'border-zinc-100 text-zinc-400 bg-zinc-50 opacity-50 dark:border-zinc-900 dark:text-zinc-700 cursor-not-allowed'
                     : 'bg-white hover:bg-red-50 dark:bg-zinc-950 dark:hover:bg-zinc-900 border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300'
                 }`}
               >

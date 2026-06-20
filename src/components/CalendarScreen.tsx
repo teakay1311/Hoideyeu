@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   AlertCircle,
@@ -41,12 +41,14 @@ import type {
 import type { AuthIdentity } from '../utils/auth';
 import {
   acceptCalendarInvite,
+  type CalendarSpaceSummary,
   createCalendarEvent,
   createCalendarInvite,
   deleteCalendarEvent,
   loadCalendarEvents,
   loadOrCreateCalendarBundle,
   loadPendingCalendarInvites,
+  selectActiveCalendarSpace,
   subscribeToCalendar,
   updateCalendarEvent,
   updateCalendarMemberColors,
@@ -281,6 +283,7 @@ export default function CalendarScreen({
   const [monthCursor, setMonthCursor] = useState(() => getMonthStart(today));
   const [selectedDate, setSelectedDate] = useState(todayKey);
   const [spaceId, setSpaceId] = useState<string | null>(null);
+  const [spaces, setSpaces] = useState<CalendarSpaceSummary[]>([]);
   const [members, setMembers] = useState<CalendarMember[]>([]);
   const [invites, setInvites] = useState<CalendarInvite[]>([]);
   const [pendingInvites, setPendingInvites] = useState<CalendarInvite[]>([]);
@@ -290,6 +293,7 @@ export default function CalendarScreen({
   );
   const [error, setError] = useState('');
   const [isEventModalOpen, setIsEventModalOpen] = useState(false);
+  const [eventModalError, setEventModalError] = useState('');
   const [eventModalMode, setEventModalMode] = useState<EventModalMode>('create');
   const [editingEvent, setEditingEvent] = useState<CalendarEvent | null>(null);
   const [selectedOccurrenceDetail, setSelectedOccurrenceDetail] = useState<CalendarOccurrence | null>(null);
@@ -298,6 +302,7 @@ export default function CalendarScreen({
   const [isCheckingConflicts, setIsCheckingConflicts] = useState(false);
   const [isSavingEvent, setIsSavingEvent] = useState(false);
   const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
+  const [inviteModalError, setInviteModalError] = useState('');
   const [inviteEmail, setInviteEmail] = useState('');
   const [isInviting, setIsInviting] = useState(false);
   const [isMonthPickerOpen, setIsMonthPickerOpen] = useState(false);
@@ -306,6 +311,9 @@ export default function CalendarScreen({
   const [colorDrafts, setColorDrafts] = useState<Record<string, string>>({});
   const [colorError, setColorError] = useState('');
   const [isSavingColors, setIsSavingColors] = useState(false);
+  const bundleRequestIdRef = useRef(0);
+  const eventsRequestIdRef = useRef(0);
+  const pendingInvitesRequestIdRef = useRef(0);
 
   const visibleDays = useMemo(() => getMonthGridDays(monthCursor), [monthCursor]);
   const visibleWeekCount = visibleDays.length / 7;
@@ -363,23 +371,28 @@ export default function CalendarScreen({
       .sort(sortOccurrences);
   }, [filteredEvents, monthDateKeys]);
 
-  const refreshBundle = useCallback(async () => {
+  const refreshBundle = useCallback(async (preferredSpaceId?: string) => {
+    const requestId = ++bundleRequestIdRef.current;
     if (!isAuthenticated) return;
-    const result = await loadOrCreateCalendarBundle(authIdentity, profile);
+    const result = await loadOrCreateCalendarBundle(authIdentity, profile, preferredSpaceId);
+    if (requestId !== bundleRequestIdRef.current) return;
     if (result.ok === false) {
       setError(result.message);
       setStatus('error');
       return;
     }
     setSpaceId(result.data.space.id);
+    setSpaces(result.data.spaces);
     setMembers(result.data.members);
     setInvites(result.data.invites);
   }, [authIdentity, isAuthenticated, profile]);
 
   const refreshEvents = useCallback(async () => {
+    const requestId = ++eventsRequestIdRef.current;
     if (!isAuthenticated || !spaceId) return;
     setStatus(prev => (prev === 'offline' ? 'offline' : 'syncing'));
     const result = await loadCalendarEvents(authIdentity, spaceId, rangeStart, rangeEnd);
+    if (requestId !== eventsRequestIdRef.current) return;
     if (result.ok === false) {
       setError(result.message);
       setStatus('error');
@@ -391,12 +404,22 @@ export default function CalendarScreen({
   }, [authIdentity, isAuthenticated, rangeEnd, rangeStart, spaceId]);
 
   const refreshPendingInvites = useCallback(async () => {
+    const requestId = ++pendingInvitesRequestIdRef.current;
     if (!isAuthenticated) return;
     const result = await loadPendingCalendarInvites(authIdentity);
+    if (requestId !== pendingInvitesRequestIdRef.current) return;
     if (result.ok === true) {
       setPendingInvites(result.data);
     }
   }, [authIdentity, isAuthenticated]);
+
+  useEffect(() => {
+    return () => {
+      bundleRequestIdRef.current += 1;
+      eventsRequestIdRef.current += 1;
+      pendingInvitesRequestIdRef.current += 1;
+    };
+  }, []);
 
   useEffect(() => {
     if (!isAuthenticated) {
@@ -418,7 +441,7 @@ export default function CalendarScreen({
     const unsubscribe = subscribeToCalendar(
       spaceId,
       () => {
-        void refreshBundle();
+        void refreshBundle(spaceId);
         void refreshEvents();
       },
       (nextStatus) => {
@@ -578,6 +601,7 @@ export default function CalendarScreen({
 
   const openCreateModal = (dateKey = selectedDate) => {
     audioSynth.playPop();
+    setEventModalError('');
     setEventModalMode('create');
     setEditingEvent(null);
     setDraft(createEmptyDraft(dateKey));
@@ -587,6 +611,7 @@ export default function CalendarScreen({
 
   const openEditModal = (event: CalendarEvent) => {
     audioSynth.playPop();
+    setEventModalError('');
     setSelectedOccurrenceDetail(null);
     setEventModalMode('edit');
     setEditingEvent(event);
@@ -597,6 +622,7 @@ export default function CalendarScreen({
 
   const openDuplicateModal = (event: CalendarEvent, occurrenceDate: string) => {
     audioSynth.playPop();
+    setEventModalError('');
     setSelectedOccurrenceDetail(null);
     setEventModalMode('duplicate');
     setEditingEvent(null);
@@ -610,6 +636,7 @@ export default function CalendarScreen({
 
   const closeEventModal = () => {
     setIsEventModalOpen(false);
+    setEventModalError('');
     setEventModalMode('create');
     setEditingEvent(null);
     setConflicts([]);
@@ -756,16 +783,17 @@ export default function CalendarScreen({
   const handleSaveEvent = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!isAuthenticated || !spaceId || !draft.title.trim()) return;
+    setEventModalError('');
     if (!draft.allDay && draft.endTime <= draft.startTime) {
-      setError(isEnglish ? 'End time must be after start time.' : 'Giờ kết thúc cần sau giờ bắt đầu.');
+      setEventModalError(isEnglish ? 'End time must be after start time.' : 'Giờ kết thúc cần sau giờ bắt đầu.');
       return;
     }
     if (draft.recurrence !== 'none' && draft.recurrenceUntil && draft.recurrenceUntil < draft.date) {
-      setError(isEnglish ? 'Repeat end date is invalid.' : 'Ngày kết thúc lặp chưa hợp lệ.');
+      setEventModalError(isEnglish ? 'Repeat end date is invalid.' : 'Ngày kết thúc lặp chưa hợp lệ.');
       return;
     }
     if (draft.recurrence === 'custom' && draft.recurrenceWeekdays.length === 0) {
-      setError(isEnglish ? 'Choose at least one weekday.' : 'Chọn ít nhất một thứ trong tuần.');
+      setEventModalError(isEnglish ? 'Choose at least one weekday.' : 'Chọn ít nhất một thứ trong tuần.');
       return;
     }
 
@@ -791,6 +819,7 @@ export default function CalendarScreen({
 
     setIsSavingEvent(false);
     if (result.ok === false) {
+      setEventModalError(result.message);
       setError(result.message);
       setStatus('error');
       return;
@@ -823,10 +852,12 @@ export default function CalendarScreen({
   const handleCreateInvite = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!spaceId) return;
+    setInviteModalError('');
     setIsInviting(true);
     const result = await createCalendarInvite(authIdentity, spaceId, inviteEmail);
     setIsInviting(false);
     if (result.ok === false) {
+      setInviteModalError(result.message);
       setError(result.message);
       setStatus('error');
       return;
@@ -846,8 +877,30 @@ export default function CalendarScreen({
     }
     audioSynth.playSuccess();
     setPendingInvites(prev => prev.filter(item => item.id !== invite.id));
-    void refreshBundle();
+    eventsRequestIdRef.current += 1;
+    setEvents([]);
+    setMembers([]);
+    setInvites([]);
+    setSelectedOccurrenceDetail(null);
+    setSpaceId(result.data);
+    setStatus('loading');
+    void refreshBundle(result.data);
     void refreshPendingInvites();
+  };
+
+  const handleSwitchCalendarSpace = (nextSpaceId: string) => {
+    if (!isAuthenticated || nextSpaceId === spaceId) return;
+    audioSynth.playPop();
+    selectActiveCalendarSpace(authIdentity, nextSpaceId);
+    eventsRequestIdRef.current += 1;
+    setEvents([]);
+    setMembers([]);
+    setInvites([]);
+    setSelectedOccurrenceDetail(null);
+    setError('');
+    setStatus('loading');
+    setSpaceId(nextSpaceId);
+    void refreshBundle(nextSpaceId);
   };
 
   const statusContent = (() => {
@@ -954,6 +1007,7 @@ export default function CalendarScreen({
           <button
             onClick={() => {
               audioSynth.playPop();
+              setInviteModalError('');
               setIsInviteModalOpen(true);
             }}
             className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 text-sm font-black text-zinc-600 dark:text-zinc-300 hover:text-rose-500 hover:bg-rose-50/60 dark:hover:bg-zinc-900 cursor-pointer"
@@ -1012,18 +1066,42 @@ export default function CalendarScreen({
       >
         <div className="shrink-0 flex flex-col gap-3 border-b border-zinc-200/70 dark:border-zinc-800 p-3 lg:p-4">
           <div className="flex flex-col gap-3 xl:flex-row xl:items-start xl:justify-between">
-            <button
-              type="button"
-              onClick={openMonthPicker}
-              className="group inline-flex min-w-0 items-center gap-2 self-start whitespace-nowrap rounded-xl text-left font-serif font-black leading-none text-zinc-900 outline-none transition-colors hover:text-rose-500 focus-visible:ring-2 focus-visible:ring-rose-300 dark:text-zinc-100"
-              style={{ fontSize: 'clamp(1.65rem, 3.2vw, 3.35rem)' }}
-              title={isEnglish ? 'Choose month and year' : 'Chọn tháng và năm'}
-              aria-haspopup="dialog"
-              aria-expanded={isMonthPickerOpen}
-            >
-              <span className="truncate">{formatMonthTitle(monthCursor, lang)}</span>
-              <ChevronDown className="h-5 w-5 shrink-0 text-zinc-400 transition-transform group-hover:text-rose-500 sm:h-6 sm:w-6" />
-            </button>
+            <div className="min-w-0">
+              {spaces.length > 1 && (
+                <label className="mb-2 flex max-w-full items-center gap-2 text-xs font-black text-zinc-500 dark:text-zinc-400">
+                  <CalendarDays className="h-4 w-4 shrink-0 text-rose-500" />
+                  <span className="sr-only">{isEnglish ? 'Shared calendar' : 'Lịch dùng chung'}</span>
+                  <select
+                    value={spaceId || ''}
+                    onChange={(event) => handleSwitchCalendarSpace(event.target.value)}
+                    className="min-w-0 max-w-full cursor-pointer rounded-lg border border-zinc-200 bg-white px-2 py-1.5 text-xs font-black text-zinc-700 outline-none focus:border-rose-300 focus:ring-2 focus:ring-rose-100 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-200 dark:focus:ring-rose-950"
+                    aria-label={isEnglish ? 'Choose shared calendar' : 'Chọn lịch dùng chung'}
+                  >
+                    {spaces.map(item => {
+                      const names = item.memberNames.join(' & ');
+                      const label = names || item.space.name;
+                      return (
+                        <option key={item.space.id} value={item.space.id}>
+                          {label}
+                        </option>
+                      );
+                    })}
+                  </select>
+                </label>
+              )}
+              <button
+                type="button"
+                onClick={openMonthPicker}
+                className="group inline-flex min-w-0 items-center gap-2 self-start whitespace-nowrap rounded-xl text-left font-serif font-black leading-none text-zinc-900 outline-none transition-colors hover:text-rose-500 focus-visible:ring-2 focus-visible:ring-rose-300 dark:text-zinc-100"
+                style={{ fontSize: 'clamp(1.65rem, 3.2vw, 3.35rem)' }}
+                title={isEnglish ? 'Choose month and year' : 'Chọn tháng và năm'}
+                aria-haspopup="dialog"
+                aria-expanded={isMonthPickerOpen}
+              >
+                <span className="truncate">{formatMonthTitle(monthCursor, lang)}</span>
+                <ChevronDown className="h-5 w-5 shrink-0 text-zinc-400 transition-transform group-hover:text-rose-500 sm:h-6 sm:w-6" />
+              </button>
+            </div>
 
             <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-stretch gap-1.5 sm:flex sm:flex-wrap sm:items-center sm:gap-2 xl:justify-end">
               <div className="grid min-w-0 grid-cols-2 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950/50 p-0.5">
@@ -1543,6 +1621,13 @@ export default function CalendarScreen({
               id="calendar-event-modal-scroll"
               className="min-h-0 min-w-0 flex-1 space-y-3 overflow-x-hidden overflow-y-auto overscroll-contain scroll-pb-28 p-4 [-webkit-overflow-scrolling:touch] scrollbar-none"
             >
+              {eventModalError && (
+                <div className="flex gap-2 rounded-xl border border-rose-100 bg-rose-50 px-3 py-2.5 text-sm font-semibold text-rose-600 dark:border-rose-900/50 dark:bg-rose-950/25 dark:text-rose-300">
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                  <span>{eventModalError}</span>
+                </div>
+              )}
+
               <label className="block min-w-0 space-y-1.5">
                 <span className="text-[11px] font-black uppercase tracking-wider text-zinc-500">{isEnglish ? 'Title' : 'Nội dung'}</span>
                 <input
@@ -1805,7 +1890,10 @@ export default function CalendarScreen({
               </div>
               <button
                 type="button"
-                onClick={() => setIsInviteModalOpen(false)}
+                onClick={() => {
+                  setInviteModalError('');
+                  setIsInviteModalOpen(false);
+                }}
                 className="shrink-0 p-2 rounded-full text-zinc-400 hover:text-rose-500 cursor-pointer"
                 title={isEnglish ? 'Close' : 'Đóng'}
                 aria-label={isEnglish ? 'Close invite dialog' : 'Đóng bảng mời'}
@@ -1813,6 +1901,13 @@ export default function CalendarScreen({
                 <X className="w-5 h-5" />
               </button>
             </div>
+
+            {inviteModalError && (
+              <div className="flex gap-2 rounded-xl border border-rose-100 bg-rose-50 px-3 py-2.5 text-sm font-semibold text-rose-600 dark:border-rose-900/50 dark:bg-rose-950/25 dark:text-rose-300">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>{inviteModalError}</span>
+              </div>
+            )}
 
             <label className="block min-w-0 space-y-1.5">
               <span className="text-xs font-black uppercase tracking-wider text-zinc-500">Email</span>

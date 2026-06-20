@@ -300,46 +300,55 @@ export function appendHistoryEvent(
   type: HistoryEvent['type'],
   userId: string
 ): UserStats {
-  const newEvent: HistoryEvent = {
+  const newEvent = createHistoryEvent(questionId, type);
+  const newStats = applyHistoryEvent(stats, newEvent);
+  saveStats(newStats, userId);
+  return newStats;
+}
+
+export function createHistoryEvent(
+  questionId: string,
+  type: HistoryEvent['type']
+): HistoryEvent {
+  return {
     id: 'evt_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5),
     questionId,
     type,
     timestamp: new Date().toISOString(),
   };
+}
 
-  const updatedHistory = [newEvent, ...stats.history].slice(0, 200);
+export function applyHistoryEvent(stats: UserStats, event: HistoryEvent): UserStats {
+  const updatedHistory = [event, ...stats.history.filter(item => item.id !== event.id)].slice(0, 200);
 
   let updatedAnswered = [...stats.answeredIds];
   let updatedSkipped = [...stats.skippedIds];
   let updatedFavorite = [...stats.favoriteIds];
   let updatedViewed = [...stats.viewedIds];
 
-  if (!updatedViewed.includes(questionId)) {
-    updatedViewed.push(questionId);
+  if (!updatedViewed.includes(event.questionId)) {
+    updatedViewed.push(event.questionId);
   }
 
-  if (type === 'answered') {
-    if (!updatedAnswered.includes(questionId)) updatedAnswered.push(questionId);
-    updatedSkipped = updatedSkipped.filter(id => id !== questionId);
-  } else if (type === 'skipped') {
-    if (!updatedSkipped.includes(questionId)) updatedSkipped.push(questionId);
-    updatedAnswered = updatedAnswered.filter(id => id !== questionId);
-  } else if (type === 'favorite_added') {
-    if (!updatedFavorite.includes(questionId)) updatedFavorite.push(questionId);
-  } else if (type === 'favorite_removed') {
-    updatedFavorite = updatedFavorite.filter(id => id !== questionId);
+  if (event.type === 'answered') {
+    if (!updatedAnswered.includes(event.questionId)) updatedAnswered.push(event.questionId);
+    updatedSkipped = updatedSkipped.filter(id => id !== event.questionId);
+  } else if (event.type === 'skipped') {
+    if (!updatedSkipped.includes(event.questionId)) updatedSkipped.push(event.questionId);
+    updatedAnswered = updatedAnswered.filter(id => id !== event.questionId);
+  } else if (event.type === 'favorite_added') {
+    if (!updatedFavorite.includes(event.questionId)) updatedFavorite.push(event.questionId);
+  } else if (event.type === 'favorite_removed') {
+    updatedFavorite = updatedFavorite.filter(id => id !== event.questionId);
   }
 
-  const newStats: UserStats = {
+  return {
     answeredIds: updatedAnswered,
     skippedIds: updatedSkipped,
     favoriteIds: updatedFavorite,
     viewedIds: updatedViewed,
     history: updatedHistory,
   };
-
-  saveStats(newStats, userId);
-  return newStats;
 }
 
 export function removeHistoryEvents(stats: UserStats, eventIds: string[]): UserStats {
