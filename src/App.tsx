@@ -533,24 +533,6 @@ export default function App() {
     }
   }, [settings.theme]);
 
-  useEffect(() => {
-    if (!storageUserId) return;
-    if (!settings.notificationEnabled) return;
-    if (
-      typeof window === 'undefined' ||
-      !('Notification' in window) ||
-      Notification.permission !== 'granted'
-    ) {
-      const nextSettings = { ...settings, notificationEnabled: false };
-      const nextSnapshot = buildSnapshot({ settings: nextSettings });
-      setSettings(nextSettings);
-      persistSnapshot(nextSnapshot, 'replace_settings', {
-        settings: nextSettings,
-        settingsUpdatedAt: nextSnapshot.settingsUpdatedAt,
-      });
-    }
-  }, [settings, storageUserId]);
-
   // 2b. Daily reminder while the app is open and browser permission is granted.
   useEffect(() => {
     if (!settings.notificationEnabled) return;

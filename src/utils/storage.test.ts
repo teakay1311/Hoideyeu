@@ -12,6 +12,7 @@ import {
   DEFAULT_STATS,
   createDefaultProfile,
   loadUserDataSnapshot,
+  normalizeUserStats,
   removeHistoryEvents,
   saveUserDataSnapshot,
 } from './storage';
@@ -105,6 +106,40 @@ test('deleting the last viewed log clears viewed state when no activity remains'
 
   assert.deepEqual(next.viewedIds, []);
   assert.deepEqual(next.history, []);
+});
+
+test('normalizes malformed stats without crashing linked screens', () => {
+  assert.deepEqual(
+    normalizeUserStats({
+      answeredIds: ['q1', 'q1', 42],
+      skippedIds: null,
+      favoriteIds: {},
+      viewedIds: [' q2 '],
+      history: [{
+        id: 'valid-event',
+        questionId: 'q1',
+        type: 'answered',
+        timestamp: new Date(BASE_TIME).toISOString(),
+      }, {
+        id: 'invalid-event',
+        questionId: '',
+        type: 'answered',
+        timestamp: 'not-a-date',
+      }],
+    }),
+    {
+      answeredIds: ['q1'],
+      skippedIds: [],
+      favoriteIds: [],
+      viewedIds: ['q2'],
+      history: [{
+        id: 'valid-event',
+        questionId: 'q1',
+        type: 'answered',
+        timestamp: new Date(BASE_TIME).toISOString(),
+      }],
+    }
+  );
 });
 
 test('snapshot storage preserves independent section timestamps', () => {

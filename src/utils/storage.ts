@@ -72,6 +72,60 @@ export const DEFAULT_STATS: UserStats = {
   history: [],
 };
 
+const HISTORY_EVENT_TYPES = new Set<HistoryEvent['type']>([
+  'answered',
+  'skipped',
+  'viewed',
+  'favorite_added',
+  'favorite_removed',
+]);
+
+function normalizeIdList(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return [...new Set(
+    value
+      .filter((item): item is string => typeof item === 'string')
+      .map(item => item.trim())
+      .filter(Boolean)
+  )];
+}
+
+export function normalizeUserStats(value: unknown): UserStats {
+  const candidate = value && typeof value === 'object'
+    ? value as Partial<Record<keyof UserStats, unknown>>
+    : {};
+  const seenEventIds = new Set<string>();
+  const history = Array.isArray(candidate.history)
+    ? candidate.history.flatMap(item => {
+        if (!item || typeof item !== 'object') return [];
+        const event = item as Partial<HistoryEvent>;
+        const id = typeof event.id === 'string' ? event.id.trim() : '';
+        const questionId = typeof event.questionId === 'string' ? event.questionId.trim() : '';
+        const timestamp = typeof event.timestamp === 'string' ? event.timestamp : '';
+        if (
+          !id
+          || seenEventIds.has(id)
+          || !questionId
+          || !event.type
+          || !HISTORY_EVENT_TYPES.has(event.type)
+          || Number.isNaN(Date.parse(timestamp))
+        ) {
+          return [];
+        }
+        seenEventIds.add(id);
+        return [{ id, questionId, type: event.type, timestamp }];
+      }).slice(0, 200)
+    : [];
+
+  return {
+    answeredIds: normalizeIdList(candidate.answeredIds),
+    skippedIds: normalizeIdList(candidate.skippedIds),
+    favoriteIds: normalizeIdList(candidate.favoriteIds),
+    viewedIds: normalizeIdList(candidate.viewedIds),
+    history,
+  };
+}
+
 export interface UserDataSnapshot {
   settings: UserSettings;
   profile: UserProfile;
@@ -274,7 +328,7 @@ export function copyLegacyDataToUser(userId: string, email?: string) {
     LEGACY_STORAGE_KEYS.PROFILE,
     createDefaultProfile(userId, email)
   );
-  const legacyStats = readJson<UserStats>(LEGACY_STORAGE_KEYS.STATS, DEFAULT_STATS);
+  const legacyStats = normalizeUserStats(readJson<unknown>(LEGACY_STORAGE_KEYS.STATS, DEFAULT_STATS));
   const legacyLoveCounter = normalizeLoveCounterData(
     readJson<unknown>(LEGACY_STORAGE_KEYS.LOVE_COUNTER, DEFAULT_LOVE_COUNTER),
     DEFAULT_LOVE_COUNTER
@@ -326,7 +380,9 @@ export function saveProfile(profile: UserProfile, userId: string) {
 }
 
 export function loadStats(userId: string): UserStats {
-  return readJson<UserStats>(getUserStorageKey(userId, USER_DATA_KEYS.STATS), DEFAULT_STATS);
+  return normalizeUserStats(
+    readJson<unknown>(getUserStorageKey(userId, USER_DATA_KEYS.STATS), DEFAULT_STATS)
+  );
 }
 
 export function saveStats(stats: UserStats, userId: string) {

@@ -9,9 +9,9 @@ import type { CloudMutation } from './cloudMutations';
 import {
   DEFAULT_LOVE_COUNTER,
   DEFAULT_SETTINGS,
-  DEFAULT_STATS,
   createDefaultProfile,
   isDefaultLoveCounter,
+  normalizeUserStats,
   type UserDataSnapshot,
 } from './storage';
 import { normalizeLoveCounterData } from './loveCounter';
@@ -72,7 +72,7 @@ function normalizeCloudSnapshot(
         userId: identity.storageUserId,
         email: identity.email || (row.profile as { email?: string } | null)?.email,
       },
-      stats: { ...DEFAULT_STATS, ...(row.stats as object) },
+      stats: normalizeUserStats(row.stats),
       loveCounter: normalizedLoveCounter,
       settingsUpdatedAt: row.settings_updated_at || rowUpdatedAt,
       profileUpdatedAt: row.profile_updated_at || rowUpdatedAt,

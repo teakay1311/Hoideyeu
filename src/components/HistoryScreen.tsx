@@ -231,7 +231,7 @@ export default function HistoryScreen({
       </div>
 
       {/* Statistics graph panel */}
-      {stats.answeredIds.length > 0 && (
+      {stageStats.some(stage => stage.value > 0) && (
         <div className="p-5 bg-gradient-to-br from-zinc-50 to-rose-50/15 dark:from-zinc-900/60 dark:to-zinc-900/10 border border-zinc-100 dark:border-zinc-800 rounded-3xl space-y-4">
           <div className="flex items-center gap-2">
             <Award className="w-4 h-4 text-rose-500" />

@@ -53,6 +53,8 @@ const ROMANTIC_QUOTES = {
   ]
 };
 
+const QUESTION_IDS = new Set(QUESTIONS.map(question => question.id));
+
 interface HomeScreenProps {
   profile: UserProfile;
   stats: UserStats;
@@ -86,18 +88,26 @@ export default function HomeScreen({
   }, [lang]);
 
   // Pick a single quote deterministically or by length
+  const answeredCount = useMemo(
+    () => stats.answeredIds.filter(id => QUESTION_IDS.has(id)).length,
+    [stats.answeredIds]
+  );
+  const favoriteCount = useMemo(
+    () => stats.favoriteIds.filter(id => QUESTION_IDS.has(id)).length,
+    [stats.favoriteIds]
+  );
   const randomQuote = useMemo(() => {
     const quotesPool = ROMANTIC_QUOTES[lang] || ROMANTIC_QUOTES['vi'];
-    const idx = (profile.name.length + stats.answeredIds.length) % quotesPool.length;
+    const idx = (profile.name.length + answeredCount) % quotesPool.length;
     return quotesPool[idx];
-  }, [profile.name.length, stats.answeredIds.length, lang]);
+  }, [profile.name.length, answeredCount, lang]);
 
   // Statistics calculation
   const totalQuestionsCount = QUESTIONS.length;
   const answeredPercentage = useMemo(() => {
     if (totalQuestionsCount === 0) return 0;
-    return Math.round((stats.answeredIds.length / totalQuestionsCount) * 100);
-  }, [stats.answeredIds, totalQuestionsCount]);
+    return Math.round((answeredCount / totalQuestionsCount) * 100);
+  }, [answeredCount, totalQuestionsCount]);
 
   // Calculations of completion counts by stage ID
   const stageStatsMap = useMemo(() => {
@@ -147,7 +157,7 @@ export default function HomeScreen({
         {/* Progress summary block */}
         <div className="mt-6 grid grid-cols-3 gap-3 border-t border-white/15 pt-5 text-center relative z-10 min-w-0">
           <div className="min-w-0">
-            <span className="block text-3xl lg:text-4xl font-serif font-black text-rose-50">{stats.answeredIds.length}</span>
+            <span className="block text-3xl lg:text-4xl font-serif font-black text-rose-50">{answeredCount}</span>
             <span className="text-xs sm:text-sm text-red-100 font-extrabold uppercase tracking-wider">{t('answered')}</span>
           </div>
           <button
@@ -158,7 +168,7 @@ export default function HomeScreen({
             className="border-x border-white/15 min-w-0 cursor-pointer rounded-xl hover:bg-white/10 transition-colors"
             title={t('tab_favorites')}
           >
-            <span className="block text-3xl lg:text-4xl font-serif font-black text-rose-50">{stats.favoriteIds.length}</span>
+            <span className="block text-3xl lg:text-4xl font-serif font-black text-rose-50">{favoriteCount}</span>
             <span className="text-xs sm:text-sm text-red-100 font-extrabold uppercase tracking-wider">{lang === 'en' ? 'Favorites 💖' : 'Yêu Thích 💖'}</span>
           </button>
           <div className="min-w-0">

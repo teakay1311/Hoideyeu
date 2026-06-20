@@ -74,6 +74,10 @@ export default function SettingsScreen({
 
   const isAuthenticated = authIdentity.kind === 'authenticated';
   const notificationSupported = typeof window !== 'undefined' && 'Notification' in window;
+  const notificationActive =
+    notificationSupported
+    && notificationPermission === 'granted'
+    && settings.notificationEnabled;
   const syncText = (() => {
     if (!isAuthenticated) return lang === 'en' ? 'Local only' : 'Chỉ lưu cục bộ';
     if (syncState.status === 'syncing') return lang === 'en' ? 'Syncing...' : 'Đang đồng bộ...';
@@ -114,7 +118,7 @@ export default function SettingsScreen({
 
   const handleToggleNotifications = async () => {
     audioSynth.playPop();
-    if (settings.notificationEnabled) {
+    if (notificationActive) {
       onUpdateSettings({ ...settings, notificationEnabled: false });
       return;
     }
@@ -385,18 +389,18 @@ export default function SettingsScreen({
             type="button"
             onClick={handleToggleNotifications}
             role="switch"
-            aria-checked={settings.notificationEnabled}
+            aria-checked={notificationActive}
             aria-label={t('reminder')}
             title={t('reminder')}
             className={`w-14 h-8 rounded-full transition-colors flex items-center p-1 cursor-pointer shrink-0 ${
-              settings.notificationEnabled ? 'bg-rose-500 justify-end' : 'bg-zinc-200 dark:bg-zinc-800 justify-start'
+              notificationActive ? 'bg-rose-500 justify-end' : 'bg-zinc-200 dark:bg-zinc-800 justify-start'
             }`}
           >
             <span className="w-6 h-6 bg-white rounded-full shadow-md shrink-0 block" />
           </button>
         </div>
 
-        {settings.notificationEnabled && (
+        {notificationActive && (
           <div className="grid min-w-0 grid-cols-1 gap-2 rounded-2xl border border-zinc-100 bg-zinc-50 p-3 min-[360px]:grid-cols-[minmax(0,1fr)_9rem] min-[360px]:items-center dark:border-zinc-800/80 dark:bg-zinc-950/70">
             <span className="min-w-0 text-sm font-semibold text-zinc-600 dark:text-zinc-400">{t('reminder_time')}</span>
             <div className="native-picker-shell rounded-lg border border-zinc-200 bg-white text-zinc-800 focus-within:border-rose-400 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100">
