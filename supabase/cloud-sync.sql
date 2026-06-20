@@ -149,7 +149,6 @@ begin
   end if;
 
   if current_reset_at is not null
-    and mutation_type <> 'reset_all'
     and mutation_created_at <= current_reset_at
   then
     insert into public.user_app_mutations (

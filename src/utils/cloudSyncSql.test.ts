@@ -16,5 +16,9 @@ test('cloud sync migration adds revisions and idempotent mutation storage', () =
 test('cloud mutations are serialized and reset blocks stale queued writes', () => {
   assert.match(cloudSyncSql, /pg_advisory_xact_lock/);
   assert.match(cloudSyncSql, /mutation_created_at <= current_reset_at/);
+  assert.doesNotMatch(
+    cloudSyncSql,
+    /mutation_type <> 'reset_all'\s+and mutation_created_at <= current_reset_at/
+  );
   assert.match(cloudSyncSql, /create or replace function public\.apply_user_app_mutation/);
 });

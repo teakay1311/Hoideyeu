@@ -334,30 +334,10 @@ export async function loadOrCreateCalendarBundle(
   if (spacesResult.ok === false) return spacesResult;
 
   if (spacesResult.data.length === 0) {
-    const { data, error } = await supabase
-      .from(SPACES_TABLE)
-      .insert({
-        name: 'Lịch của chúng mình',
-        created_by: identity.supabaseUserId,
-      })
-      .select('id, name, created_by, created_at, updated_at')
-      .single();
-
+    const { error } = await supabase.rpc('create_calendar_space', {
+      member_display_name: profile.name,
+    });
     if (error) return { ok: false, message: error.message };
-    const createdSpace = mapSpace(data as CalendarSpaceRow);
-
-    const { error: memberError } = await supabase
-      .from(MEMBERS_TABLE)
-      .insert({
-        space_id: createdSpace.id,
-        user_id: identity.supabaseUserId,
-        email: normalizeEmail(identity.email),
-        display_name: profile.name,
-        color: CALENDAR_MEMBER_COLORS[0],
-        role: 'owner',
-      });
-
-    if (memberError) return { ok: false, message: memberError.message };
 
     spacesResult = await loadCalendarSpaceSummaries(identity);
     if (spacesResult.ok === false) return spacesResult;

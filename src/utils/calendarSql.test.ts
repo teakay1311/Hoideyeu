@@ -24,3 +24,12 @@ test('calendar invitations are accepted atomically through one RPC', () => {
     /grant execute on function public\.accept_calendar_invite\(uuid, text\) to authenticated/
   );
 });
+
+test('default calendar and owner membership are created atomically', () => {
+  assert.match(calendarSql, /create or replace function public\.create_calendar_space/);
+  assert.match(calendarSql, /pg_advisory_xact_lock[\s\S]*insert into public\.calendar_spaces[\s\S]*insert into public\.calendar_members/);
+  assert.match(
+    calendarSql,
+    /grant execute on function public\.create_calendar_space\(text\) to authenticated/
+  );
+});

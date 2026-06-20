@@ -356,6 +356,78 @@ create trigger assign_distinct_calendar_member_color
 before insert on public.calendar_members
 for each row execute function public.assign_distinct_calendar_member_color();
 
+create or replace function public.create_calendar_space(
+  member_display_name text
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  target_space_id uuid;
+  current_email text;
+begin
+  if auth.uid() is null then
+    raise exception 'Authentication is required';
+  end if;
+
+  perform pg_advisory_xact_lock(hashtextextended(auth.uid()::text, 0));
+
+  select cm.space_id
+  into target_space_id
+  from public.calendar_members cm
+  where cm.user_id = auth.uid()
+  order by cm.joined_at
+  limit 1;
+
+  if target_space_id is not null then
+    return target_space_id;
+  end if;
+
+  select cs.id
+  into target_space_id
+  from public.calendar_spaces cs
+  where cs.created_by = auth.uid()
+    and not exists (
+      select 1
+      from public.calendar_members cm
+      where cm.space_id = cs.id
+    )
+  order by cs.created_at
+  limit 1;
+
+  if target_space_id is null then
+    insert into public.calendar_spaces (name, created_by)
+    values ('Lịch của chúng mình', auth.uid())
+    returning id into target_space_id;
+  end if;
+
+  current_email := lower(coalesce(auth.jwt() ->> 'email', ''));
+  insert into public.calendar_members (
+    space_id,
+    user_id,
+    email,
+    display_name,
+    color,
+    role
+  )
+  values (
+    target_space_id,
+    auth.uid(),
+    nullif(current_email, ''),
+    nullif(trim(member_display_name), ''),
+    '',
+    'owner'
+  );
+
+  return target_space_id;
+end;
+$$;
+
+revoke all on function public.create_calendar_space(text) from public;
+grant execute on function public.create_calendar_space(text) to authenticated;
+
 create or replace function public.update_calendar_member_colors(
   target_space_id uuid,
   colors_by_user_id jsonb

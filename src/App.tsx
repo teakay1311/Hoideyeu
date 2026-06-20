@@ -101,6 +101,8 @@ export default function App() {
   const [stats, setStats] = useState<UserStats>(DEFAULT_STATS);
   const [loveCounter, setLoveCounter] = useState<LoveCounterData>(DEFAULT_LOVE_COUNTER);
   const [loveCounterUpdatedAt, setLoveCounterUpdatedAt] = useState(EPOCH_ISO);
+  const statsRef = useRef(stats);
+  statsRef.current = stats;
 
   // Active playing stage configurations parameters
   const [activeGameParams, setActiveGameParams] = useState<{ stageId: StageId | 'all' | 'date_night'; level: LevelId | 'all'; initialQuestionId?: string }>({
@@ -125,6 +127,7 @@ export default function App() {
   const applyDataSnapshot = (snapshot: UserDataSnapshot) => {
     setProfile(snapshot.profile);
     setSettings(snapshot.settings);
+    statsRef.current = snapshot.stats;
     setStats(snapshot.stats);
     setLoveCounter(snapshot.loveCounter);
     setLoveCounterUpdatedAt(snapshot.loveCounterUpdatedAt || snapshot.updatedAt || EPOCH_ISO);
@@ -556,66 +559,60 @@ export default function App() {
     type: 'answered' | 'skipped' | 'favorite_added' | 'favorite_removed' | 'viewed'
   ) => {
     if (!storageUserId) return;
-    setStats((prev) => {
-      const event = createHistoryEvent(questionId, type);
-      const updated = applyHistoryEvent(prev, event);
-      persistSnapshot(buildSnapshot({ stats: updated }), 'stats_event', { event });
-      return updated;
-    });
+    const event = createHistoryEvent(questionId, type);
+    const updated = applyHistoryEvent(statsRef.current, event);
+    statsRef.current = updated;
+    setStats(updated);
+    persistSnapshot(buildSnapshot({ stats: updated }), 'stats_event', { event });
   };
 
   const handleResetFilteredHistory = (questionIds: string[]) => {
     if (!storageUserId) return;
-    setStats((prev) => {
-      // Exclude these items from completed and skipped lists
-      const nextAnswered = prev.answeredIds.filter(id => !questionIds.includes(id));
-      const nextSkipped = prev.skippedIds.filter(id => !questionIds.includes(id));
-      
-      const newStats: UserStats = {
-        ...prev,
-        answeredIds: nextAnswered,
-        skippedIds: nextSkipped,
-        history: prev.history.filter(evt => (
-          !questionIds.includes(evt.questionId) ||
-          (evt.type !== 'answered' && evt.type !== 'skipped')
-        ))
-      };
+    const previous = statsRef.current;
+    const questionIdSet = new Set(questionIds);
+    const newStats: UserStats = {
+      ...previous,
+      answeredIds: previous.answeredIds.filter(id => !questionIdSet.has(id)),
+      skippedIds: previous.skippedIds.filter(id => !questionIdSet.has(id)),
+      history: previous.history.filter(evt => (
+        !questionIdSet.has(evt.questionId) ||
+        (evt.type !== 'answered' && evt.type !== 'skipped')
+      ))
+    };
 
-      persistSnapshot(
-        buildSnapshot({ stats: newStats }),
-        'reset_question_progress',
-        { questionIds }
-      );
-      return newStats;
-    });
+    statsRef.current = newStats;
+    setStats(newStats);
+    persistSnapshot(
+      buildSnapshot({ stats: newStats }),
+      'reset_question_progress',
+      { questionIds }
+    );
   };
 
   const handleDeleteEvents = (eventIds: string[]) => {
     if (!storageUserId) return;
-    setStats((prev) => {
-      const nextStats = removeHistoryEvents(prev, eventIds);
-      persistSnapshot(
-        buildSnapshot({ stats: nextStats }),
-        'delete_history_events',
-        { eventIds }
-      );
-      return nextStats;
-    });
+    const nextStats = removeHistoryEvents(statsRef.current, eventIds);
+    statsRef.current = nextStats;
+    setStats(nextStats);
+    persistSnapshot(
+      buildSnapshot({ stats: nextStats }),
+      'delete_history_events',
+      { eventIds }
+    );
   };
 
   const handleClearHistory = () => {
     if (!storageUserId) return;
-    setStats((prev) => {
-      const cleared: UserStats = {
-        ...prev,
-        answeredIds: [],
-        skippedIds: [],
-        viewedIds: [],
-        history: []
-      };
-      persistSnapshot(buildSnapshot({ stats: cleared }), 'clear_history', {});
-      return cleared;
-    });
+    const cleared: UserStats = {
+      ...statsRef.current,
+      answeredIds: [],
+      skippedIds: [],
+      viewedIds: [],
+      history: []
+    };
+    statsRef.current = cleared;
+    setStats(cleared);
+    persistSnapshot(buildSnapshot({ stats: cleared }), 'clear_history', {});
   };
 
   const handleResetAllData = () => {
@@ -643,6 +640,7 @@ export default function App() {
     }
     setProfile(resetProfile);
     setSettings(DEFAULT_SETTINGS);
+    statsRef.current = DEFAULT_STATS;
     setStats(DEFAULT_STATS);
     setLoveCounter(DEFAULT_LOVE_COUNTER);
     setLoveCounterUpdatedAt(resetSnapshot.loveCounterUpdatedAt);

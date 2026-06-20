@@ -31,6 +31,7 @@ import {
 } from 'lucide-react';
 import type {
   CalendarEvent,
+  CalendarEventKind,
   CalendarEventInput,
   CalendarInvite,
   CalendarMember,
@@ -99,6 +100,7 @@ interface EventDraft {
   startTime: string;
   endTime: string;
   allDay: boolean;
+  kind: CalendarEventKind;
   isImportant: boolean;
   recurrence: CalendarRecurrence;
   recurrenceUntil: string;
@@ -218,6 +220,7 @@ function createEmptyDraft(date: string): EventDraft {
     startTime: DEFAULT_START,
     endTime: DEFAULT_END,
     allDay: false,
+    kind: 'busy',
     isImportant: false,
     recurrence: 'none',
     recurrenceUntil: '',
@@ -241,6 +244,7 @@ function eventToDraft(event: CalendarEvent): EventDraft {
     startTime: event.startTime,
     endTime: event.endTime,
     allDay: event.allDay,
+    kind: event.kind,
     isImportant: event.isImportant,
     recurrence,
     recurrenceUntil: event.recurrenceUntil || '',
@@ -566,7 +570,7 @@ export default function CalendarScreen({
           startTime: draft.startTime,
           endTime: draft.endTime,
           allDay: draft.allDay,
-          kind: 'busy',
+          kind: draft.kind,
           recurrence: draft.recurrence,
           recurrenceUntil: draft.recurrence === 'none' ? null : draft.recurrenceUntil || null,
           recurrenceWeekdays: draft.recurrence === 'custom' ? draft.recurrenceWeekdays : [],
@@ -585,6 +589,7 @@ export default function CalendarScreen({
     draft.allDay,
     draft.date,
     draft.endTime,
+    draft.kind,
     draft.recurrence,
     draft.recurrenceUntil,
     draft.recurrenceWeekdays,
@@ -805,7 +810,7 @@ export default function CalendarScreen({
       startTime: draft.startTime,
       endTime: draft.endTime,
       allDay: draft.allDay,
-      kind: 'busy',
+      kind: draft.kind,
       color: currentColor,
       isImportant: draft.isImportant,
       recurrence: draft.recurrence,
