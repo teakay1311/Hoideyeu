@@ -18,6 +18,9 @@ const USER_DATA_KEYS = {
   PROFILE: 'profile',
   STATS: 'stats',
   LOVE_COUNTER: 'love_counter',
+  SETTINGS_UPDATED_AT: 'settings_updated_at',
+  PROFILE_UPDATED_AT: 'profile_updated_at',
+  STATS_UPDATED_AT: 'stats_updated_at',
   LOVE_COUNTER_UPDATED_AT: 'love_counter_updated_at',
   UPDATED_AT: 'updated_at',
 };
@@ -74,6 +77,9 @@ export interface UserDataSnapshot {
   profile: UserProfile;
   stats: UserStats;
   loveCounter: LoveCounterData;
+  settingsUpdatedAt: string;
+  profileUpdatedAt: string;
+  statsUpdatedAt: string;
   loveCounterUpdatedAt: string;
   updatedAt: string;
 }
@@ -109,6 +115,13 @@ function getLocalUpdatedAtKey(userId: string): string {
 
 function getLoveCounterUpdatedAtKey(userId: string): string {
   return getUserStorageKey(userId, USER_DATA_KEYS.LOVE_COUNTER_UPDATED_AT);
+}
+
+function getSectionUpdatedAtKey(
+  userId: string,
+  key: 'SETTINGS_UPDATED_AT' | 'PROFILE_UPDATED_AT' | 'STATS_UPDATED_AT'
+): string {
+  return getUserStorageKey(userId, USER_DATA_KEYS[key]);
 }
 
 function readJson<T>(key: string, fallback: T): T {
@@ -157,6 +170,29 @@ function setLoveCounterUpdatedAt(userId: string, updatedAt = new Date().toISOStr
     localStorage.setItem(getLoveCounterUpdatedAtKey(userId), updatedAt);
   } catch {
     // Non-critical. The counter data itself is still written.
+  }
+}
+
+function getSectionUpdatedAt(
+  userId: string,
+  key: 'SETTINGS_UPDATED_AT' | 'PROFILE_UPDATED_AT' | 'STATS_UPDATED_AT'
+): string | null {
+  try {
+    return localStorage.getItem(getSectionUpdatedAtKey(userId, key));
+  } catch {
+    return null;
+  }
+}
+
+function setSectionUpdatedAt(
+  userId: string,
+  key: 'SETTINGS_UPDATED_AT' | 'PROFILE_UPDATED_AT' | 'STATS_UPDATED_AT',
+  updatedAt = new Date().toISOString()
+) {
+  try {
+    localStorage.setItem(getSectionUpdatedAtKey(userId, key), updatedAt);
+  } catch {
+    // Non-critical. Data itself is still written by callers.
   }
 }
 
@@ -270,8 +306,10 @@ export function loadSettings(userId: string): UserSettings {
 }
 
 export function saveSettings(settings: UserSettings, userId: string) {
+  const updatedAt = new Date().toISOString();
   writeJson(getUserStorageKey(userId, USER_DATA_KEYS.SETTINGS), settings);
-  setLocalUpdatedAt(userId);
+  setSectionUpdatedAt(userId, 'SETTINGS_UPDATED_AT', updatedAt);
+  setLocalUpdatedAt(userId, updatedAt);
 }
 
 export function loadProfile(userId: string, email?: string, displayName?: string): UserProfile {
@@ -281,8 +319,10 @@ export function loadProfile(userId: string, email?: string, displayName?: string
 }
 
 export function saveProfile(profile: UserProfile, userId: string) {
+  const updatedAt = new Date().toISOString();
   writeJson(getUserStorageKey(userId, USER_DATA_KEYS.PROFILE), { ...profile, userId });
-  setLocalUpdatedAt(userId);
+  setSectionUpdatedAt(userId, 'PROFILE_UPDATED_AT', updatedAt);
+  setLocalUpdatedAt(userId, updatedAt);
 }
 
 export function loadStats(userId: string): UserStats {
@@ -290,8 +330,10 @@ export function loadStats(userId: string): UserStats {
 }
 
 export function saveStats(stats: UserStats, userId: string) {
+  const updatedAt = new Date().toISOString();
   writeJson(getUserStorageKey(userId, USER_DATA_KEYS.STATS), stats);
-  setLocalUpdatedAt(userId);
+  setSectionUpdatedAt(userId, 'STATS_UPDATED_AT', updatedAt);
+  setLocalUpdatedAt(userId, updatedAt);
 }
 
 export function appendHistoryEvent(
@@ -419,23 +461,36 @@ export function saveLoveCounter(data: LoveCounterData, userId: string) {
 
 export function loadUserDataSnapshot(userId: string, email?: string, displayName?: string): UserDataSnapshot {
   const updatedAt = getLocalUpdatedAt(userId) || new Date(0).toISOString();
+  const epoch = new Date(0).toISOString();
   return {
     settings: loadSettings(userId),
     profile: loadProfile(userId, email, displayName),
     stats: loadStats(userId),
     loveCounter: loadLoveCounter(userId),
-    loveCounterUpdatedAt: getLoveCounterUpdatedAt(userId) || (hasLoveCounterData(userId) ? updatedAt : new Date(0).toISOString()),
+    settingsUpdatedAt: getSectionUpdatedAt(userId, 'SETTINGS_UPDATED_AT')
+      || (hasAnyKey([getUserStorageKey(userId, USER_DATA_KEYS.SETTINGS)]) ? updatedAt : epoch),
+    profileUpdatedAt: getSectionUpdatedAt(userId, 'PROFILE_UPDATED_AT')
+      || (hasAnyKey([getUserStorageKey(userId, USER_DATA_KEYS.PROFILE)]) ? updatedAt : epoch),
+    statsUpdatedAt: getSectionUpdatedAt(userId, 'STATS_UPDATED_AT')
+      || (hasAnyKey([getUserStorageKey(userId, USER_DATA_KEYS.STATS)]) ? updatedAt : epoch),
+    loveCounterUpdatedAt: getLoveCounterUpdatedAt(userId) || (hasLoveCounterData(userId) ? updatedAt : epoch),
     updatedAt,
   };
 }
 
 export function saveUserDataSnapshot(userId: string, snapshot: Omit<UserDataSnapshot, 'updatedAt'> & { updatedAt?: string }) {
   const updatedAt = snapshot.updatedAt || new Date().toISOString();
+  const settingsUpdatedAt = snapshot.settingsUpdatedAt || updatedAt;
+  const profileUpdatedAt = snapshot.profileUpdatedAt || updatedAt;
+  const statsUpdatedAt = snapshot.statsUpdatedAt || updatedAt;
   const loveCounterUpdatedAt = snapshot.loveCounterUpdatedAt || updatedAt;
   writeJson(getUserStorageKey(userId, USER_DATA_KEYS.SETTINGS), snapshot.settings);
   writeJson(getUserStorageKey(userId, USER_DATA_KEYS.PROFILE), { ...snapshot.profile, userId });
   writeJson(getUserStorageKey(userId, USER_DATA_KEYS.STATS), snapshot.stats);
   writeJson(getUserStorageKey(userId, USER_DATA_KEYS.LOVE_COUNTER), snapshot.loveCounter);
+  setSectionUpdatedAt(userId, 'SETTINGS_UPDATED_AT', settingsUpdatedAt);
+  setSectionUpdatedAt(userId, 'PROFILE_UPDATED_AT', profileUpdatedAt);
+  setSectionUpdatedAt(userId, 'STATS_UPDATED_AT', statsUpdatedAt);
   setLoveCounterUpdatedAt(userId, loveCounterUpdatedAt);
   setLocalUpdatedAt(userId, updatedAt);
 }
@@ -445,6 +500,9 @@ export function resetAllData(userId: string) {
   removeKey(getUserStorageKey(userId, USER_DATA_KEYS.PROFILE));
   removeKey(getUserStorageKey(userId, USER_DATA_KEYS.STATS));
   removeKey(getUserStorageKey(userId, USER_DATA_KEYS.LOVE_COUNTER));
+  removeKey(getSectionUpdatedAtKey(userId, 'SETTINGS_UPDATED_AT'));
+  removeKey(getSectionUpdatedAtKey(userId, 'PROFILE_UPDATED_AT'));
+  removeKey(getSectionUpdatedAtKey(userId, 'STATS_UPDATED_AT'));
   removeKey(getLoveCounterUpdatedAtKey(userId));
   removeKey(getLocalUpdatedAtKey(userId));
 }

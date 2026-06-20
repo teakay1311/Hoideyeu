@@ -38,6 +38,7 @@ create table if not exists public.calendar_events (
   title text not null,
   note text not null default '',
   date date not null,
+  end_date date not null,
   start_time time,
   end_time time,
   all_day boolean not null default false,
@@ -61,6 +62,30 @@ create table if not exists public.calendar_events (
 
 alter table public.calendar_events
   add column if not exists recurrence_weekdays smallint[] not null default '{}';
+
+alter table public.calendar_events
+  add column if not exists end_date date;
+
+update public.calendar_events
+set end_date = date
+where end_date is null;
+
+alter table public.calendar_events
+  alter column end_date set not null;
+
+alter table public.calendar_events
+  drop constraint if exists calendar_events_date_range_valid;
+
+alter table public.calendar_events
+  add constraint calendar_events_date_range_valid
+  check (end_date >= date and end_date <= date + 366);
+
+alter table public.calendar_events
+  drop constraint if exists calendar_events_recurring_single_day;
+
+alter table public.calendar_events
+  add constraint calendar_events_recurring_single_day
+  check (recurrence = 'none' or end_date = date);
 
 alter table public.calendar_events
   drop constraint if exists calendar_events_recurrence_check;
@@ -87,6 +112,7 @@ create index if not exists calendar_members_user_id_idx on public.calendar_membe
 create index if not exists calendar_members_space_id_idx on public.calendar_members(space_id);
 create index if not exists calendar_invites_email_status_idx on public.calendar_invites(lower(email), status);
 create index if not exists calendar_events_space_date_idx on public.calendar_events(space_id, date);
+create index if not exists calendar_events_space_date_range_idx on public.calendar_events(space_id, date, end_date);
 create index if not exists calendar_events_owner_idx on public.calendar_events(owner_user_id);
 
 alter table public.calendar_spaces enable row level security;

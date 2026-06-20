@@ -22,3 +22,18 @@ test('cloud mutations are serialized and reset blocks stale queued writes', () =
   );
   assert.match(cloudSyncSql, /create or replace function public\.apply_user_app_mutation/);
 });
+
+test('cloud sync keeps per-section and per-question clocks', () => {
+  assert.match(cloudSyncSql, /settings_updated_at timestamptz/);
+  assert.match(cloudSyncSql, /stats_clocks jsonb/);
+  assert.match(cloudSyncSql, /create or replace function public\.user_stats_event_clock/);
+  assert.match(cloudSyncSql, /event_at > dimension_clock_at/);
+  assert.match(cloudSyncSql, /jsonb_agg\(value order by event_time desc, event_id desc\)/);
+});
+
+test('whole-section replacements only apply when their source is newer', () => {
+  assert.match(cloudSyncSql, /incoming_updated_at > current_settings_updated_at/);
+  assert.match(cloudSyncSql, /incoming_updated_at > current_profile_updated_at/);
+  assert.match(cloudSyncSql, /incoming_updated_at > current_stats_updated_at/);
+  assert.match(cloudSyncSql, /incoming_updated_at > current_love_counter_updated_at/);
+});

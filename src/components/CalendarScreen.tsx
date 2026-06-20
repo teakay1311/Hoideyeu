@@ -60,10 +60,9 @@ import {
   filterCalendarEvents,
   findCalendarConflicts,
   getCalendarMonthGridDayCount,
-  getCalendarQuickPreset,
+  moveCalendarDateKey,
   sortCalendarEvents,
   type CalendarOwnerFilter,
-  type CalendarQuickPreset,
 } from '../utils/calendarFeatures';
 import {
   areCalendarMemberColorsUnique,
@@ -97,6 +96,7 @@ interface EventDraft {
   title: string;
   note: string;
   date: string;
+  endDate: string;
   startTime: string;
   endTime: string;
   allDay: boolean;
@@ -166,13 +166,6 @@ function getMonthGridDays(monthStart: Date) {
   });
 }
 
-function moveMonthFromDate(dateKey: string, amount: number) {
-  const current = parseDateKey(dateKey);
-  const targetMonth = new Date(current.getFullYear(), current.getMonth() + amount, 1);
-  const safeDay = Math.min(current.getDate(), getDaysInMonth(targetMonth));
-  return new Date(targetMonth.getFullYear(), targetMonth.getMonth(), safeDay);
-}
-
 function formatMonthTitle(date: Date, lang: 'vi' | 'en') {
   if (lang === 'en') {
     return new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric' }).format(date);
@@ -191,6 +184,33 @@ function formatLongDate(dateKey: string, lang: 'vi' | 'en') {
 
 function isSameDate(a: Date, b: Date) {
   return toDateKey(a) === toDateKey(b);
+}
+
+function getDateRangeLength(startDate: string, endDate: string) {
+  const start = parseDateKey(startDate);
+  const end = parseDateKey(endDate);
+  return Math.round((
+    Date.UTC(end.getFullYear(), end.getMonth(), end.getDate())
+    - Date.UTC(start.getFullYear(), start.getMonth(), start.getDate())
+  ) / (24 * 60 * 60 * 1000));
+}
+
+function formatEventDateRange(event: CalendarEvent, lang: 'vi' | 'en') {
+  if (event.date === event.endDate) return formatLongDate(event.date, lang);
+  const formatter = new Intl.DateTimeFormat(lang === 'en' ? 'en-US' : 'vi-VN', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  });
+  return `${formatter.format(parseDateKey(event.date))} - ${formatter.format(parseDateKey(event.endDate))}`;
+}
+
+function getOccurrenceTimeLabel(event: CalendarEvent, dateKey: string, lang: 'vi' | 'en') {
+  if (event.allDay) return lang === 'en' ? 'All day' : 'Cả ngày';
+  if (event.date === event.endDate) return `${event.startTime} - ${event.endTime}`;
+  if (dateKey === event.date) return `${event.startTime} →`;
+  if (dateKey === event.endDate) return `→ ${event.endTime}`;
+  return lang === 'en' ? 'In progress' : 'Đang diễn ra';
 }
 
 function getIsoWeekday(dateKey: string) {
@@ -217,6 +237,7 @@ function createEmptyDraft(date: string): EventDraft {
     title: '',
     note: '',
     date,
+    endDate: date,
     startTime: DEFAULT_START,
     endTime: DEFAULT_END,
     allDay: false,
@@ -241,6 +262,7 @@ function eventToDraft(event: CalendarEvent): EventDraft {
     title: event.title,
     note: event.note,
     date: event.date,
+    endDate: event.endDate,
     startTime: event.startTime,
     endTime: event.endTime,
     allDay: event.allDay,
@@ -366,11 +388,17 @@ export default function CalendarScreen({
   }, [filteredEvents, selectedDate]);
 
   const monthOccurrences = useMemo(() => {
-    return monthDateKeys
-      .flatMap(dateKey => {
-        return filteredEvents
-          .filter(event => calendarEventOccursOn(event, dateKey))
-          .map(event => ({ event, dateKey }));
+    const monthStartKey = monthDateKeys[0];
+    const monthEndKey = monthDateKeys[monthDateKeys.length - 1];
+    return filteredEvents
+      .flatMap(event => {
+        if (event.recurrence === 'none' && event.endDate > event.date) {
+          if (event.date > monthEndKey || event.endDate < monthStartKey) return [];
+          return [{ event, dateKey: event.date < monthStartKey ? monthStartKey : event.date }];
+        }
+        return monthDateKeys
+          .filter(dateKey => calendarEventOccursOn(event, dateKey))
+          .map(dateKey => ({ event, dateKey }));
       })
       .sort(sortOccurrences);
   }, [filteredEvents, monthDateKeys]);
@@ -534,7 +562,9 @@ export default function CalendarScreen({
       || !isAuthenticated
       || !spaceId
       || !draft.date
-      || (!draft.allDay && draft.endTime <= draft.startTime)
+      || !draft.endDate
+      || draft.endDate < draft.date
+      || (!draft.allDay && draft.date === draft.endDate && draft.endTime <= draft.startTime)
     ) {
       setConflicts([]);
       setIsCheckingConflicts(false);
@@ -546,7 +576,7 @@ export default function CalendarScreen({
       setIsCheckingConflicts(true);
       let candidates = events;
       let conflictRangeStart = draft.date;
-      let conflictRangeEnd = draft.date;
+      let conflictRangeEnd = draft.endDate;
 
       if (draft.recurrence !== 'none') {
         conflictRangeEnd = draft.recurrenceUntil || addDateKeyDays(draft.date, 370);
@@ -567,6 +597,7 @@ export default function CalendarScreen({
         candidates,
         {
           date: draft.date,
+          endDate: draft.endDate,
           startTime: draft.startTime,
           endTime: draft.endTime,
           allDay: draft.allDay,
@@ -589,6 +620,7 @@ export default function CalendarScreen({
     draft.allDay,
     draft.date,
     draft.endTime,
+    draft.endDate,
     draft.kind,
     draft.recurrence,
     draft.recurrenceUntil,
@@ -667,11 +699,17 @@ export default function CalendarScreen({
     }
   };
 
-  const handleMoveMonth = (amount: number) => {
+  const handleMoveSelectedDay = (amount: number) => {
     audioSynth.playPop();
-    const nextSelected = moveMonthFromDate(selectedDate, amount);
-    setSelectedDate(toDateKey(nextSelected));
-    setMonthCursor(getMonthStart(nextSelected));
+    const nextDateKey = moveCalendarDateKey(selectedDate, amount);
+    const nextSelected = parseDateKey(nextDateKey);
+    setSelectedDate(nextDateKey);
+    if (
+      nextSelected.getMonth() !== monthCursor.getMonth()
+      || nextSelected.getFullYear() !== monthCursor.getFullYear()
+    ) {
+      setMonthCursor(getMonthStart(nextSelected));
+    }
   };
 
   const handleToday = () => {
@@ -745,6 +783,7 @@ export default function CalendarScreen({
     setDraft(prev => ({
       ...prev,
       date,
+      endDate: prev.endDate < date || prev.endDate === prev.date ? date : prev.endDate,
       recurrenceWeekdays:
         prev.recurrence === 'custom' && prev.recurrenceWeekdays.length === 0
           ? [getIsoWeekday(date)]
@@ -752,20 +791,18 @@ export default function CalendarScreen({
     }));
   };
 
-  const handleQuickPreset = (preset: CalendarQuickPreset) => {
-    audioSynth.playPop();
-    const presetValue = getCalendarQuickPreset(preset);
+  const handleDraftEndDateChange = (endDate: string) => {
     setDraft(prev => ({
       ...prev,
-      ...presetValue,
-      recurrenceWeekdays:
-        prev.recurrence === 'custom' && prev.recurrenceWeekdays.length === 0
-          ? [getIsoWeekday(presetValue.date)]
-          : prev.recurrenceWeekdays,
+      endDate,
+      recurrence: endDate > prev.date ? 'none' : prev.recurrence,
+      recurrenceUntil: endDate > prev.date ? '' : prev.recurrenceUntil,
+      recurrenceWeekdays: endDate > prev.date ? [] : prev.recurrenceWeekdays,
     }));
   };
 
   const handleRecurrenceChange = (recurrence: CalendarRecurrence) => {
+    if (draft.endDate > draft.date && recurrence !== 'none') return;
     audioSynth.playPop();
     setDraft(prev => ({
       ...prev,
@@ -789,8 +826,20 @@ export default function CalendarScreen({
     event.preventDefault();
     if (!isAuthenticated || !spaceId || !draft.title.trim()) return;
     setEventModalError('');
-    if (!draft.allDay && draft.endTime <= draft.startTime) {
+    if (draft.endDate < draft.date) {
+      setEventModalError(isEnglish ? 'End date must not be before start date.' : 'Ngày kết thúc không được trước ngày bắt đầu.');
+      return;
+    }
+    if (getDateRangeLength(draft.date, draft.endDate) > 366) {
+      setEventModalError(isEnglish ? 'A schedule can span up to 366 days.' : 'Một lịch có thể kéo dài tối đa 366 ngày.');
+      return;
+    }
+    if (!draft.allDay && draft.date === draft.endDate && draft.endTime <= draft.startTime) {
       setEventModalError(isEnglish ? 'End time must be after start time.' : 'Giờ kết thúc cần sau giờ bắt đầu.');
+      return;
+    }
+    if (draft.endDate > draft.date && draft.recurrence !== 'none') {
+      setEventModalError(isEnglish ? 'Multi-day schedules cannot repeat.' : 'Lịch nhiều ngày không thể đặt lặp lại.');
       return;
     }
     if (draft.recurrence !== 'none' && draft.recurrenceUntil && draft.recurrenceUntil < draft.date) {
@@ -807,6 +856,7 @@ export default function CalendarScreen({
       title: draft.title,
       note: draft.note,
       date: draft.date,
+      endDate: draft.endDate,
       startTime: draft.startTime,
       endTime: draft.endTime,
       allDay: draft.allDay,
@@ -1144,9 +1194,10 @@ export default function CalendarScreen({
               <div className="flex min-h-10 shrink-0 items-center rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950/50 shadow-2xs">
                 <button
                   type="button"
-                  onClick={() => handleMoveMonth(-1)}
+                  onClick={() => handleMoveSelectedDay(-1)}
                   className="flex h-10 w-9 items-center justify-center text-zinc-500 hover:text-rose-500 cursor-pointer sm:h-auto sm:w-auto sm:p-1.5"
-                  title={isEnglish ? 'Previous month' : 'Tháng trước'}
+                  title={isEnglish ? 'Previous day' : 'Ngày trước'}
+                  aria-label={isEnglish ? 'Previous day' : 'Ngày trước'}
                 >
                   <ChevronLeft className="w-4 h-4" />
                 </button>
@@ -1159,9 +1210,10 @@ export default function CalendarScreen({
                 </button>
                 <button
                   type="button"
-                  onClick={() => handleMoveMonth(1)}
+                  onClick={() => handleMoveSelectedDay(1)}
                   className="flex h-10 w-9 items-center justify-center text-zinc-500 hover:text-rose-500 cursor-pointer sm:h-auto sm:w-auto sm:p-1.5"
-                  title={isEnglish ? 'Next month' : 'Tháng sau'}
+                  title={isEnglish ? 'Next day' : 'Ngày sau'}
+                  aria-label={isEnglish ? 'Next day' : 'Ngày sau'}
                 >
                   <ChevronRight className="w-4 h-4" />
                 </button>
@@ -1322,7 +1374,7 @@ export default function CalendarScreen({
                           }}
                         >
                           {event.isImportant ? '★ ' : ''}
-                          {event.allDay ? '' : `${event.startTime} `}
+                          {getOccurrenceTimeLabel(event, dateKey, lang)}{' '}
                           {event.title}
                         </span>
                       ))}
@@ -1386,7 +1438,7 @@ export default function CalendarScreen({
                       </div>
                       <p className="mt-1 text-xs font-bold text-zinc-500 dark:text-zinc-400 flex items-center gap-1.5 flex-wrap">
                         <Clock className="w-3.5 h-3.5" />
-                        {event.allDay ? (isEnglish ? 'All day' : 'Cả ngày') : `${event.startTime} - ${event.endTime}`}
+                        {getOccurrenceTimeLabel(event, dateKey, lang)}
                         <span>•</span>
                         <span>{owner?.displayName || (isEnglish ? 'Partner' : 'Người ấy')}</span>
                         {event.recurrence !== 'none' && (
@@ -1455,7 +1507,7 @@ export default function CalendarScreen({
                           <h4 className="truncate text-xs font-black text-zinc-900 dark:text-zinc-100">{event.title}</h4>
                         </div>
                         <p className="mt-1 truncate text-[11px] font-bold text-zinc-500 dark:text-zinc-400">
-                          {event.allDay ? (isEnglish ? 'All day' : 'Cả ngày') : `${event.startTime} - ${event.endTime}`}
+                          {getOccurrenceTimeLabel(event, dateKey, lang)}
                           {' • '}
                           {owner?.displayName || (isEnglish ? 'Partner' : 'Người ấy')}
                           {event.recurrence !== 'none' ? ` • ${getRecurrenceDetail(event, lang)}` : ''}
@@ -1509,7 +1561,7 @@ export default function CalendarScreen({
                         </h3>
                       </div>
                       <p className="mt-1 text-sm font-semibold text-zinc-500 dark:text-zinc-400">
-                        {formatLongDate(dateKey, lang)}
+                        {formatEventDateRange(event, lang)}
                       </p>
                     </div>
                     <button
@@ -1645,29 +1697,6 @@ export default function CalendarScreen({
                 />
               </label>
 
-              <div className="min-w-0 space-y-1.5">
-                <span className="text-[11px] font-black uppercase tracking-wider text-zinc-500">
-                  {isEnglish ? 'Quick pick' : 'Chọn nhanh'}
-                </span>
-                <div className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-4">
-                  {([
-                    ['today', isEnglish ? 'Today' : 'Hôm nay'],
-                    ['tomorrow', isEnglish ? 'Tomorrow' : 'Ngày mai'],
-                    ['tonight', isEnglish ? 'Tonight' : 'Tối nay'],
-                    ['weekend', isEnglish ? 'Weekend' : 'Cuối tuần'],
-                  ] as Array<[CalendarQuickPreset, string]>).map(([preset, label]) => (
-                    <button
-                      key={preset}
-                      type="button"
-                      onClick={() => handleQuickPreset(preset)}
-                      className="min-w-0 rounded-xl border border-zinc-200 px-2 py-2 text-xs font-black text-zinc-600 transition-colors hover:border-rose-200 hover:bg-rose-50 hover:text-rose-500 dark:border-zinc-800 dark:text-zinc-300 dark:hover:bg-rose-950/20 cursor-pointer"
-                    >
-                      <span className="block truncate">{label}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
               <button
                 type="button"
                 aria-pressed={draft.isImportant}
@@ -1691,7 +1720,7 @@ export default function CalendarScreen({
 
               <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
                 <label className="block min-w-0 max-w-full overflow-hidden space-y-1.5">
-                  <span className="text-[11px] font-black uppercase tracking-wider text-zinc-500">{isEnglish ? 'Date' : 'Ngày'}</span>
+                  <span className="text-[11px] font-black uppercase tracking-wider text-zinc-500">{isEnglish ? 'Start date' : 'Ngày bắt đầu'}</span>
                   <input
                     type="date"
                     value={draft.date}
@@ -1700,14 +1729,16 @@ export default function CalendarScreen({
                     className="calendar-native-picker block w-full min-w-0 max-w-full box-border px-3 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-base sm:text-sm font-semibold focus:outline-none focus:border-rose-400"
                   />
                 </label>
-                <label className="flex min-w-0 items-center gap-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 px-3 py-2.5 sm:mt-[22px] cursor-pointer">
+                <label className="block min-w-0 max-w-full overflow-hidden space-y-1.5">
+                  <span className="text-[11px] font-black uppercase tracking-wider text-zinc-500">{isEnglish ? 'End date' : 'Ngày kết thúc'}</span>
                   <input
-                    type="checkbox"
-                    checked={draft.allDay}
-                    onChange={(event) => setDraft(prev => ({ ...prev, allDay: event.target.checked }))}
-                    className="accent-rose-500"
+                    type="date"
+                    value={draft.endDate}
+                    min={draft.date}
+                    onChange={(event) => handleDraftEndDateChange(event.target.value)}
+                    required
+                    className="calendar-native-picker block w-full min-w-0 max-w-full box-border px-3 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-base sm:text-sm font-semibold focus:outline-none focus:border-rose-400"
                   />
-                  <span className="text-sm font-black text-zinc-700 dark:text-zinc-200">{isEnglish ? 'All day' : 'Cả ngày'}</span>
                 </label>
               </div>
 
@@ -1786,8 +1817,9 @@ export default function CalendarScreen({
                     <button
                       key={recurrence}
                       type="button"
+                      disabled={draft.endDate > draft.date && recurrence !== 'none'}
                       onClick={() => handleRecurrenceChange(recurrence)}
-                      className={`min-h-10 min-w-0 rounded-xl border px-1.5 text-xs sm:text-sm leading-tight font-black cursor-pointer transition-colors ${
+                      className={`min-h-10 min-w-0 rounded-xl border px-1.5 text-xs sm:text-sm leading-tight font-black cursor-pointer transition-colors disabled:cursor-not-allowed disabled:opacity-35 ${
                         draft.recurrence === recurrence
                           ? 'border-rose-300 bg-rose-50 text-rose-500 dark:bg-rose-950/20 dark:border-rose-900/50'
                           : 'border-zinc-200 dark:border-zinc-800 text-zinc-500 hover:border-zinc-300 dark:hover:border-zinc-700'

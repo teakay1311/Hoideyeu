@@ -6,10 +6,10 @@
 import type { CalendarEvent, CalendarEventKind, CalendarRecurrence } from '../types';
 
 export type CalendarOwnerFilter = 'all' | 'mine' | 'others';
-export type CalendarQuickPreset = 'today' | 'tomorrow' | 'tonight' | 'weekend';
 
 export interface CalendarConflictDraft {
   date: string;
+  endDate: string;
   startTime: string;
   endTime: string;
   allDay: boolean;
@@ -17,13 +17,6 @@ export interface CalendarConflictDraft {
   recurrence?: CalendarRecurrence;
   recurrenceUntil?: string | null;
   recurrenceWeekdays?: number[];
-}
-
-export interface CalendarQuickPresetValue {
-  date: string;
-  startTime?: string;
-  endTime?: string;
-  allDay?: boolean;
 }
 
 function pad(value: number) {
@@ -52,6 +45,10 @@ function addCalendarDays(date: Date, amount: number) {
   return next;
 }
 
+export function moveCalendarDateKey(dateKey: string, amount: number) {
+  return toCalendarDateKey(addCalendarDays(parseCalendarDateKey(dateKey), amount));
+}
+
 function getIsoWeekday(dateKey: string) {
   const day = parseCalendarDateKey(dateKey).getDay();
   return day === 0 ? 7 : day;
@@ -69,7 +66,7 @@ export function normalizeCalendarSearch(value: string) {
 
 export function calendarEventOccursOn(event: CalendarEvent, dateKey: string) {
   if (event.deletedAt) return false;
-  if (event.recurrence === 'none') return event.date === dateKey;
+  if (event.recurrence === 'none') return event.date <= dateKey && event.endDate >= dateKey;
   if (dateKey < event.date) return false;
   if (event.recurrenceUntil && dateKey > event.recurrenceUntil) return false;
   if (event.recurrence === 'daily') return true;
@@ -82,7 +79,7 @@ export function calendarEventOccursOn(event: CalendarEvent, dateKey: string) {
 
 function calendarDraftOccursOn(draft: CalendarConflictDraft, dateKey: string) {
   const recurrence = draft.recurrence || 'none';
-  if (recurrence === 'none') return draft.date === dateKey;
+  if (recurrence === 'none') return draft.date <= dateKey && draft.endDate >= dateKey;
   if (dateKey < draft.date) return false;
   if (draft.recurrenceUntil && dateKey > draft.recurrenceUntil) return false;
   if (recurrence === 'daily') return true;
@@ -95,8 +92,8 @@ function calendarDraftOccursOn(draft: CalendarConflictDraft, dateKey: string) {
 
 function getConflictSearchEnd(event: CalendarEvent, draft: CalendarConflictDraft, startDateKey: string) {
   const draftRecurrence = draft.recurrence || 'none';
-  const eventEnd = event.recurrence === 'none' ? event.date : event.recurrenceUntil;
-  const draftEnd = draftRecurrence === 'none' ? draft.date : draft.recurrenceUntil;
+  const eventEnd = event.recurrence === 'none' ? event.endDate : event.recurrenceUntil;
+  const draftEnd = draftRecurrence === 'none' ? draft.endDate : draft.recurrenceUntil;
   const finiteEnds = [eventEnd, draftEnd].filter((value): value is string => Boolean(value));
 
   if (finiteEnds.length > 0) {
@@ -108,7 +105,23 @@ function getConflictSearchEnd(event: CalendarEvent, draft: CalendarConflictDraft
   return toCalendarDateKey(fallbackEnd);
 }
 
-function recurringSchedulesOverlapOnAnyDate(event: CalendarEvent, draft: CalendarConflictDraft) {
+function getEventTimeRangeForDate(event: CalendarEvent, dateKey: string): [string, string] {
+  if (event.allDay) return ['00:00', '24:00'];
+  if (event.date === event.endDate) return [event.startTime, event.endTime];
+  if (dateKey === event.date) return [event.startTime, '24:00'];
+  if (dateKey === event.endDate) return ['00:00', event.endTime];
+  return ['00:00', '24:00'];
+}
+
+function getDraftTimeRangeForDate(draft: CalendarConflictDraft, dateKey: string): [string, string] {
+  if (draft.allDay) return ['00:00', '24:00'];
+  if (draft.date === draft.endDate) return [draft.startTime, draft.endTime];
+  if (dateKey === draft.date) return [draft.startTime, '24:00'];
+  if (dateKey === draft.endDate) return ['00:00', draft.endTime];
+  return ['00:00', '24:00'];
+}
+
+function schedulesOverlapOnAnyDate(event: CalendarEvent, draft: CalendarConflictDraft) {
   const startDateKey = event.date > draft.date ? event.date : draft.date;
   const endDateKey = getConflictSearchEnd(event, draft, startDateKey);
   if (endDateKey < startDateKey) return false;
@@ -120,7 +133,9 @@ function recurringSchedulesOverlapOnAnyDate(event: CalendarEvent, draft: Calenda
   while (cursor.getTime() <= endDate.getTime() && checkedDays <= 370) {
     const dateKey = toCalendarDateKey(cursor);
     if (calendarEventOccursOn(event, dateKey) && calendarDraftOccursOn(draft, dateKey)) {
-      return true;
+      const [eventStart, eventEnd] = getEventTimeRangeForDate(event, dateKey);
+      const [draftStart, draftEnd] = getDraftTimeRangeForDate(draft, dateKey);
+      if (timeRangesOverlap(eventStart, eventEnd, draftStart, draftEnd)) return true;
     }
     cursor.setDate(cursor.getDate() + 1);
     checkedDays += 1;
@@ -175,36 +190,7 @@ export function findCalendarConflicts(
   return events
     .filter(event => {
       if (event.id === excludedEventId || event.kind !== 'busy') return false;
-      if (!recurringSchedulesOverlapOnAnyDate(event, draft)) return false;
-      if (draft.allDay || event.allDay) return true;
-      return timeRangesOverlap(draft.startTime, draft.endTime, event.startTime, event.endTime);
+      return schedulesOverlapOnAnyDate(event, draft);
     })
     .sort(sortCalendarEvents);
-}
-
-export function getCalendarQuickPreset(
-  preset: CalendarQuickPreset,
-  now = new Date()
-): CalendarQuickPresetValue {
-  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-
-  if (preset === 'tomorrow') {
-    return { date: toCalendarDateKey(addCalendarDays(startOfToday, 1)) };
-  }
-
-  if (preset === 'tonight') {
-    return {
-      date: toCalendarDateKey(startOfToday),
-      startTime: '19:00',
-      endTime: '20:00',
-      allDay: false,
-    };
-  }
-
-  if (preset === 'weekend') {
-    const daysUntilSaturday = (6 - startOfToday.getDay() + 7) % 7;
-    return { date: toCalendarDateKey(addCalendarDays(startOfToday, daysUntilSaturday)) };
-  }
-
-  return { date: toCalendarDateKey(startOfToday) };
 }

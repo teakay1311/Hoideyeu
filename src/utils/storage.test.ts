@@ -6,9 +6,33 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { UserStats } from '../types';
-import { removeHistoryEvents } from './storage';
+import {
+  DEFAULT_LOVE_COUNTER,
+  DEFAULT_SETTINGS,
+  DEFAULT_STATS,
+  createDefaultProfile,
+  loadUserDataSnapshot,
+  removeHistoryEvents,
+  saveUserDataSnapshot,
+} from './storage';
 
 const BASE_TIME = new Date('2026-06-19T00:00:00.000Z').getTime();
+
+class MemoryStorage {
+  private values = new Map<string, string>();
+
+  getItem(key: string) {
+    return this.values.get(key) ?? null;
+  }
+
+  setItem(key: string, value: string) {
+    this.values.set(key, value);
+  }
+
+  removeItem(key: string) {
+    this.values.delete(key);
+  }
+}
 
 function makeStats(overrides: Partial<UserStats> = {}): UserStats {
   return {
@@ -81,4 +105,30 @@ test('deleting the last viewed log clears viewed state when no activity remains'
 
   assert.deepEqual(next.viewedIds, []);
   assert.deepEqual(next.history, []);
+});
+
+test('snapshot storage preserves independent section timestamps', () => {
+  Object.defineProperty(globalThis, 'localStorage', {
+    value: new MemoryStorage(),
+    configurable: true,
+  });
+  const snapshot = {
+    settings: DEFAULT_SETTINGS,
+    profile: createDefaultProfile('user-clock'),
+    stats: DEFAULT_STATS,
+    loveCounter: DEFAULT_LOVE_COUNTER,
+    settingsUpdatedAt: '2026-06-19T01:00:00.000Z',
+    profileUpdatedAt: '2026-06-19T02:00:00.000Z',
+    statsUpdatedAt: '2026-06-19T03:00:00.000Z',
+    loveCounterUpdatedAt: '2026-06-19T04:00:00.000Z',
+    updatedAt: '2026-06-19T05:00:00.000Z',
+  };
+
+  saveUserDataSnapshot('user-clock', snapshot);
+  const loaded = loadUserDataSnapshot('user-clock');
+
+  assert.equal(loaded.settingsUpdatedAt, snapshot.settingsUpdatedAt);
+  assert.equal(loaded.profileUpdatedAt, snapshot.profileUpdatedAt);
+  assert.equal(loaded.statsUpdatedAt, snapshot.statsUpdatedAt);
+  assert.equal(loaded.loveCounterUpdatedAt, snapshot.loveCounterUpdatedAt);
 });

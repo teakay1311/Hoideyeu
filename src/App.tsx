@@ -100,7 +100,12 @@ export default function App() {
   const [settings, setSettings] = useState<UserSettings>(DEFAULT_SETTINGS);
   const [stats, setStats] = useState<UserStats>(DEFAULT_STATS);
   const [loveCounter, setLoveCounter] = useState<LoveCounterData>(DEFAULT_LOVE_COUNTER);
-  const [loveCounterUpdatedAt, setLoveCounterUpdatedAt] = useState(EPOCH_ISO);
+  const sectionUpdatedAtRef = useRef({
+    settings: EPOCH_ISO,
+    profile: EPOCH_ISO,
+    stats: EPOCH_ISO,
+    loveCounter: EPOCH_ISO,
+  });
   const statsRef = useRef(stats);
   statsRef.current = stats;
 
@@ -130,12 +135,20 @@ export default function App() {
     statsRef.current = snapshot.stats;
     setStats(snapshot.stats);
     setLoveCounter(snapshot.loveCounter);
-    setLoveCounterUpdatedAt(snapshot.loveCounterUpdatedAt || snapshot.updatedAt || EPOCH_ISO);
+    sectionUpdatedAtRef.current = {
+      settings: snapshot.settingsUpdatedAt || snapshot.updatedAt || EPOCH_ISO,
+      profile: snapshot.profileUpdatedAt || snapshot.updatedAt || EPOCH_ISO,
+      stats: snapshot.statsUpdatedAt || snapshot.updatedAt || EPOCH_ISO,
+      loveCounter: snapshot.loveCounterUpdatedAt || snapshot.updatedAt || EPOCH_ISO,
+    };
     audioSynth.setMute(!snapshot.settings.soundEnabled);
   };
 
   const buildSnapshot = (overrides: Partial<Omit<UserDataSnapshot, 'updatedAt'>> = {}): UserDataSnapshot => {
     const now = new Date().toISOString();
+    const hasSettingsOverride = Object.prototype.hasOwnProperty.call(overrides, 'settings');
+    const hasProfileOverride = Object.prototype.hasOwnProperty.call(overrides, 'profile');
+    const hasStatsOverride = Object.prototype.hasOwnProperty.call(overrides, 'stats');
     const hasLoveCounterOverride = Object.prototype.hasOwnProperty.call(overrides, 'loveCounter');
 
     return {
@@ -143,9 +156,18 @@ export default function App() {
       profile: overrides.profile || profile,
       stats: overrides.stats || stats,
       loveCounter: overrides.loveCounter || loveCounter,
+      settingsUpdatedAt: hasSettingsOverride
+        ? overrides.settingsUpdatedAt || now
+        : overrides.settingsUpdatedAt || sectionUpdatedAtRef.current.settings,
+      profileUpdatedAt: hasProfileOverride
+        ? overrides.profileUpdatedAt || now
+        : overrides.profileUpdatedAt || sectionUpdatedAtRef.current.profile,
+      statsUpdatedAt: hasStatsOverride
+        ? overrides.statsUpdatedAt || now
+        : overrides.statsUpdatedAt || sectionUpdatedAtRef.current.stats,
       loveCounterUpdatedAt: hasLoveCounterOverride
         ? now
-        : overrides.loveCounterUpdatedAt || loveCounterUpdatedAt || EPOCH_ISO,
+        : overrides.loveCounterUpdatedAt || sectionUpdatedAtRef.current.loveCounter,
       updatedAt: now,
     };
   };
@@ -241,23 +263,41 @@ export default function App() {
     identity = authIdentity
   ) => {
     if (!storageUserId) return;
+    sectionUpdatedAtRef.current = {
+      settings: snapshot.settingsUpdatedAt,
+      profile: snapshot.profileUpdatedAt,
+      stats: snapshot.statsUpdatedAt,
+      loveCounter: snapshot.loveCounterUpdatedAt,
+    };
     saveUserDataSnapshot(storageUserId, snapshot);
     queueCloudChange(identity, mutationType, mutationPayload);
   };
 
   const queueSnapshotSections = (
     identity: AuthenticatedIdentity,
-    snapshot: UserDataSnapshot
+    snapshot: UserDataSnapshot,
+    includeStats = false
   ) => {
     const mutations = [
-      createCloudMutation('replace_settings', { settings: snapshot.settings }),
-      createCloudMutation('replace_profile', { profile: snapshot.profile }),
-      createCloudMutation('replace_stats', { stats: snapshot.stats }),
+      createCloudMutation('replace_settings', {
+        settings: snapshot.settings,
+        settingsUpdatedAt: snapshot.settingsUpdatedAt,
+      }),
+      createCloudMutation('replace_profile', {
+        profile: snapshot.profile,
+        profileUpdatedAt: snapshot.profileUpdatedAt,
+      }),
       createCloudMutation('replace_love_counter', {
         loveCounter: snapshot.loveCounter,
         loveCounterUpdatedAt: snapshot.loveCounterUpdatedAt,
       }),
     ];
+    if (includeStats) {
+      mutations.push(createCloudMutation('replace_stats', {
+        stats: snapshot.stats,
+        statsUpdatedAt: snapshot.statsUpdatedAt,
+      }));
+    }
     mutations.forEach(mutation => appendCloudMutation(identity.storageUserId, mutation));
   };
 
@@ -498,7 +538,10 @@ export default function App() {
       const nextSettings = { ...settings, notificationEnabled: false };
       const nextSnapshot = buildSnapshot({ settings: nextSettings });
       setSettings(nextSettings);
-      persistSnapshot(nextSnapshot, 'replace_settings', { settings: nextSettings });
+      persistSnapshot(nextSnapshot, 'replace_settings', {
+        settings: nextSettings,
+        settingsUpdatedAt: nextSnapshot.settingsUpdatedAt,
+      });
     }
   }, [settings, storageUserId]);
 
@@ -623,13 +666,17 @@ export default function App() {
       authIdentity.kind === 'authenticated' ? authIdentity.email : undefined,
       authIdentity.kind === 'authenticated' ? authIdentity.displayName : undefined
     );
+    const resetAt = new Date().toISOString();
     const resetSnapshot: UserDataSnapshot = {
       profile: resetProfile,
       settings: DEFAULT_SETTINGS,
       stats: DEFAULT_STATS,
       loveCounter: DEFAULT_LOVE_COUNTER,
-      loveCounterUpdatedAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
+      settingsUpdatedAt: resetAt,
+      profileUpdatedAt: resetAt,
+      statsUpdatedAt: resetAt,
+      loveCounterUpdatedAt: resetAt,
+      updatedAt: resetAt,
     };
     if (authIdentity.kind === 'authenticated') {
       const resetMutation = createCloudMutation('reset_all', { snapshot: resetSnapshot });
@@ -643,7 +690,12 @@ export default function App() {
     statsRef.current = DEFAULT_STATS;
     setStats(DEFAULT_STATS);
     setLoveCounter(DEFAULT_LOVE_COUNTER);
-    setLoveCounterUpdatedAt(resetSnapshot.loveCounterUpdatedAt);
+    sectionUpdatedAtRef.current = {
+      settings: resetSnapshot.settingsUpdatedAt,
+      profile: resetSnapshot.profileUpdatedAt,
+      stats: resetSnapshot.statsUpdatedAt,
+      loveCounter: resetSnapshot.loveCounterUpdatedAt,
+    };
     saveUserDataSnapshot(storageUserId, resetSnapshot);
     if (authIdentity.kind === 'authenticated') {
       syncCalendarProfile(authIdentity, resetProfile, 'Failed to reset calendar member profile');
@@ -657,7 +709,10 @@ export default function App() {
     const profileToSave = { ...newProfile, userId: storageUserId };
     const nextSnapshot = buildSnapshot({ profile: profileToSave });
     setProfile(profileToSave);
-    persistSnapshot(nextSnapshot, 'replace_profile', { profile: profileToSave });
+    persistSnapshot(nextSnapshot, 'replace_profile', {
+      profile: profileToSave,
+      profileUpdatedAt: nextSnapshot.profileUpdatedAt,
+    });
     if (authIdentity?.kind === 'authenticated') {
       syncCalendarProfile(authIdentity, profileToSave, 'Failed to sync calendar member profile');
     }
@@ -667,14 +722,16 @@ export default function App() {
     if (!storageUserId) return;
     const nextSnapshot = buildSnapshot({ settings: newSettings });
     setSettings(newSettings);
-    persistSnapshot(nextSnapshot, 'replace_settings', { settings: newSettings });
+    persistSnapshot(nextSnapshot, 'replace_settings', {
+      settings: newSettings,
+      settingsUpdatedAt: nextSnapshot.settingsUpdatedAt,
+    });
   };
 
   const handleSaveLoveCounter = (newData: LoveCounterData) => {
     if (!storageUserId) return;
     const nextSnapshot = buildSnapshot({ loveCounter: newData });
     setLoveCounter(newData);
-    setLoveCounterUpdatedAt(nextSnapshot.loveCounterUpdatedAt);
     persistSnapshot(nextSnapshot, 'replace_love_counter', {
       loveCounter: newData,
       loveCounterUpdatedAt: nextSnapshot.loveCounterUpdatedAt,
@@ -778,7 +835,7 @@ export default function App() {
     applyDataSnapshot(importedSnapshot);
     setCloudSyncState({ status: 'syncing' });
 
-    queueSnapshotSections(pendingLegacyMigration, importedSnapshot);
+    queueSnapshotSections(pendingLegacyMigration, importedSnapshot, true);
     await flushPendingCloudMutations(pendingLegacyMigration, true);
     syncCalendarProfile(
       pendingLegacyMigration,

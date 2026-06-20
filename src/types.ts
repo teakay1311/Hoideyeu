@@ -136,6 +136,7 @@ export interface CalendarEvent {
   title: string;
   note: string;
   date: string;
+  endDate: string;
   startTime: string;
   endTime: string;
   allDay: boolean;
@@ -156,6 +157,7 @@ export type CalendarEventInput = Pick<
   | 'title'
   | 'note'
   | 'date'
+  | 'endDate'
   | 'startTime'
   | 'endTime'
   | 'allDay'

@@ -23,6 +23,10 @@ type CloudRow = {
   profile: unknown;
   stats: unknown;
   love_counter: unknown;
+  settings_updated_at: string | null;
+  profile_updated_at: string | null;
+  stats_updated_at: string | null;
+  love_counter_updated_at: string | null;
   revision: number | string | null;
   updated_at: string | null;
 };
@@ -70,7 +74,10 @@ function normalizeCloudSnapshot(
       },
       stats: { ...DEFAULT_STATS, ...(row.stats as object) },
       loveCounter: normalizedLoveCounter,
-      loveCounterUpdatedAt,
+      settingsUpdatedAt: row.settings_updated_at || rowUpdatedAt,
+      profileUpdatedAt: row.profile_updated_at || rowUpdatedAt,
+      statsUpdatedAt: row.stats_updated_at || rowUpdatedAt,
+      loveCounterUpdatedAt: row.love_counter_updated_at || loveCounterUpdatedAt,
       updatedAt: rowUpdatedAt,
     },
   };
@@ -85,7 +92,7 @@ export async function loadCloudSnapshot(
 
   const { data, error } = await supabase
     .from(APP_DATA_TABLE)
-    .select('settings, profile, stats, love_counter, revision, updated_at')
+    .select('settings, profile, stats, love_counter, settings_updated_at, profile_updated_at, stats_updated_at, love_counter_updated_at, revision, updated_at')
     .eq('user_id', identity.supabaseUserId)
     .maybeSingle<CloudRow>();
 
@@ -113,6 +120,10 @@ export async function initializeCloudSnapshot(
           ...snapshot.loveCounter,
           _updatedAt: snapshot.loveCounterUpdatedAt || snapshot.updatedAt,
         },
+        settings_updated_at: snapshot.settingsUpdatedAt,
+        profile_updated_at: snapshot.profileUpdatedAt,
+        stats_updated_at: snapshot.statsUpdatedAt,
+        love_counter_updated_at: snapshot.loveCounterUpdatedAt,
         updated_at: snapshot.updatedAt,
       },
       { onConflict: 'user_id', ignoreDuplicates: true }

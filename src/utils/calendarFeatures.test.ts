@@ -11,20 +11,21 @@ import {
   filterCalendarEvents,
   findCalendarConflicts,
   getCalendarMonthGridDayCount,
-  getCalendarQuickPreset,
+  moveCalendarDateKey,
   normalizeCalendarSearch,
   sortCalendarEvents,
   timeRangesOverlap,
 } from './calendarFeatures';
 
 function makeEvent(overrides: Partial<CalendarEvent> = {}): CalendarEvent {
+  const date = overrides.date || '2026-06-19';
   return {
     id: 'event-1',
     spaceId: 'space-1',
     ownerUserId: 'user-1',
     title: 'Hẹn hò',
     note: 'Ăn tối',
-    date: '2026-06-19',
+    date,
     startTime: '09:00',
     endTime: '10:00',
     allDay: false,
@@ -39,6 +40,7 @@ function makeEvent(overrides: Partial<CalendarEvent> = {}): CalendarEvent {
     updatedAt: '2026-06-01T00:00:00.000Z',
     deletedAt: null,
     ...overrides,
+    endDate: overrides.endDate || date,
   };
 }
 
@@ -101,6 +103,7 @@ test('finds conflicts for recurring and all-day schedules while excluding the ed
       events,
       {
         date: '2026-06-19',
+        endDate: '2026-06-19',
         startTime: '09:00',
         endTime: '10:00',
         allDay: false,
@@ -124,6 +127,7 @@ test('finds conflicts when the draft itself repeats on a later date', () => {
   assert.deepEqual(
     findCalendarConflicts(events, {
       date: '2026-06-19',
+      endDate: '2026-06-19',
       startTime: '09:00',
       endTime: '10:00',
       allDay: false,
@@ -151,18 +155,45 @@ test('evaluates weekly and custom recurrence dates', () => {
   );
 });
 
-test('creates predictable quick date presets', () => {
-  const friday = new Date(2026, 5, 19, 11, 30);
+test('moves the selected day across month and year boundaries', () => {
+  assert.equal(moveCalendarDateKey('2026-06-20', -1), '2026-06-19');
+  assert.equal(moveCalendarDateKey('2026-07-01', -1), '2026-06-30');
+  assert.equal(moveCalendarDateKey('2026-12-31', 1), '2027-01-01');
+  assert.equal(moveCalendarDateKey('2028-02-28', 1), '2028-02-29');
+});
 
-  assert.deepEqual(getCalendarQuickPreset('today', friday), { date: '2026-06-19' });
-  assert.deepEqual(getCalendarQuickPreset('tomorrow', friday), { date: '2026-06-20' });
-  assert.deepEqual(getCalendarQuickPreset('weekend', friday), { date: '2026-06-20' });
-  assert.deepEqual(getCalendarQuickPreset('tonight', friday), {
+test('shows a non-recurring event on every day in its range', () => {
+  const event = makeEvent({ date: '2026-06-19', endDate: '2026-06-22' });
+  assert.equal(calendarEventOccursOn(event, '2026-06-18'), false);
+  assert.equal(calendarEventOccursOn(event, '2026-06-19'), true);
+  assert.equal(calendarEventOccursOn(event, '2026-06-21'), true);
+  assert.equal(calendarEventOccursOn(event, '2026-06-23'), false);
+});
+
+test('detects continuous multi-day conflicts but allows touching endpoints', () => {
+  const events = [makeEvent({
+    id: 'trip',
     date: '2026-06-19',
-    startTime: '19:00',
-    endTime: '20:00',
+    endDate: '2026-06-21',
+    startTime: '09:00',
+    endTime: '10:00',
+  })];
+
+  assert.deepEqual(findCalendarConflicts(events, {
+    date: '2026-06-20',
+    endDate: '2026-06-20',
+    startTime: '12:00',
+    endTime: '13:00',
     allDay: false,
-  });
+  }).map(event => event.id), ['trip']);
+
+  assert.deepEqual(findCalendarConflicts(events, {
+    date: '2026-06-21',
+    endDate: '2026-06-21',
+    startTime: '10:00',
+    endTime: '11:00',
+    allDay: false,
+  }), []);
 });
 
 test('uses five or six complete weeks for the monthly calendar grid', () => {

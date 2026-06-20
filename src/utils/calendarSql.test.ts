@@ -33,3 +33,10 @@ test('default calendar and owner membership are created atomically', () => {
     /grant execute on function public\.create_calendar_space\(text\) to authenticated/
   );
 });
+
+test('calendar migration stores a backward-compatible date range', () => {
+  assert.match(calendarSql, /add column if not exists end_date date/);
+  assert.match(calendarSql, /set end_date = date\s+where end_date is null/);
+  assert.match(calendarSql, /check \(end_date >= date and end_date <= date \+ 366\)/);
+  assert.match(calendarSql, /check \(recurrence = 'none' or end_date = date\)/);
+});
