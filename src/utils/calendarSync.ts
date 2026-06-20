@@ -14,6 +14,7 @@ import type {
   CalendarSpace,
   UserProfile,
 } from '../types';
+import { CALENDAR_MEMBER_COLORS, getNextAvailableCalendarColor } from './calendarAppearance';
 
 const SPACES_TABLE = 'calendar_spaces';
 const MEMBERS_TABLE = 'calendar_members';
@@ -83,8 +84,6 @@ export interface CalendarBundle {
   invites: CalendarInvite[];
 }
 
-const MEMBER_COLORS = ['#f43f5e', '#14b8a6', '#6366f1', '#f59e0b'];
-
 function canUseCalendar(identity: AuthIdentity | null): identity is Extract<AuthIdentity, { kind: 'authenticated' }> {
   return Boolean(supabase && identity?.kind === 'authenticated');
 }
@@ -137,7 +136,7 @@ function mapMember(row: CalendarMemberRow): CalendarMember {
     userId: row.user_id,
     email: row.email || undefined,
     displayName: row.display_name || row.email || 'Người thương',
-    color: row.color || MEMBER_COLORS[0],
+    color: row.color || CALENDAR_MEMBER_COLORS[0],
     role: row.role,
     joinedAt: row.joined_at,
   };
@@ -168,7 +167,7 @@ function mapEvent(row: CalendarEventRow): CalendarEvent {
     endTime: row.end_time || '10:00',
     allDay: row.all_day,
     kind: row.kind,
-    color: row.color || MEMBER_COLORS[0],
+    color: row.color || CALENDAR_MEMBER_COLORS[0],
     isImportant: row.is_important,
     recurrence: row.recurrence,
     recurrenceUntil: row.recurrence_until,
@@ -300,7 +299,7 @@ export async function loadOrCreateCalendarBundle(
         user_id: identity.supabaseUserId,
         email: normalizeEmail(identity.email),
         display_name: profile.name,
-        color: MEMBER_COLORS[0],
+        color: CALENDAR_MEMBER_COLORS[0],
         role: 'owner',
       });
 
@@ -341,8 +340,7 @@ export async function acceptCalendarInvite(
 
   const membersResult = await loadMembers(invite.spaceId);
   if (membersResult.ok === false) return membersResult;
-  const colorIndex = membersResult.data.length === 0 ? 1 : membersResult.data.length;
-  const color = MEMBER_COLORS[colorIndex % MEMBER_COLORS.length];
+  const color = getNextAvailableCalendarColor(membersResult.data.map(member => member.color));
 
   const { error: memberError } = await supabase
     .from(MEMBERS_TABLE)
@@ -424,6 +422,23 @@ export async function syncCalendarMemberProfile(
     })
     .eq('user_id', identity.supabaseUserId);
 
+  if (error) return { ok: false, message: error.message };
+  return { ok: true, data: null };
+}
+
+export async function updateCalendarMemberColors(
+  identity: AuthIdentity | null,
+  spaceId: string,
+  colorsByUserId: Record<string, string>
+): Promise<CalendarResult<null>> {
+  if (!canUseCalendar(identity)) {
+    return { ok: false, message: 'Calendar is only available for signed-in users.' };
+  }
+
+  const { error } = await supabase.rpc('update_calendar_member_colors', {
+    target_space_id: spaceId,
+    colors_by_user_id: colorsByUserId,
+  });
   if (error) return { ok: false, message: error.message };
   return { ok: true, data: null };
 }

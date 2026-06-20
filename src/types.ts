@@ -84,6 +84,14 @@ export interface LoveCounterData {
   partnerABirthday: string;
   partnerBBirthday: string;
   startDate: string;
+  customAnniversaries: CustomAnniversary[];
+}
+
+export interface CustomAnniversary {
+  id: string;
+  title: string;
+  date: string;
+  createdAt: string;
 }
 
 export type CalendarRecurrence = 'none' | 'daily' | 'weekly' | 'custom';

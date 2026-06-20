@@ -4,6 +4,7 @@
  */
 
 import { UserSettings, UserProfile, UserStats, HistoryEvent, LoveCounterData } from '../types';
+import { normalizeLoveCounterData } from './loveCounter';
 
 const LEGACY_STORAGE_KEYS = {
   SETTINGS: 'hoideyeu_settings',
@@ -57,6 +58,7 @@ export const DEFAULT_LOVE_COUNTER: LoveCounterData = {
   partnerABirthday: '2000-01-01',
   partnerBBirthday: '2000-01-01',
   startDate: '2025-01-01',
+  customAnniversaries: [],
 };
 
 export const DEFAULT_STATS: UserStats = {
@@ -199,7 +201,8 @@ export function isDefaultLoveCounter(data: LoveCounterData): boolean {
     data.partnerBAvatar === DEFAULT_LOVE_COUNTER.partnerBAvatar &&
     data.partnerABirthday === DEFAULT_LOVE_COUNTER.partnerABirthday &&
     data.partnerBBirthday === DEFAULT_LOVE_COUNTER.partnerBBirthday &&
-    data.startDate === DEFAULT_LOVE_COUNTER.startDate
+    data.startDate === DEFAULT_LOVE_COUNTER.startDate &&
+    (data.customAnniversaries || []).length === 0
   );
 }
 
@@ -236,7 +239,10 @@ export function copyLegacyDataToUser(userId: string, email?: string) {
     createDefaultProfile(userId, email)
   );
   const legacyStats = readJson<UserStats>(LEGACY_STORAGE_KEYS.STATS, DEFAULT_STATS);
-  const legacyLoveCounter = readJson<LoveCounterData>(LEGACY_STORAGE_KEYS.LOVE_COUNTER, DEFAULT_LOVE_COUNTER);
+  const legacyLoveCounter = normalizeLoveCounterData(
+    readJson<unknown>(LEGACY_STORAGE_KEYS.LOVE_COUNTER, DEFAULT_LOVE_COUNTER),
+    DEFAULT_LOVE_COUNTER
+  );
 
   saveSettings(legacySettings, userId);
   saveProfile({ ...legacyProfile, userId, email: email || legacyProfile.email }, userId);
@@ -391,10 +397,8 @@ export function removeHistoryEvents(stats: UserStats, eventIds: string[]): UserS
 }
 
 export function loadLoveCounter(userId: string): LoveCounterData {
-  return readJson<LoveCounterData>(
-    getUserStorageKey(userId, USER_DATA_KEYS.LOVE_COUNTER),
-    DEFAULT_LOVE_COUNTER
-  );
+  const stored = readJson<unknown>(getUserStorageKey(userId, USER_DATA_KEYS.LOVE_COUNTER), DEFAULT_LOVE_COUNTER);
+  return normalizeLoveCounterData(stored, DEFAULT_LOVE_COUNTER);
 }
 
 export function saveLoveCounter(data: LoveCounterData, userId: string) {

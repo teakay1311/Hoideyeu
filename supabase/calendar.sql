@@ -291,6 +291,11 @@ begin
   then
     raise exception 'Calendar member identity fields cannot be changed';
   end if;
+  if new.color is distinct from old.color
+    and coalesce(current_setting('app.calendar_palette_update', true), '') <> 'allowed'
+  then
+    raise exception 'Calendar member colors must be updated together';
+  end if;
   return new;
 end;
 $$;
@@ -299,6 +304,121 @@ drop trigger if exists protect_calendar_member_identity on public.calendar_membe
 create trigger protect_calendar_member_identity
 before update on public.calendar_members
 for each row execute function public.protect_calendar_member_identity();
+
+create or replace function public.assign_distinct_calendar_member_color()
+returns trigger
+language plpgsql
+set search_path = public
+as $$
+declare
+  next_color text;
+begin
+  perform pg_advisory_xact_lock(hashtextextended(new.space_id::text, 0));
+  new.color := lower(coalesce(new.color, ''));
+  if new.color !~ '^#[0-9a-f]{6}$'
+    or exists (
+      select 1
+      from public.calendar_members cm
+      where cm.space_id = new.space_id
+        and lower(cm.color) = new.color
+        and cm.user_id <> new.user_id
+    )
+  then
+    select candidate.color
+    into next_color
+    from unnest(array[
+      '#e11d48', '#0f766e', '#4f46e5', '#b45309', '#7e22ce',
+      '#15803d', '#0369a1', '#be185d', '#c2410c', '#4338ca'
+    ]::text[]) with ordinality as candidate(color, position)
+    where not exists (
+      select 1
+      from public.calendar_members cm
+      where cm.space_id = new.space_id
+        and lower(cm.color) = candidate.color
+        and cm.user_id <> new.user_id
+    )
+    order by candidate.position
+    limit 1;
+
+    if next_color is null then
+      raise exception 'No distinct calendar member color is available';
+    end if;
+    new.color := next_color;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists assign_distinct_calendar_member_color on public.calendar_members;
+create trigger assign_distinct_calendar_member_color
+before insert on public.calendar_members
+for each row execute function public.assign_distinct_calendar_member_color();
+
+create or replace function public.update_calendar_member_colors(
+  target_space_id uuid,
+  colors_by_user_id jsonb
+)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  member_count integer;
+  matched_count integer;
+  updated_count integer;
+begin
+  if auth.uid() is null or not public.is_calendar_member(target_space_id) then
+    raise exception 'Calendar membership is required';
+  end if;
+  if colors_by_user_id is null or jsonb_typeof(colors_by_user_id) <> 'object' then
+    raise exception 'Invalid calendar color map';
+  end if;
+
+  perform pg_advisory_xact_lock(hashtextextended(target_space_id::text, 0));
+
+  select count(*) into member_count
+  from public.calendar_members
+  where space_id = target_space_id;
+
+  select count(*) into matched_count
+  from jsonb_each_text(colors_by_user_id) colors
+  join public.calendar_members cm
+    on cm.space_id = target_space_id
+   and cm.user_id::text = colors.key;
+
+  if jsonb_object_length(colors_by_user_id) <> member_count or matched_count <> member_count then
+    raise exception 'Calendar colors must include every member exactly once';
+  end if;
+  if exists (
+    select 1 from jsonb_each_text(colors_by_user_id)
+    where value !~* '^#[0-9a-f]{6}$'
+  ) then
+    raise exception 'Invalid calendar member color';
+  end if;
+  if (
+    select count(*) <> count(distinct lower(value))
+    from jsonb_each_text(colors_by_user_id)
+  ) then
+    raise exception 'Calendar member colors must be different';
+  end if;
+
+  perform set_config('app.calendar_palette_update', 'allowed', true);
+  update public.calendar_members cm
+  set color = lower(colors.value)
+  from jsonb_each_text(colors_by_user_id) colors
+  where cm.space_id = target_space_id
+    and cm.user_id::text = colors.key;
+  get diagnostics updated_count = row_count;
+
+  if updated_count <> member_count then
+    raise exception 'Calendar color update was incomplete';
+  end if;
+end;
+$$;
+
+revoke all on function public.update_calendar_member_colors(uuid, jsonb) from public;
+grant execute on function public.update_calendar_member_colors(uuid, jsonb) to authenticated;
 
 create or replace function public.protect_calendar_invite_identity()
 returns trigger

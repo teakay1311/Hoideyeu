@@ -13,6 +13,7 @@ import {
   isDefaultLoveCounter,
   UserDataSnapshot,
 } from './storage';
+import { normalizeLoveCounterData } from './loveCounter';
 
 const APP_DATA_TABLE = 'user_app_data';
 
@@ -44,7 +45,7 @@ function normalizeCloudSnapshot(
   const loveCounterPayload = (row.love_counter || {}) as CloudLoveCounterPayload;
   const { _updatedAt, updatedAt: embeddedUpdatedAt, ...loveCounterData } = loveCounterPayload;
   const rowUpdatedAt = row.updated_at || new Date(0).toISOString();
-  const normalizedLoveCounter = { ...DEFAULT_LOVE_COUNTER, ...loveCounterData };
+  const normalizedLoveCounter = normalizeLoveCounterData(loveCounterData, DEFAULT_LOVE_COUNTER);
   const loveCounterUpdatedAt =
     _updatedAt ||
     embeddedUpdatedAt ||

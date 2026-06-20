@@ -10,6 +10,7 @@ import {
   ArrowLeft,
   CalendarDays,
   Check,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Clock,
@@ -17,6 +18,7 @@ import {
   Edit3,
   List,
   Mail,
+  Palette,
   Plus,
   RefreshCcw,
   Search,
@@ -47,6 +49,7 @@ import {
   loadPendingCalendarInvites,
   subscribeToCalendar,
   updateCalendarEvent,
+  updateCalendarMemberColors,
 } from '../utils/calendarSync';
 import { audioSynth } from '../utils/audio';
 import {
@@ -59,6 +62,12 @@ import {
   type CalendarOwnerFilter,
   type CalendarQuickPreset,
 } from '../utils/calendarFeatures';
+import {
+  areCalendarMemberColorsUnique,
+  CALENDAR_MEMBER_COLORS,
+  getReadableTextColor,
+  isHexColor,
+} from '../utils/calendarAppearance';
 
 const DEFAULT_START = '09:00';
 const DEFAULT_END = '10:00';
@@ -289,6 +298,12 @@ export default function CalendarScreen({
   const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
   const [inviteEmail, setInviteEmail] = useState('');
   const [isInviting, setIsInviting] = useState(false);
+  const [isMonthPickerOpen, setIsMonthPickerOpen] = useState(false);
+  const [monthPickerYear, setMonthPickerYear] = useState(() => today.getFullYear());
+  const [isColorModalOpen, setIsColorModalOpen] = useState(false);
+  const [colorDrafts, setColorDrafts] = useState<Record<string, string>>({});
+  const [colorError, setColorError] = useState('');
+  const [isSavingColors, setIsSavingColors] = useState(false);
 
   const visibleDays = useMemo(() => getMonthGridDays(monthCursor), [monthCursor]);
   const visibleWeekCount = visibleDays.length / 7;
@@ -310,6 +325,7 @@ export default function CalendarScreen({
 
   const currentMember = isAuthenticated ? memberById[authIdentity.supabaseUserId] : undefined;
   const currentColor = currentMember?.color || '#f43f5e';
+  const getEventDisplayColor = (event: CalendarEvent) => memberById[event.ownerUserId]?.color || event.color;
   const currentUserId = isAuthenticated ? authIdentity.supabaseUserId : '';
   const filteredEvents = useMemo(
     () => filterCalendarEvents(events, ownerFilter, currentUserId, searchQuery),
@@ -416,7 +432,7 @@ export default function CalendarScreen({
   }, [refreshBundle, refreshEvents, spaceId]);
 
   useEffect(() => {
-    if (!isEventModalOpen && !isInviteModalOpen && !selectedOccurrenceDetail) return;
+    if (!isEventModalOpen && !isInviteModalOpen && !selectedOccurrenceDetail && !isMonthPickerOpen && !isColorModalOpen) return;
 
     const body = document.body;
     const scrollY = window.scrollY;
@@ -439,7 +455,19 @@ export default function CalendarScreen({
       body.style.width = previousStyles.width;
       window.scrollTo(0, scrollY);
     };
-  }, [isEventModalOpen, isInviteModalOpen, selectedOccurrenceDetail]);
+  }, [isColorModalOpen, isEventModalOpen, isInviteModalOpen, isMonthPickerOpen, selectedOccurrenceDetail]);
+
+  useEffect(() => {
+    if (!isMonthPickerOpen && !isColorModalOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setIsMonthPickerOpen(false);
+        setIsColorModalOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isColorModalOpen, isMonthPickerOpen]);
 
   useEffect(() => {
     if (!isEventModalOpen) return;
@@ -617,6 +645,65 @@ export default function CalendarScreen({
     const now = new Date();
     setMonthCursor(getMonthStart(now));
     setSelectedDate(toDateKey(now));
+  };
+
+  const openMonthPicker = () => {
+    audioSynth.playPop();
+    setMonthPickerYear(monthCursor.getFullYear());
+    setIsMonthPickerOpen(true);
+  };
+
+  const handleSelectMonth = (monthIndex: number) => {
+    const current = parseDateKey(selectedDate);
+    const targetMonth = new Date(monthPickerYear, monthIndex, 1);
+    const safeDay = Math.min(current.getDate(), getDaysInMonth(targetMonth));
+    const nextSelected = new Date(monthPickerYear, monthIndex, safeDay);
+    audioSynth.playPop();
+    setMonthCursor(targetMonth);
+    setSelectedDate(toDateKey(nextSelected));
+    setIsMonthPickerOpen(false);
+  };
+
+  const openColorModal = () => {
+    audioSynth.playPop();
+    setColorDrafts(Object.fromEntries(members.map(member => [member.userId, member.color])));
+    setColorError('');
+    setIsColorModalOpen(true);
+  };
+
+  const handleChooseMemberColor = (userId: string, color: string) => {
+    setColorDrafts(current => {
+      const previousColor = current[userId];
+      const next = { ...current, [userId]: color };
+      const memberWithColor = (Object.entries(current) as Array<[string, string]>).find(([otherUserId, otherColor]) => (
+        otherUserId !== userId && otherColor.toLowerCase() === color.toLowerCase()
+      ));
+      if (memberWithColor && previousColor) next[memberWithColor[0]] = previousColor;
+      return next;
+    });
+    setColorError('');
+  };
+
+  const handleSaveMemberColors = async () => {
+    if (!isAuthenticated || !spaceId) return;
+    const selectedColors = members.map(member => colorDrafts[member.userId]);
+    if (selectedColors.some(color => !color || !isHexColor(color)) || !areCalendarMemberColorsUnique(selectedColors)) {
+      setColorError(isEnglish ? 'Each person needs a different color.' : 'Mỗi người cần có một màu khác nhau.');
+      return;
+    }
+
+    setIsSavingColors(true);
+    const result = await updateCalendarMemberColors(authIdentity, spaceId, colorDrafts);
+    setIsSavingColors(false);
+    if (result.ok === false) {
+      setColorError(result.message);
+      return;
+    }
+
+    setMembers(current => current.map(member => ({ ...member, color: colorDrafts[member.userId] || member.color })));
+    setIsColorModalOpen(false);
+    audioSynth.playSuccess();
+    void refreshBundle();
   };
 
   const handleDraftDateChange = (date: string) => {
@@ -878,6 +965,16 @@ export default function CalendarScreen({
             <Plus className="w-4 h-4" />
             {isEnglish ? 'Add' : 'Thêm'}
           </button>
+          <button
+            type="button"
+            onClick={openColorModal}
+            disabled={members.length === 0}
+            className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-zinc-200 text-zinc-500 transition-colors hover:border-rose-200 hover:bg-rose-50 hover:text-rose-500 disabled:cursor-not-allowed disabled:opacity-40 dark:border-zinc-800 dark:text-zinc-300 dark:hover:bg-rose-950/25"
+            title={isEnglish ? 'Customize calendar colors' : 'Tùy chỉnh màu lịch'}
+            aria-label={isEnglish ? 'Customize calendar colors' : 'Tùy chỉnh màu lịch'}
+          >
+            <Palette className="h-4 w-4" />
+          </button>
         </div>
       </div>
 
@@ -912,12 +1009,18 @@ export default function CalendarScreen({
       >
         <div className="shrink-0 flex flex-col gap-3 border-b border-zinc-200/70 dark:border-zinc-800 p-3 lg:p-4">
           <div className="flex flex-col gap-3 xl:flex-row xl:items-start xl:justify-between">
-            <h3
-              className="whitespace-nowrap font-serif font-black leading-none text-zinc-900 dark:text-zinc-100"
+            <button
+              type="button"
+              onClick={openMonthPicker}
+              className="group inline-flex min-w-0 items-center gap-2 self-start whitespace-nowrap rounded-xl text-left font-serif font-black leading-none text-zinc-900 outline-none transition-colors hover:text-rose-500 focus-visible:ring-2 focus-visible:ring-rose-300 dark:text-zinc-100"
               style={{ fontSize: 'clamp(1.65rem, 3.2vw, 3.35rem)' }}
+              title={isEnglish ? 'Choose month and year' : 'Chọn tháng và năm'}
+              aria-haspopup="dialog"
+              aria-expanded={isMonthPickerOpen}
             >
-              {formatMonthTitle(monthCursor, lang)}
-            </h3>
+              <span className="truncate">{formatMonthTitle(monthCursor, lang)}</span>
+              <ChevronDown className="h-5 w-5 shrink-0 text-zinc-400 transition-transform group-hover:text-rose-500 sm:h-6 sm:w-6" />
+            </button>
 
             <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-stretch gap-1.5 sm:flex sm:flex-wrap sm:items-center sm:gap-2 xl:justify-end">
               <div className="grid min-w-0 grid-cols-2 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950/50 p-0.5">
@@ -1127,7 +1230,10 @@ export default function CalendarScreen({
                         <span
                           key={`${event.id}-${dateKey}`}
                           className="block truncate rounded-md px-1.5 py-0.5 text-[10px] font-black leading-tight text-white shadow-2xs"
-                          style={{ backgroundColor: event.color }}
+                          style={{
+                            backgroundColor: getEventDisplayColor(event),
+                            color: getReadableTextColor(getEventDisplayColor(event)),
+                          }}
                         >
                           {event.isImportant ? '★ ' : ''}
                           {event.allDay ? '' : `${event.startTime} `}
@@ -1146,7 +1252,7 @@ export default function CalendarScreen({
                         <span
                           key={`${event.id}-${dateKey}-dot`}
                           className={`h-1.5 w-1.5 rounded-full sm:h-2 sm:w-2 ${event.isImportant ? 'ring-1 ring-amber-400 ring-offset-1 dark:ring-offset-zinc-900' : ''}`}
-                          style={{ backgroundColor: event.color }}
+                          style={{ backgroundColor: getEventDisplayColor(event) }}
                         />
                       ))}
                     </div>
@@ -1186,7 +1292,7 @@ export default function CalendarScreen({
                         {parseDateKey(dateKey).getDate()}
                       </span>
                     </div>
-                    <span className="mt-2 h-3 w-3 rounded-full shrink-0" style={{ backgroundColor: event.color }} />
+                    <span className="mt-2 h-3 w-3 rounded-full shrink-0" style={{ backgroundColor: getEventDisplayColor(event) }} />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1.5 flex-wrap">
                         {event.isImportant && <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />}
@@ -1256,7 +1362,7 @@ export default function CalendarScreen({
                     className="min-w-[236px] max-w-[340px] flex-1 rounded-xl border border-zinc-100 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-950/40 px-3 py-3 text-left transition-colors hover:border-rose-100 hover:bg-rose-50/40 dark:hover:bg-zinc-950 cursor-pointer"
                   >
                     <div className="flex items-start gap-2">
-                      <span className="mt-1 h-2.5 w-2.5 rounded-full shrink-0" style={{ backgroundColor: event.color }} />
+                      <span className="mt-1 h-2.5 w-2.5 rounded-full shrink-0" style={{ backgroundColor: getEventDisplayColor(event) }} />
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1.5">
                           {event.isImportant && <Star className="h-3 w-3 shrink-0 fill-amber-400 text-amber-400" />}
@@ -1310,7 +1416,7 @@ export default function CalendarScreen({
                   <div className="flex min-w-0 items-start justify-between gap-4 border-b border-zinc-100 p-4 dark:border-zinc-800">
                     <div className="min-w-0">
                       <div className="flex min-w-0 items-center gap-2">
-                        <span className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: event.color }} />
+                        <span className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: getEventDisplayColor(event) }} />
                         {event.isImportant && <Star className="h-4 w-4 shrink-0 fill-amber-400 text-amber-400" />}
                         <h3 id="calendar-event-detail-title" className="truncate font-serif text-xl font-black text-zinc-900 dark:text-zinc-100">
                           {event.title}
@@ -1727,6 +1833,179 @@ export default function CalendarScreen({
               {isInviting ? (isEnglish ? 'Inviting...' : 'Đang mời...') : (isEnglish ? 'Send invitation' : 'Gửi lời mời')}
             </button>
           </form>
+        </div>,
+        document.body
+      )}
+
+      {isColorModalOpen && typeof document !== 'undefined' && createPortal(
+        <div
+          className="fixed inset-0 z-[90] flex items-end justify-center bg-zinc-950/45 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget && !isSavingColors) setIsColorModalOpen(false);
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="calendar-color-modal-title"
+            className="w-full max-w-lg overflow-hidden rounded-t-3xl border border-zinc-100 bg-white shadow-2xl animate-fade-in dark:border-zinc-800 dark:bg-zinc-950 sm:rounded-3xl"
+          >
+            <div className="flex items-center justify-between gap-4 border-b border-zinc-100 px-5 py-4 dark:border-zinc-800">
+              <div className="flex min-w-0 items-center gap-3">
+                <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-500 dark:bg-rose-950/30">
+                  <Palette className="h-5 w-5" />
+                </span>
+                <h3 id="calendar-color-modal-title" className="truncate font-serif text-xl font-black text-zinc-900 dark:text-zinc-100">
+                  {isEnglish ? 'Calendar colors' : 'Màu lịch của hai bạn'}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsColorModalOpen(false)}
+                disabled={isSavingColors}
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 disabled:opacity-40 dark:hover:bg-zinc-800"
+                title={isEnglish ? 'Close' : 'Đóng'}
+                aria-label={isEnglish ? 'Close color dialog' : 'Đóng bảng màu'}
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="max-h-[60dvh] space-y-4 overflow-y-auto p-5">
+              {members.map(member => {
+                const selectedColor = colorDrafts[member.userId] || member.color;
+                const isCurrentUser = isAuthenticated && member.userId === authIdentity.supabaseUserId;
+                return (
+                  <fieldset key={member.userId} className="space-y-3 rounded-2xl border border-zinc-100 bg-zinc-50/70 p-4 dark:border-zinc-800 dark:bg-zinc-900/60">
+                    <legend className="sr-only">{member.displayName}</legend>
+                    <div className="flex min-w-0 items-center gap-2">
+                      <span className="h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: selectedColor }} />
+                      <span className="truncate text-sm font-black text-zinc-900 dark:text-zinc-100">{member.displayName}</span>
+                      <span className="shrink-0 text-xs font-bold text-zinc-400">
+                        {isCurrentUser ? (isEnglish ? 'You' : 'Bạn') : (isEnglish ? 'Partner' : 'Người ấy')}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-5 gap-2 sm:grid-cols-10">
+                      {CALENDAR_MEMBER_COLORS.map(color => {
+                        const isSelected = selectedColor.toLowerCase() === color.toLowerCase();
+                        return (
+                          <button
+                            key={color}
+                            type="button"
+                            onClick={() => {
+                              audioSynth.playPop();
+                              handleChooseMemberColor(member.userId, color);
+                            }}
+                            className={`relative aspect-square min-h-9 rounded-full border-2 transition-transform hover:scale-105 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-300 ${
+                              isSelected ? 'border-zinc-900 ring-2 ring-white dark:border-white dark:ring-zinc-950' : 'border-transparent'
+                            }`}
+                            style={{ backgroundColor: color }}
+                            aria-label={`${member.displayName}: ${color}`}
+                            aria-pressed={isSelected}
+                          >
+                            {isSelected && <Check className="absolute inset-0 m-auto h-4 w-4" style={{ color: getReadableTextColor(color) }} />}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </fieldset>
+                );
+              })}
+              {colorError && <p className="text-sm font-semibold text-rose-500">{colorError}</p>}
+            </div>
+
+            <div className="border-t border-zinc-100 p-4 dark:border-zinc-800">
+              <button
+                type="button"
+                onClick={handleSaveMemberColors}
+                disabled={isSavingColors}
+                className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-rose-500 px-4 text-sm font-black text-white shadow-soft hover:bg-rose-600 disabled:cursor-wait disabled:opacity-60"
+              >
+                {!isSavingColors && <Check className="h-4 w-4" />}
+                {isSavingColors
+                  ? (isEnglish ? 'Saving...' : 'Đang lưu...')
+                  : (isEnglish ? 'Save colors' : 'Lưu bảng màu')}
+              </button>
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
+
+      {isMonthPickerOpen && typeof document !== 'undefined' && createPortal(
+        <div
+          className="fixed inset-0 z-[90] flex items-end justify-center bg-zinc-950/45 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setIsMonthPickerOpen(false);
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="calendar-month-picker-title"
+            className="w-full max-w-md rounded-t-3xl border border-zinc-100 bg-white p-5 shadow-2xl animate-fade-in dark:border-zinc-800 dark:bg-zinc-950 sm:rounded-3xl"
+          >
+            <div className="flex items-center justify-between gap-3">
+              <button
+                type="button"
+                onClick={() => {
+                  audioSynth.playPop();
+                  setMonthPickerYear(year => year - 1);
+                }}
+                className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-zinc-200 text-zinc-500 hover:border-rose-200 hover:text-rose-500 dark:border-zinc-800"
+                title={isEnglish ? 'Previous year' : 'Năm trước'}
+                aria-label={isEnglish ? 'Previous year' : 'Năm trước'}
+              >
+                <ChevronLeft className="h-5 w-5" />
+              </button>
+              <h3 id="calendar-month-picker-title" className="font-serif text-2xl font-black text-zinc-900 dark:text-zinc-100">
+                {monthPickerYear}
+              </h3>
+              <button
+                type="button"
+                onClick={() => {
+                  audioSynth.playPop();
+                  setMonthPickerYear(year => year + 1);
+                }}
+                className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-zinc-200 text-zinc-500 hover:border-rose-200 hover:text-rose-500 dark:border-zinc-800"
+                title={isEnglish ? 'Next year' : 'Năm sau'}
+                aria-label={isEnglish ? 'Next year' : 'Năm sau'}
+              >
+                <ChevronRight className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="mt-5 grid grid-cols-3 gap-2">
+              {Array.from({ length: 12 }, (_, monthIndex) => {
+                const isSelected = monthPickerYear === monthCursor.getFullYear() && monthIndex === monthCursor.getMonth();
+                const label = new Intl.DateTimeFormat(isEnglish ? 'en-US' : 'vi-VN', { month: 'short' })
+                  .format(new Date(2024, monthIndex, 1));
+                return (
+                  <button
+                    key={monthIndex}
+                    type="button"
+                    onClick={() => handleSelectMonth(monthIndex)}
+                    className={`min-h-11 rounded-xl border px-2 py-2.5 text-sm font-black capitalize transition-colors ${
+                      isSelected
+                        ? 'border-rose-500 bg-rose-500 text-white shadow-soft'
+                        : 'border-zinc-200 bg-zinc-50 text-zinc-700 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-rose-950/25'
+                    }`}
+                    aria-pressed={isSelected}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setIsMonthPickerOpen(false)}
+              className="mt-4 w-full rounded-xl px-4 py-2.5 text-sm font-black text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-900"
+            >
+              {isEnglish ? 'Close' : 'Đóng'}
+            </button>
+          </div>
         </div>,
         document.body
       )}
