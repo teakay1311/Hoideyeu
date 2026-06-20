@@ -23,6 +23,18 @@ test('cloud mutations are serialized and reset blocks stale queued writes', () =
   assert.match(cloudSyncSql, /create or replace function public\.apply_user_app_mutation/);
 });
 
+test('cloud sync drops the old RPC before changing its returned columns', () => {
+  const dropIndex = cloudSyncSql.indexOf(
+    'drop function if exists public.apply_user_app_mutation(text, text, jsonb, timestamptz)'
+  );
+  const createIndex = cloudSyncSql.indexOf(
+    'create or replace function public.apply_user_app_mutation('
+  );
+
+  assert.ok(dropIndex >= 0);
+  assert.ok(createIndex > dropIndex);
+});
+
 test('cloud sync keeps per-section and per-question clocks', () => {
   assert.match(cloudSyncSql, /settings_updated_at timestamptz/);
   assert.match(cloudSyncSql, /stats_clocks jsonb/);

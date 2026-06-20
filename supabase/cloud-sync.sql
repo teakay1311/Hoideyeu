@@ -127,6 +127,9 @@ as $$
   );
 $$;
 
+-- PostgreSQL cannot replace a function when its OUT columns change.
+drop function if exists public.apply_user_app_mutation(text, text, jsonb, timestamptz);
+
 create or replace function public.apply_user_app_mutation(
   mutation_id text,
   mutation_type text,
