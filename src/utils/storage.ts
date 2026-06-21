@@ -62,6 +62,11 @@ export const DEFAULT_LOVE_COUNTER: LoveCounterData = {
   partnerBBirthday: '2000-01-01',
   startDate: '2025-01-01',
   customAnniversaries: [],
+  milestoneSettings: {
+    dayMilestones: [100, 200, 300, 500, 1000, 1500, 2000, 3000, 5000],
+    yearlyEnabled: true,
+    suggestBeforeDays: 10000,
+  },
 };
 
 export const DEFAULT_STATS: UserStats = {
@@ -292,7 +297,8 @@ export function isDefaultLoveCounter(data: LoveCounterData): boolean {
     data.partnerABirthday === DEFAULT_LOVE_COUNTER.partnerABirthday &&
     data.partnerBBirthday === DEFAULT_LOVE_COUNTER.partnerBBirthday &&
     data.startDate === DEFAULT_LOVE_COUNTER.startDate &&
-    (data.customAnniversaries || []).length === 0
+    (data.customAnniversaries || []).length === 0 &&
+    JSON.stringify(data.milestoneSettings) === JSON.stringify(DEFAULT_LOVE_COUNTER.milestoneSettings)
   );
 }
 

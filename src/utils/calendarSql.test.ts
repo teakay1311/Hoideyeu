@@ -40,3 +40,13 @@ test('calendar migration stores a backward-compatible date range', () => {
   assert.match(calendarSql, /check \(end_date >= date and end_date <= date \+ 366\)/);
   assert.match(calendarSql, /check \(recurrence = 'none' or end_date = date\)/);
 });
+
+test('bulk calendar deletion is atomic and limited to owned schedules', () => {
+  assert.match(calendarSql, /create or replace function public\.soft_delete_calendar_events\(event_ids uuid\[\]\)/);
+  assert.match(calendarSql, /if owned_count <> requested_count then\s+raise exception/);
+  assert.match(calendarSql, /set deleted_at = deleted_at_value,[\s\S]*owner_user_id = auth\.uid\(\)/);
+  assert.match(
+    calendarSql,
+    /grant execute on function public\.soft_delete_calendar_events\(uuid\[\]\) to authenticated/
+  );
+});

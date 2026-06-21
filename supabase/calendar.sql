@@ -304,6 +304,82 @@ for delete
 to authenticated
 using (owner_user_id = auth.uid());
 
+create or replace function public.soft_delete_calendar_events(event_ids uuid[])
+returns integer
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  requested_count integer;
+  owned_count integer;
+  updated_count integer;
+  deleted_at_value timestamptz := now();
+begin
+  if auth.uid() is null then
+    raise exception 'Authentication is required';
+  end if;
+
+  select count(distinct event_id)
+  into requested_count
+  from unnest(coalesce(event_ids, '{}'::uuid[])) as selected(event_id)
+  where event_id is not null;
+
+  if requested_count = 0 then
+    raise exception 'Choose at least one schedule to delete';
+  end if;
+  if requested_count > 100 then
+    raise exception 'At most 100 schedules can be deleted at once';
+  end if;
+
+  perform 1
+  from public.calendar_events ce
+  where ce.id in (
+    select distinct event_id
+    from unnest(event_ids) as selected(event_id)
+    where event_id is not null
+  )
+    and ce.owner_user_id = auth.uid()
+  for update;
+
+  select count(*)
+  into owned_count
+  from public.calendar_events ce
+  where ce.id in (
+    select distinct event_id
+    from unnest(event_ids) as selected(event_id)
+    where event_id is not null
+  )
+    and ce.owner_user_id = auth.uid()
+    and ce.deleted_at is null;
+
+  if owned_count <> requested_count then
+    raise exception 'One or more schedules cannot be deleted';
+  end if;
+
+  update public.calendar_events ce
+  set deleted_at = deleted_at_value,
+      updated_at = deleted_at_value
+  where ce.id in (
+    select distinct event_id
+    from unnest(event_ids) as selected(event_id)
+    where event_id is not null
+  )
+    and ce.owner_user_id = auth.uid()
+    and ce.deleted_at is null;
+  get diagnostics updated_count = row_count;
+
+  if updated_count <> requested_count then
+    raise exception 'Schedule deletion was incomplete';
+  end if;
+
+  return updated_count;
+end;
+$$;
+
+revoke all on function public.soft_delete_calendar_events(uuid[]) from public;
+grant execute on function public.soft_delete_calendar_events(uuid[]) to authenticated;
+
 create or replace function public.protect_calendar_member_identity()
 returns trigger
 language plpgsql

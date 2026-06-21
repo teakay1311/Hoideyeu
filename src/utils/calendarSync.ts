@@ -16,6 +16,7 @@ import type {
 } from '../types';
 import { CALENDAR_MEMBER_COLORS } from './calendarAppearance';
 import { chooseActiveCalendarSpaceId } from './calendarSpaces';
+import { MAX_BULK_DELETE_EVENTS, normalizeCalendarEventIds } from './calendarFeatures';
 
 const SPACES_TABLE = 'calendar_spaces';
 const MEMBERS_TABLE = 'calendar_members';
@@ -567,6 +568,30 @@ export async function deleteCalendarEvent(
 
   if (error) return { ok: false, message: error.message };
   return { ok: true, data: null };
+}
+
+export async function deleteCalendarEvents(
+  identity: AuthIdentity | null,
+  eventIds: string[]
+): Promise<CalendarResult<number>> {
+  if (!canUseCalendar(identity)) {
+    return { ok: false, message: 'Calendar is only available for signed-in users.' };
+  }
+
+  const normalizedIds = normalizeCalendarEventIds(eventIds);
+  if (normalizedIds.length === 0) {
+    return { ok: false, message: 'Choose at least one schedule to delete.' };
+  }
+  if (normalizedIds.length > MAX_BULK_DELETE_EVENTS) {
+    return { ok: false, message: `At most ${MAX_BULK_DELETE_EVENTS} schedules can be deleted at once.` };
+  }
+
+  const { data, error } = await supabase.rpc('soft_delete_calendar_events', {
+    event_ids: normalizedIds,
+  });
+
+  if (error) return { ok: false, message: error.message };
+  return { ok: true, data: Number(data || 0) };
 }
 
 export function subscribeToCalendar(

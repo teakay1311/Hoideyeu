@@ -11,6 +11,7 @@ import {
   filterCalendarEvents,
   findCalendarConflicts,
   getCalendarMonthGridDayCount,
+  getUniqueOwnedCalendarEvents,
   moveCalendarDateKey,
   shiftCalendarDateKey,
   normalizeCalendarSearch,
@@ -212,4 +213,13 @@ test('uses five or six complete weeks for the monthly calendar grid', () => {
   assert.equal(getCalendarMonthGridDayCount(new Date(2026, 5, 1)), 35);
   assert.equal(getCalendarMonthGridDayCount(new Date(2026, 7, 1)), 42);
   assert.equal(getCalendarMonthGridDayCount(new Date(2027, 1, 1)), 35);
+});
+
+test('bulk selection keeps one row per owned schedule and excludes partner schedules', () => {
+  const mine = makeEvent({ id: 'mine', recurrence: 'daily' });
+  const partner = makeEvent({ id: 'partner', ownerUserId: 'user-2' });
+  assert.deepEqual(
+    getUniqueOwnedCalendarEvents([mine, mine, partner], 'user-1').map(event => event.id),
+    ['mine']
+  );
 });

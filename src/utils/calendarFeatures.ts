@@ -6,6 +6,27 @@
 import type { CalendarEvent, CalendarEventKind, CalendarRecurrence } from '../types';
 
 export type CalendarOwnerFilter = 'all' | 'mine' | 'others';
+export const MAX_BULK_DELETE_EVENTS = 100;
+
+export function normalizeCalendarEventIds(eventIds: string[]): string[] {
+  return [...new Set(
+    eventIds
+      .filter(id => typeof id === 'string')
+      .map(id => id.trim())
+      .filter(Boolean)
+  )];
+}
+
+export function getUniqueOwnedCalendarEvents(
+  events: CalendarEvent[],
+  currentUserId: string
+): CalendarEvent[] {
+  const uniqueEvents = new Map<string, CalendarEvent>();
+  events.forEach(event => {
+    if (event.ownerUserId === currentUserId) uniqueEvents.set(event.id, event);
+  });
+  return [...uniqueEvents.values()];
+}
 
 export interface CalendarConflictDraft {
   date: string;

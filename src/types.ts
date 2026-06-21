@@ -85,13 +85,26 @@ export interface LoveCounterData {
   partnerBBirthday: string;
   startDate: string;
   customAnniversaries: CustomAnniversary[];
+  milestoneSettings: MilestoneSettings;
 }
+
+export type AnniversaryMode = 'annual_date' | 'relationship_days' | 'relationship_years';
 
 export interface CustomAnniversary {
   id: string;
   title: string;
   date: string;
   createdAt: string;
+  mode: AnniversaryMode;
+  amount?: number;
+  suggestBeforeDays: number;
+  enabled: boolean;
+}
+
+export interface MilestoneSettings {
+  dayMilestones: number[];
+  yearlyEnabled: boolean;
+  suggestBeforeDays: number;
 }
 
 export type CalendarRecurrence = 'none' | 'daily' | 'weekly' | 'custom';

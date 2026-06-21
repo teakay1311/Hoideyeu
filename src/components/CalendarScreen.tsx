@@ -10,6 +10,7 @@ import {
   ArrowLeft,
   CalendarDays,
   Check,
+  CheckSquare,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -17,6 +18,7 @@ import {
   Copy,
   Edit3,
   List,
+  ListChecks,
   Mail,
   Palette,
   Plus,
@@ -46,6 +48,7 @@ import {
   createCalendarEvent,
   createCalendarInvite,
   deleteCalendarEvent,
+  deleteCalendarEvents,
   loadCalendarEvents,
   loadOrCreateCalendarBundle,
   loadPendingCalendarInvites,
@@ -60,6 +63,8 @@ import {
   filterCalendarEvents,
   findCalendarConflicts,
   getCalendarMonthGridDayCount,
+  getUniqueOwnedCalendarEvents,
+  MAX_BULK_DELETE_EVENTS,
   moveCalendarDateKey,
   shiftCalendarDateKey,
   sortCalendarEvents,
@@ -338,6 +343,9 @@ export default function CalendarScreen({
   const [colorDrafts, setColorDrafts] = useState<Record<string, string>>({});
   const [colorError, setColorError] = useState('');
   const [isSavingColors, setIsSavingColors] = useState(false);
+  const [isSelectionMode, setIsSelectionMode] = useState(false);
+  const [selectedEventIds, setSelectedEventIds] = useState<string[]>([]);
+  const [isDeletingSelected, setIsDeletingSelected] = useState(false);
   const bundleRequestIdRef = useRef(0);
   const eventsRequestIdRef = useRef(0);
   const pendingInvitesRequestIdRef = useRef(0);
@@ -404,6 +412,17 @@ export default function CalendarScreen({
       .sort(sortOccurrences);
   }, [filteredEvents, monthDateKeys]);
 
+  const selectableMonthEvents = useMemo(() => {
+    return getUniqueOwnedCalendarEvents(
+      monthOccurrences.map(({ event }) => event),
+      currentUserId
+    ).sort(sortCalendarEvents);
+  }, [currentUserId, monthOccurrences]);
+  const selectableBatchEventIds = useMemo(
+    () => selectableMonthEvents.slice(0, MAX_BULK_DELETE_EVENTS).map(event => event.id),
+    [selectableMonthEvents]
+  );
+
   const refreshBundle = useCallback(async (preferredSpaceId?: string) => {
     const requestId = ++bundleRequestIdRef.current;
     if (!isAuthenticated) return;
@@ -468,6 +487,17 @@ export default function CalendarScreen({
   useEffect(() => {
     void refreshEvents();
   }, [refreshEvents]);
+
+  useEffect(() => {
+    setSelectedEventIds(current => current.filter(id => (
+      events.some(event => event.id === id && event.ownerUserId === currentUserId)
+    )));
+  }, [currentUserId, events]);
+
+  useEffect(() => {
+    setIsSelectionMode(false);
+    setSelectedEventIds([]);
+  }, [spaceId, rangeStart, rangeEnd, ownerFilter, searchQuery]);
 
   useEffect(() => {
     if (!spaceId) return;
@@ -909,6 +939,70 @@ export default function CalendarScreen({
     void refreshEvents();
   };
 
+  const exitSelectionMode = () => {
+    setIsSelectionMode(false);
+    setSelectedEventIds([]);
+  };
+
+  const handleToggleSelectionMode = () => {
+    audioSynth.playPop();
+    if (isSelectionMode) {
+      exitSelectionMode();
+      return;
+    }
+    setViewMode('list');
+    setIsSelectionMode(true);
+    setSelectedEventIds([]);
+  };
+
+  const handleToggleSelectedEvent = (eventId: string) => {
+    audioSynth.playPop();
+    setSelectedEventIds(current => {
+      if (current.includes(eventId)) return current.filter(id => id !== eventId);
+      if (current.length >= MAX_BULK_DELETE_EVENTS) {
+        setError(
+          isEnglish
+            ? `You can delete up to ${MAX_BULK_DELETE_EVENTS} schedules at once.`
+            : `Bạn có thể xóa tối đa ${MAX_BULK_DELETE_EVENTS} lịch mỗi lần.`
+        );
+        return current;
+      }
+      return [...current, eventId];
+    });
+  };
+
+  const handleToggleSelectAll = () => {
+    audioSynth.playPop();
+    const allSelected = selectableBatchEventIds.length > 0
+      && selectableBatchEventIds.every(id => selectedEventIds.includes(id));
+    setSelectedEventIds(allSelected ? [] : selectableBatchEventIds);
+  };
+
+  const handleDeleteSelectedEvents = async () => {
+    if (!isAuthenticated || selectedEventIds.length === 0 || isDeletingSelected) return;
+    const selectedEvents = events.filter(event => selectedEventIds.includes(event.id));
+    const recurringCount = selectedEvents.filter(event => event.recurrence !== 'none').length;
+    const confirmText = isEnglish
+      ? `Delete ${selectedEventIds.length} schedules?${recurringCount > 0 ? ` ${recurringCount} repeating series will be removed entirely.` : ''}`
+      : `Xóa ${selectedEventIds.length} lịch trình?${recurringCount > 0 ? ` ${recurringCount} chuỗi lịch lặp sẽ bị xóa toàn bộ.` : ''}`;
+    if (!confirm(confirmText)) return;
+
+    setIsDeletingSelected(true);
+    const result = await deleteCalendarEvents(authIdentity, selectedEventIds);
+    setIsDeletingSelected(false);
+    if (result.ok === false) {
+      setError(result.message);
+      setStatus('error');
+      return;
+    }
+
+    const deletedIds = new Set(selectedEventIds);
+    setEvents(current => current.filter(event => !deletedIds.has(event.id)));
+    exitSelectionMode();
+    audioSynth.playSwipe();
+    void refreshEvents();
+  };
+
   const handleCreateInvite = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!spaceId) return;
@@ -1084,6 +1178,19 @@ export default function CalendarScreen({
           </button>
           <button
             type="button"
+            onClick={handleToggleSelectionMode}
+            className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-sm font-black transition-colors cursor-pointer ${
+              isSelectionMode
+                ? 'border-rose-200 bg-rose-50 text-rose-500 dark:border-rose-900/50 dark:bg-rose-950/25'
+                : 'border-zinc-200 text-zinc-600 hover:border-rose-200 hover:bg-rose-50/60 hover:text-rose-500 dark:border-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-900'
+            }`}
+            aria-pressed={isSelectionMode}
+          >
+            <ListChecks className="h-4 w-4" />
+            {isSelectionMode ? (isEnglish ? 'Cancel' : 'Hủy') : (isEnglish ? 'Select' : 'Chọn')}
+          </button>
+          <button
+            type="button"
             onClick={openColorModal}
             disabled={members.length === 0}
             className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-zinc-200 text-zinc-500 transition-colors hover:border-rose-200 hover:bg-rose-50 hover:text-rose-500 disabled:cursor-not-allowed disabled:opacity-40 dark:border-zinc-800 dark:text-zinc-300 dark:hover:bg-rose-950/25"
@@ -1174,6 +1281,7 @@ export default function CalendarScreen({
                     type="button"
                     onClick={() => {
                       audioSynth.playPop();
+                      if (isSelectionMode && mode === 'calendar') exitSelectionMode();
                       setViewMode(mode);
                     }}
                     aria-label={label}
@@ -1406,7 +1514,60 @@ export default function CalendarScreen({
           </div>
         ) : (
           <div className="min-h-0 flex-1 overflow-y-auto divide-y divide-zinc-100 dark:divide-zinc-800 scrollbar-none">
-            {monthOccurrences.length === 0 ? (
+            {isSelectionMode ? (
+              selectableMonthEvents.length === 0 ? (
+                <div className="p-8 text-center">
+                  <ListChecks className="mx-auto h-8 w-8 text-zinc-300" />
+                  <p className="mt-3 text-sm font-black text-zinc-500 dark:text-zinc-400">
+                    {isEnglish
+                      ? 'No schedules of yours are available under the current filters.'
+                      : 'Không có lịch của bạn trong bộ lọc hiện tại.'}
+                  </p>
+                </div>
+              ) : (
+                selectableMonthEvents.map(event => {
+                  const selected = selectedEventIds.includes(event.id);
+                  return (
+                    <button
+                      key={`${event.id}-select`}
+                      type="button"
+                      onClick={() => handleToggleSelectedEvent(event.id)}
+                      aria-pressed={selected}
+                      className={`flex w-full items-start gap-3 p-4 text-left transition-colors cursor-pointer ${
+                        selected
+                          ? 'bg-rose-50/70 dark:bg-rose-950/20'
+                          : 'hover:bg-zinc-50/80 dark:hover:bg-zinc-950/30'
+                      }`}
+                    >
+                      <span className={`mt-0.5 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border ${
+                        selected
+                          ? 'border-rose-500 bg-rose-500 text-white'
+                          : 'border-zinc-300 bg-white text-transparent dark:border-zinc-700 dark:bg-zinc-900'
+                      }`}>
+                        <Check className="h-4 w-4" />
+                      </span>
+                      <span className="mt-1 h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: getEventDisplayColor(event) }} />
+                      <span className="min-w-0 flex-1">
+                        <span className="flex flex-wrap items-center gap-1.5">
+                          {event.isImportant && <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />}
+                          <span className="break-words text-sm font-black text-zinc-900 dark:text-zinc-100">{event.title}</span>
+                        </span>
+                        <span className="mt-1 flex flex-wrap items-center gap-1.5 text-xs font-bold text-zinc-500 dark:text-zinc-400">
+                          <CalendarDays className="h-3.5 w-3.5" />
+                          <span>{formatEventDateRange(event, lang)}</span>
+                          {event.recurrence !== 'none' && (
+                            <>
+                              <span>•</span>
+                              <span>{getRecurrenceDetail(event, lang)}</span>
+                            </>
+                          )}
+                        </span>
+                      </span>
+                    </button>
+                  );
+                })
+              )
+            ) : monthOccurrences.length === 0 ? (
               <div className="p-8 text-center">
                 <div className="mx-auto w-12 h-12 rounded-2xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-100 dark:border-zinc-800 flex items-center justify-center text-zinc-400">
                   <List className="w-5 h-5" />
@@ -2085,6 +2246,40 @@ export default function CalendarScreen({
                   : (isEnglish ? 'Save colors' : 'Lưu bảng màu')}
               </button>
             </div>
+          </div>
+        </div>,
+        document.body
+      )}
+
+      {isSelectionMode && typeof document !== 'undefined' && createPortal(
+        <div className="fixed inset-x-0 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-[75] px-3 lg:bottom-6 lg:left-1/2 lg:right-auto lg:w-auto lg:-translate-x-1/2">
+          <div className="mx-auto flex w-full max-w-xl items-center gap-2 rounded-2xl border border-zinc-200 bg-white/95 p-2 shadow-2xl backdrop-blur-md dark:border-zinc-800 dark:bg-zinc-950/95">
+            <button
+              type="button"
+              onClick={handleToggleSelectAll}
+              disabled={selectableMonthEvents.length === 0 || isDeletingSelected}
+              className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-zinc-200 px-3 text-sm font-black text-zinc-600 transition-colors hover:border-rose-200 hover:text-rose-500 disabled:cursor-not-allowed disabled:opacity-40 dark:border-zinc-800 dark:text-zinc-300"
+            >
+              <CheckSquare className="h-4 w-4" />
+              {selectableBatchEventIds.length > 0
+                && selectableBatchEventIds.every(id => selectedEventIds.includes(id))
+                ? (isEnglish ? 'Clear' : 'Bỏ chọn')
+                : (isEnglish ? 'Select all' : 'Chọn tất cả')}
+            </button>
+            <div className="min-w-0 flex-1 text-center text-sm font-black text-zinc-600 dark:text-zinc-300">
+              {isEnglish ? `${selectedEventIds.length} selected` : `Đã chọn ${selectedEventIds.length}`}
+            </div>
+            <button
+              type="button"
+              onClick={handleDeleteSelectedEvents}
+              disabled={selectedEventIds.length === 0 || isDeletingSelected}
+              className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl bg-rose-500 px-3 text-sm font-black text-white shadow-soft transition-colors hover:bg-rose-600 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <Trash2 className="h-4 w-4" />
+              {isDeletingSelected
+                ? (isEnglish ? 'Deleting...' : 'Đang xóa...')
+                : (isEnglish ? `Delete (${selectedEventIds.length})` : `Xóa (${selectedEventIds.length})`)}
+            </button>
           </div>
         </div>,
         document.body

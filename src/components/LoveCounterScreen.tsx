@@ -19,15 +19,22 @@ import {
   Camera, 
   Plus, 
   Settings,
+  SlidersHorizontal,
   ChevronDown,
   ChevronUp,
   Trash2
 } from 'lucide-react';
-import { CustomAnniversary, LoveCounterData, UserSettings } from '../types';
+import { AnniversaryMode, CustomAnniversary, LoveCounterData, UserSettings } from '../types';
 import { audioSynth } from '../utils/audio';
 import { TRANSLATIONS } from '../utils/language';
 import {
+  getAnniversaryIdentity,
+  getCustomAnniversaryOccurrence,
   getNextAnniversaryOccurrence,
+  getRelationshipMilestoneDate,
+  MAX_RELATIONSHIP_DAYS,
+  MAX_RELATIONSHIP_YEARS,
+  MAX_SUGGEST_BEFORE_DAYS,
   MAX_CUSTOM_ANNIVERSARIES,
   parseLocalDate,
 } from '../utils/loveCounter';
@@ -36,6 +43,7 @@ const MS_PER_DAY = 1000 * 60 * 60 * 24;
 const MAX_AVATAR_SOURCE_SIZE_BYTES = 5 * 1024 * 1024;
 const MAX_AVATAR_DIMENSION = 512;
 const AVATAR_JPEG_QUALITY = 0.82;
+const MILESTONE_DAY_PRESETS = [100, 200, 300, 365, 500, 1000, 1500, 2000, 3000, 5000];
 
 const parseDateValue = (dateVal: string | Date | null | undefined): Date | null => {
   if (!dateVal) return null;
@@ -201,7 +209,17 @@ export default function LoveCounterScreen({ data, settings, isLocalOnly = false,
   const [editingAnniversaryId, setEditingAnniversaryId] = useState<string | null>(null);
   const [anniversaryTitle, setAnniversaryTitle] = useState('');
   const [anniversaryDate, setAnniversaryDate] = useState('');
+  const [anniversaryMode, setAnniversaryMode] = useState<AnniversaryMode>('annual_date');
+  const [anniversaryAmount, setAnniversaryAmount] = useState('100');
+  const [anniversarySuggestBeforeDays, setAnniversarySuggestBeforeDays] = useState('30');
+  const [anniversaryEnabled, setAnniversaryEnabled] = useState(true);
   const [anniversaryError, setAnniversaryError] = useState('');
+  const [isMilestoneSettingsOpen, setIsMilestoneSettingsOpen] = useState(false);
+  const [milestoneDayDraft, setMilestoneDayDraft] = useState<number[]>(data.milestoneSettings.dayMilestones);
+  const [milestoneYearlyDraft, setMilestoneYearlyDraft] = useState(data.milestoneSettings.yearlyEnabled);
+  const [milestoneSuggestDraft, setMilestoneSuggestDraft] = useState(String(data.milestoneSettings.suggestBeforeDays));
+  const [customMilestoneDay, setCustomMilestoneDay] = useState('');
+  const [milestoneSettingsError, setMilestoneSettingsError] = useState('');
   const [showAllMilestones, setShowAllMilestones] = useState(false);
 
   const fileInputRefA = useRef<HTMLInputElement>(null);
@@ -219,16 +237,21 @@ export default function LoveCounterScreen({ data, settings, isLocalOnly = false,
 
   useEffect(() => {
     resetDraftFromSavedData();
+    if (!isMilestoneSettingsOpen) {
+      setMilestoneDayDraft(data.milestoneSettings.dayMilestones);
+      setMilestoneYearlyDraft(data.milestoneSettings.yearlyEnabled);
+      setMilestoneSuggestDraft(String(data.milestoneSettings.suggestBeforeDays));
+    }
   }, [data]);
 
   useEffect(() => {
-    if (!isAnniversaryModalOpen) return;
+    if (!isAnniversaryModalOpen && !isMilestoneSettingsOpen) return;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => {
       document.body.style.overflow = previousOverflow;
     };
-  }, [isAnniversaryModalOpen]);
+  }, [isAnniversaryModalOpen, isMilestoneSettingsOpen]);
 
   const openEditModal = () => {
     resetDraftFromSavedData();
@@ -245,6 +268,10 @@ export default function LoveCounterScreen({ data, settings, isLocalOnly = false,
     setEditingAnniversaryId(anniversary?.id || null);
     setAnniversaryTitle(anniversary?.title || '');
     setAnniversaryDate(anniversary?.date || '');
+    setAnniversaryMode(anniversary?.mode || 'annual_date');
+    setAnniversaryAmount(String(anniversary?.amount || 100));
+    setAnniversarySuggestBeforeDays(String(anniversary?.suggestBeforeDays ?? 30));
+    setAnniversaryEnabled(anniversary?.enabled ?? true);
     setAnniversaryError('');
     setIsAnniversaryModalOpen(true);
   };
@@ -254,7 +281,27 @@ export default function LoveCounterScreen({ data, settings, isLocalOnly = false,
     setEditingAnniversaryId(null);
     setAnniversaryTitle('');
     setAnniversaryDate('');
+    setAnniversaryMode('annual_date');
+    setAnniversaryAmount('100');
+    setAnniversarySuggestBeforeDays('30');
+    setAnniversaryEnabled(true);
     setAnniversaryError('');
+  };
+
+  const openMilestoneSettings = () => {
+    audioSynth.playPop();
+    setMilestoneDayDraft(data.milestoneSettings.dayMilestones);
+    setMilestoneYearlyDraft(data.milestoneSettings.yearlyEnabled);
+    setMilestoneSuggestDraft(String(data.milestoneSettings.suggestBeforeDays));
+    setCustomMilestoneDay('');
+    setMilestoneSettingsError('');
+    setIsMilestoneSettingsOpen(true);
+  };
+
+  const closeMilestoneSettings = () => {
+    setIsMilestoneSettingsOpen(false);
+    setMilestoneSettingsError('');
+    setCustomMilestoneDay('');
   };
 
   const createAnniversaryId = () => {
@@ -266,18 +313,49 @@ export default function LoveCounterScreen({ data, settings, isLocalOnly = false,
     event.preventDefault();
     const title = anniversaryTitle.trim();
     const currentAnniversaries = data.customAnniversaries || [];
-    if (!title || !parseLocalDate(anniversaryDate)) {
+    const amount = Number(anniversaryAmount);
+    const suggestBeforeDays = Number(anniversarySuggestBeforeDays);
+    const amountIsValid = anniversaryMode === 'annual_date'
+      || (
+        Number.isInteger(amount)
+        && amount >= 1
+        && amount <= (anniversaryMode === 'relationship_days' ? MAX_RELATIONSHIP_DAYS : MAX_RELATIONSHIP_YEARS)
+      );
+    if (!title || (anniversaryMode === 'annual_date' && !parseLocalDate(anniversaryDate)) || !amountIsValid) {
       setAnniversaryError(lang === 'en' ? 'Enter a name and a valid date.' : 'Hãy nhập tên và ngày kỷ niệm hợp lệ.');
+      return;
+    }
+    if (
+      anniversarySuggestBeforeDays.trim() === ''
+      || !Number.isInteger(suggestBeforeDays)
+      || suggestBeforeDays < 0
+      || suggestBeforeDays > MAX_SUGGEST_BEFORE_DAYS
+    ) {
+      setAnniversaryError(
+        lang === 'en'
+          ? `Suggestion days must be between 0 and ${MAX_SUGGEST_BEFORE_DAYS}.`
+          : `Số ngày gợi ý phải từ 0 đến ${MAX_SUGGEST_BEFORE_DAYS}.`
+      );
       return;
     }
     if (!editingAnniversaryId && currentAnniversaries.length >= MAX_CUSTOM_ANNIVERSARIES) {
       setAnniversaryError(lang === 'en' ? 'You can save up to 20 anniversaries.' : 'Bạn có thể lưu tối đa 20 ngày kỷ niệm.');
       return;
     }
+    const nextAnniversary: CustomAnniversary = {
+      id: editingAnniversaryId || createAnniversaryId(),
+      title,
+      date: anniversaryMode === 'annual_date' ? anniversaryDate : '',
+      createdAt: currentAnniversaries.find(item => item.id === editingAnniversaryId)?.createdAt
+        || new Date().toISOString(),
+      mode: anniversaryMode,
+      ...(anniversaryMode === 'annual_date' ? {} : { amount }),
+      suggestBeforeDays,
+      enabled: anniversaryEnabled,
+    };
     const duplicate = currentAnniversaries.some(item => (
-      item.id !== editingAnniversaryId &&
-      item.date === anniversaryDate &&
-      item.title.trim().toLocaleLowerCase() === title.toLocaleLowerCase()
+      item.id !== editingAnniversaryId
+      && getAnniversaryIdentity(item) === getAnniversaryIdentity(nextAnniversary)
     ));
     if (duplicate) {
       setAnniversaryError(lang === 'en' ? 'This anniversary already exists.' : 'Ngày kỷ niệm này đã tồn tại.');
@@ -285,17 +363,65 @@ export default function LoveCounterScreen({ data, settings, isLocalOnly = false,
     }
 
     const nextAnniversaries = editingAnniversaryId
-      ? currentAnniversaries.map(item => item.id === editingAnniversaryId ? { ...item, title, date: anniversaryDate } : item)
-      : [...currentAnniversaries, {
-          id: createAnniversaryId(),
-          title,
-          date: anniversaryDate,
-          createdAt: new Date().toISOString(),
-        }];
+      ? currentAnniversaries.map(item => item.id === editingAnniversaryId ? nextAnniversary : item)
+      : [...currentAnniversaries, nextAnniversary];
     onSave({ ...data, customAnniversaries: nextAnniversaries });
     setShowAllMilestones(true);
     audioSynth.playSuccess();
     closeAnniversaryModal();
+  };
+
+  const handleToggleMilestonePreset = (dayCount: number) => {
+    setMilestoneDayDraft(current => (
+      current.includes(dayCount)
+        ? current.filter(item => item !== dayCount)
+        : [...current, dayCount].sort((a, b) => a - b)
+    ));
+    setMilestoneSettingsError('');
+  };
+
+  const handleAddCustomMilestoneDay = () => {
+    const dayCount = Number(customMilestoneDay);
+    if (!Number.isInteger(dayCount) || dayCount < 1 || dayCount > MAX_RELATIONSHIP_DAYS) {
+      setMilestoneSettingsError(
+        lang === 'en'
+          ? `Enter a day milestone from 1 to ${MAX_RELATIONSHIP_DAYS}.`
+          : `Nhập mốc ngày từ 1 đến ${MAX_RELATIONSHIP_DAYS}.`
+      );
+      return;
+    }
+    if (!milestoneDayDraft.includes(dayCount)) {
+      setMilestoneDayDraft(current => [...current, dayCount].sort((a, b) => a - b).slice(0, 30));
+    }
+    setCustomMilestoneDay('');
+    setMilestoneSettingsError('');
+  };
+
+  const handleSaveMilestoneSettings = () => {
+    const suggestBeforeDays = Number(milestoneSuggestDraft);
+    if (
+      milestoneSuggestDraft.trim() === ''
+      || !Number.isInteger(suggestBeforeDays)
+      || suggestBeforeDays < 0
+      || suggestBeforeDays > MAX_SUGGEST_BEFORE_DAYS
+    ) {
+      setMilestoneSettingsError(
+        lang === 'en'
+          ? `Suggestion days must be between 0 and ${MAX_SUGGEST_BEFORE_DAYS}.`
+          : `Số ngày gợi ý phải từ 0 đến ${MAX_SUGGEST_BEFORE_DAYS}.`
+      );
+      return;
+    }
+    onSave({
+      ...data,
+      milestoneSettings: {
+        dayMilestones: Array.from(new Set<number>(milestoneDayDraft)).sort((a, b) => a - b),
+        yearlyEnabled: milestoneYearlyDraft,
+        suggestBeforeDays,
+      },
+    });
+    audioSynth.playSuccess();
+    closeMilestoneSettings();
   };
 
   const handleDeleteAnniversary = () => {
@@ -324,6 +450,15 @@ export default function LoveCounterScreen({ data, settings, isLocalOnly = false,
       return 0;
     }
   }, [startDate]);
+
+  const anniversaryPreviewDate = useMemo(() => {
+    if (anniversaryMode === 'annual_date') return parseLocalDate(anniversaryDate);
+    return getRelationshipMilestoneDate(
+      data.startDate,
+      anniversaryMode,
+      Number(anniversaryAmount)
+    );
+  }, [anniversaryAmount, anniversaryDate, anniversaryMode, data.startDate]);
 
   // Handle image conversion to Base64
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>, partner: 'A' | 'B') => {
@@ -379,6 +514,7 @@ export default function LoveCounterScreen({ data, settings, isLocalOnly = false,
       partnerAAvatar,
       partnerBAvatar,
       customAnniversaries: data.customAnniversaries || [],
+      milestoneSettings: data.milestoneSettings,
     };
     onSave(updatedData);
     audioSynth.playSuccess();
@@ -439,17 +575,24 @@ export default function LoveCounterScreen({ data, settings, isLocalOnly = false,
       });
     }
 
-    // 3. Common milestones like 100, 200, 500, 1000 days
-    const romanticDays = [100, 200, 300, 500, 1000, 1500, 2000, 3000, 5000];
+    // 3. Configurable relationship milestones
     const start = parseDateValue(startDate);
+    const customIdentities = new Set(
+      (data.customAnniversaries || []).map(getAnniversaryIdentity)
+    );
 
     if (start) {
-      romanticDays.forEach(dayCount => {
+      data.milestoneSettings.dayMilestones.forEach(dayCount => {
+        if (customIdentities.has(`relationship_days:${dayCount}`)) return;
         if (daysInLove <= dayCount) {
-          const milestoneDate = new Date(start.getFullYear(), start.getMonth(), start.getDate() + dayCount);
-          milestoneDate.setHours(0, 0, 0, 0);
+          const milestoneDate = getRelationshipMilestoneDate(startDate, 'relationship_days', dayCount);
+          if (!milestoneDate) return;
           const daysLeft = getDaysUntil(milestoneDate);
-          if (daysLeft >= 0 && !isNaN(daysLeft)) {
+          if (
+            daysLeft >= 0
+            && daysLeft <= data.milestoneSettings.suggestBeforeDays
+            && !isNaN(daysLeft)
+          ) {
             list.push({
               title: t('milestone_days').replace('{count}', dayCount.toString()),
               subtitle: daysLeft === 0 ? t('anniversary_today') : t('anniversary_remaining').replace('{count}', daysLeft.toString()),
@@ -463,11 +606,18 @@ export default function LoveCounterScreen({ data, settings, isLocalOnly = false,
       });
 
       // 4. Yearly Anniversary
-      const anniversaryDate = getNextAnniversaryOccurrence(startDate, today, 1);
+      const anniversaryDate = data.milestoneSettings.yearlyEnabled
+        ? getNextAnniversaryOccurrence(startDate, today, 1)
+        : null;
       if (anniversaryDate) {
         const nextYearCount = anniversaryDate.getFullYear() - start.getFullYear();
         const anniversaryDaysLeft = getDaysUntil(anniversaryDate);
-        if (anniversaryDaysLeft >= 0 && !isNaN(anniversaryDaysLeft)) {
+        if (
+          !customIdentities.has(`relationship_years:${nextYearCount}`)
+          && anniversaryDaysLeft >= 0
+          && anniversaryDaysLeft <= data.milestoneSettings.suggestBeforeDays
+          && !isNaN(anniversaryDaysLeft)
+        ) {
           list.push({
             title: t('milestone_years').replace('{count}', nextYearCount.toString()),
             subtitle: anniversaryDaysLeft === 0 ? t('anniversary_today') : t('anniversary_remaining').replace('{count}', anniversaryDaysLeft.toString()),
@@ -481,9 +631,11 @@ export default function LoveCounterScreen({ data, settings, isLocalOnly = false,
     }
 
     (data.customAnniversaries || []).forEach(anniversary => {
-      const nextDate = getNextAnniversaryOccurrence(anniversary.date, today);
+      if (!anniversary.enabled) return;
+      const nextDate = getCustomAnniversaryOccurrence(anniversary, startDate, today);
       if (!nextDate) return;
       const daysLeft = getDaysUntil(nextDate);
+      if (daysLeft < 0 || daysLeft > anniversary.suggestBeforeDays) return;
       list.push({
         title: anniversary.title,
         subtitle: daysLeft === 0 ? t('anniversary_today') : t('anniversary_remaining').replace('{count}', daysLeft.toString()),
@@ -497,7 +649,17 @@ export default function LoveCounterScreen({ data, settings, isLocalOnly = false,
 
     // Sort by remaining days
     return list.sort((a, b) => a.remainingDays - b.remainingDays);
-  }, [partnerABirthday, partnerBBirthday, startDate, daysInLove, partnerAName, partnerBName, data.customAnniversaries, lang]);
+  }, [
+    partnerABirthday,
+    partnerBBirthday,
+    startDate,
+    daysInLove,
+    partnerAName,
+    partnerBName,
+    data.customAnniversaries,
+    data.milestoneSettings,
+    lang,
+  ]);
 
   // Check if today is any special celebration
   const activeCelebrations = useMemo(() => {
@@ -634,15 +796,26 @@ export default function LoveCounterScreen({ data, settings, isLocalOnly = false,
             <Gift className="w-4.5 h-4.5 shrink-0 text-rose-500 stroke-[2.5]" />
             <h3 className="font-serif text-lg font-black text-zinc-900 dark:text-zinc-50">{t('anniversary_reminders')}</h3>
           </div>
-          <button
-            type="button"
-            onClick={() => openAnniversaryModal()}
-            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-rose-100 bg-rose-50 text-rose-500 transition-colors hover:bg-rose-100 dark:border-rose-900/40 dark:bg-rose-950/30 dark:hover:bg-rose-950/50"
-            title={t('add_anniversary')}
-            aria-label={t('add_anniversary')}
-          >
-            <Plus className="h-4 w-4" />
-          </button>
+          <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={openMilestoneSettings}
+              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-zinc-200 bg-white text-zinc-500 transition-colors hover:border-rose-200 hover:bg-rose-50 hover:text-rose-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-rose-950/25"
+              title={t('milestone_settings')}
+              aria-label={t('milestone_settings')}
+            >
+              <SlidersHorizontal className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => openAnniversaryModal()}
+              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-rose-100 bg-rose-50 text-rose-500 transition-colors hover:bg-rose-100 dark:border-rose-900/40 dark:bg-rose-950/30 dark:hover:bg-rose-950/50"
+              title={t('add_anniversary')}
+              aria-label={t('add_anniversary')}
+            >
+              <Plus className="h-4 w-4" />
+            </button>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-2.5">
@@ -752,24 +925,125 @@ export default function LoveCounterScreen({ data, settings, isLocalOnly = false,
                   placeholder={lang === 'en' ? 'Our first trip' : 'Chuyến đi đầu tiên'}
                 />
               </label>
-              <label className="block space-y-1.5" htmlFor="anniversary-date-input">
-                <span className="text-xs font-black uppercase text-zinc-500">{t('anniversary_date')}</span>
-                <div className="native-picker-shell rounded-xl border border-zinc-200 bg-zinc-50 text-zinc-900 focus-within:border-rose-400 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100">
+              <fieldset className="space-y-1.5">
+                <legend className="text-xs font-black uppercase text-zinc-500">{t('anniversary_type')}</legend>
+                <div className="grid grid-cols-1 gap-2 min-[390px]:grid-cols-3">
+                  {([
+                    ['annual_date', t('anniversary_type_annual')],
+                    ['relationship_days', t('anniversary_type_days')],
+                    ['relationship_years', t('anniversary_type_years')],
+                  ] as Array<[AnniversaryMode, string]>).map(([mode, label]) => (
+                    <button
+                      key={mode}
+                      type="button"
+                      onClick={() => {
+                        setAnniversaryMode(mode);
+                        setAnniversaryAmount(mode === 'relationship_years' ? '1' : '100');
+                        setAnniversaryError('');
+                      }}
+                      aria-pressed={anniversaryMode === mode}
+                      className={`min-h-11 rounded-xl border px-2 py-2 text-xs font-black transition-colors ${
+                        anniversaryMode === mode
+                          ? 'border-rose-500 bg-rose-50 text-rose-500 dark:bg-rose-950/25'
+                          : 'border-zinc-200 bg-zinc-50 text-zinc-500 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300'
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+
+              {anniversaryMode === 'annual_date' ? (
+                <label className="block space-y-1.5" htmlFor="anniversary-date-input">
+                  <span className="text-xs font-black uppercase text-zinc-500">{t('anniversary_date')}</span>
+                  <div className="native-picker-shell rounded-xl border border-zinc-200 bg-zinc-50 text-zinc-900 focus-within:border-rose-400 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100">
+                    <input
+                      id="anniversary-date-input"
+                      type="date"
+                      value={anniversaryDate}
+                      onChange={(event) => {
+                        setAnniversaryDate(event.target.value);
+                        setAnniversaryError('');
+                      }}
+                      className="native-picker-control px-3 py-3 text-base font-semibold outline-none"
+                    />
+                  </div>
+                </label>
+              ) : (
+                <label className="block space-y-1.5" htmlFor="anniversary-amount-input">
+                  <span className="text-xs font-black uppercase text-zinc-500">
+                    {anniversaryMode === 'relationship_days'
+                      ? t('anniversary_amount_days')
+                      : t('anniversary_amount_years')}
+                  </span>
                   <input
-                    id="anniversary-date-input"
-                    type="date"
-                    value={anniversaryDate}
+                    id="anniversary-amount-input"
+                    type="number"
+                    min={1}
+                    max={anniversaryMode === 'relationship_days' ? MAX_RELATIONSHIP_DAYS : MAX_RELATIONSHIP_YEARS}
+                    value={anniversaryAmount}
                     onChange={(event) => {
-                      setAnniversaryDate(event.target.value);
+                      setAnniversaryAmount(event.target.value);
                       setAnniversaryError('');
                     }}
-                    className="native-picker-control px-3 py-3 text-base font-semibold outline-none"
+                    className="block w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-3 text-base font-semibold text-zinc-900 outline-none focus:border-rose-400 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100"
                   />
-                </div>
+                  <div className="flex flex-wrap gap-1.5 pt-1">
+                    {(anniversaryMode === 'relationship_days' ? [100, 200, 365, 500, 1000] : [1, 2, 5, 10]).map(value => (
+                      <button
+                        key={value}
+                        type="button"
+                        onClick={() => setAnniversaryAmount(String(value))}
+                        className="rounded-lg border border-zinc-200 px-2.5 py-1 text-xs font-black text-zinc-500 hover:border-rose-200 hover:text-rose-500 dark:border-zinc-800 dark:text-zinc-300"
+                      >
+                        {value}
+                      </button>
+                    ))}
+                  </div>
+                </label>
+              )}
+
+              <label className="block space-y-1.5" htmlFor="anniversary-suggest-before-input">
+                <span className="text-xs font-black uppercase text-zinc-500">{t('anniversary_suggest_before')}</span>
+                <input
+                  id="anniversary-suggest-before-input"
+                  type="number"
+                  min={0}
+                  max={MAX_SUGGEST_BEFORE_DAYS}
+                  value={anniversarySuggestBeforeDays}
+                  onChange={(event) => {
+                    setAnniversarySuggestBeforeDays(event.target.value);
+                    setAnniversaryError('');
+                  }}
+                  className="block w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-3 text-base font-semibold text-zinc-900 outline-none focus:border-rose-400 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100"
+                />
               </label>
-              <p className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">
-                {lang === 'en' ? 'This anniversary repeats every year.' : 'Ngày kỷ niệm này sẽ được nhắc lại hằng năm.'}
-              </p>
+
+              <button
+                type="button"
+                role="switch"
+                aria-checked={anniversaryEnabled}
+                onClick={() => setAnniversaryEnabled(value => !value)}
+                className="flex w-full items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-3 text-sm font-black text-zinc-700 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-200"
+              >
+                <span>{t('anniversary_enabled')}</span>
+                <span className={`flex h-7 w-12 items-center rounded-full p-1 transition-colors ${anniversaryEnabled ? 'justify-end bg-rose-500' : 'justify-start bg-zinc-300 dark:bg-zinc-700'}`}>
+                  <span className="h-5 w-5 rounded-full bg-white shadow-sm" />
+                </span>
+              </button>
+
+              {anniversaryPreviewDate && (
+                <div className="rounded-xl border border-rose-100 bg-rose-50/60 px-3 py-2.5 text-sm font-semibold text-rose-700 dark:border-rose-900/40 dark:bg-rose-950/20 dark:text-rose-200">
+                  <span className="font-black">{t('preview_date')}:</span>{' '}
+                  {formatDateToDDMMYYYY(anniversaryPreviewDate)}
+                </div>
+              )}
+              {anniversaryMode === 'annual_date' && (
+                <p className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">
+                  {lang === 'en' ? 'This anniversary repeats every year.' : 'Ngày kỷ niệm này sẽ được nhắc lại hằng năm.'}
+                </p>
+              )}
               {anniversaryError && <p className="text-sm font-semibold text-rose-500">{anniversaryError}</p>}
             </div>
             <div className="flex items-center gap-2 border-t border-zinc-100 p-4 dark:border-zinc-800">
@@ -784,6 +1058,167 @@ export default function LoveCounterScreen({ data, settings, isLocalOnly = false,
               </button>
             </div>
           </form>
+        </div>
+      ), document.body)}
+
+      {isMilestoneSettingsOpen && typeof document !== 'undefined' && createPortal((
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="milestone-settings-title"
+            className="flex max-h-[calc(100dvh-2rem)] w-full max-w-md flex-col overflow-hidden rounded-3xl border border-zinc-100 bg-white shadow-2xl animate-fade-in dark:border-zinc-800 dark:bg-zinc-900"
+          >
+            <div className="flex items-center justify-between gap-4 border-b border-zinc-100 px-5 py-4 dark:border-zinc-800">
+              <h4 id="milestone-settings-title" className="font-serif text-xl font-black text-zinc-900 dark:text-zinc-100">
+                {t('milestone_settings')}
+              </h4>
+              <button type="button" onClick={closeMilestoneSettings} className="rounded-full p-2 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-zinc-800" aria-label={lang === 'en' ? 'Close' : 'Đóng'}>
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="min-h-0 space-y-5 overflow-y-auto p-5">
+              <fieldset className="space-y-2">
+                <legend className="text-xs font-black uppercase text-zinc-500">{t('automatic_day_milestones')}</legend>
+                <div className="flex flex-wrap gap-2">
+                  {MILESTONE_DAY_PRESETS.map(dayCount => {
+                    const active = milestoneDayDraft.includes(dayCount);
+                    return (
+                      <button
+                        key={dayCount}
+                        type="button"
+                        onClick={() => handleToggleMilestonePreset(dayCount)}
+                        aria-pressed={active}
+                        className={`rounded-xl border px-3 py-2 text-sm font-black transition-colors ${
+                          active
+                            ? 'border-rose-500 bg-rose-50 text-rose-500 dark:bg-rose-950/25'
+                            : 'border-zinc-200 bg-zinc-50 text-zinc-500 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300'
+                        }`}
+                      >
+                        {dayCount}
+                      </button>
+                    );
+                  })}
+                  {milestoneDayDraft.filter(dayCount => !MILESTONE_DAY_PRESETS.includes(dayCount)).map(dayCount => (
+                    <button
+                      key={dayCount}
+                      type="button"
+                      onClick={() => handleToggleMilestonePreset(dayCount)}
+                      className="inline-flex items-center gap-1 rounded-xl border border-rose-300 bg-rose-50 px-3 py-2 text-sm font-black text-rose-500 dark:border-rose-900/50 dark:bg-rose-950/25"
+                      title={lang === 'en' ? 'Remove milestone' : 'Bỏ mốc này'}
+                    >
+                      {dayCount}
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  ))}
+                </div>
+                <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
+                  <input
+                    type="number"
+                    min={1}
+                    max={MAX_RELATIONSHIP_DAYS}
+                    value={customMilestoneDay}
+                    onChange={(event) => {
+                      setCustomMilestoneDay(event.target.value);
+                      setMilestoneSettingsError('');
+                    }}
+                    placeholder={lang === 'en' ? 'Custom number of days' : 'Số ngày tùy chỉnh'}
+                    aria-label={lang === 'en' ? 'Custom number of days' : 'Số ngày tùy chỉnh'}
+                    className="min-w-0 rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2.5 text-base font-semibold text-zinc-900 outline-none focus:border-rose-400 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleAddCustomMilestoneDay}
+                    className="rounded-xl bg-zinc-900 px-3 text-sm font-black text-white dark:bg-zinc-100 dark:text-zinc-900"
+                  >
+                    {t('add_milestone')}
+                  </button>
+                </div>
+              </fieldset>
+
+              <button
+                type="button"
+                role="switch"
+                aria-checked={milestoneYearlyDraft}
+                onClick={() => setMilestoneYearlyDraft(value => !value)}
+                className="flex w-full items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-3 text-sm font-black text-zinc-700 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-200"
+              >
+                <span>{t('yearly_milestones')}</span>
+                <span className={`flex h-7 w-12 items-center rounded-full p-1 transition-colors ${milestoneYearlyDraft ? 'justify-end bg-rose-500' : 'justify-start bg-zinc-300 dark:bg-zinc-700'}`}>
+                  <span className="h-5 w-5 rounded-full bg-white shadow-sm" />
+                </span>
+              </button>
+
+              <label className="block space-y-1.5" htmlFor="milestone-suggest-before-input">
+                <span className="text-xs font-black uppercase text-zinc-500">{t('anniversary_suggest_before')}</span>
+                <input
+                  id="milestone-suggest-before-input"
+                  type="number"
+                  min={0}
+                  max={MAX_SUGGEST_BEFORE_DAYS}
+                  value={milestoneSuggestDraft}
+                  onChange={(event) => {
+                    setMilestoneSuggestDraft(event.target.value);
+                    setMilestoneSettingsError('');
+                  }}
+                  className="block w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-3 text-base font-semibold text-zinc-900 outline-none focus:border-rose-400 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-100"
+                />
+              </label>
+
+              {(data.customAnniversaries || []).length > 0 && (
+                <div className="space-y-2">
+                  <h5 className="text-xs font-black uppercase text-zinc-500">{t('saved_anniversaries')}</h5>
+                  <div className="space-y-2">
+                    {(data.customAnniversaries || []).map(anniversary => (
+                      <button
+                        key={anniversary.id}
+                        type="button"
+                        onClick={() => {
+                          closeMilestoneSettings();
+                          openAnniversaryModal(anniversary);
+                        }}
+                        className="flex w-full items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-3 text-left transition-colors hover:border-rose-200 dark:border-zinc-800 dark:bg-zinc-950"
+                      >
+                        <span className="min-w-0">
+                          <span className="block truncate text-sm font-black text-zinc-800 dark:text-zinc-100">{anniversary.title}</span>
+                          <span className="mt-0.5 block text-xs font-semibold text-zinc-500 dark:text-zinc-400">
+                            {anniversary.mode === 'annual_date'
+                              ? formatDateToDDMMYYYY(anniversary.date)
+                              : anniversary.mode === 'relationship_days'
+                                ? `${anniversary.amount} ${lang === 'en' ? 'days together' : 'ngày yêu'}`
+                                : `${anniversary.amount} ${lang === 'en' ? 'years together' : 'năm yêu'}`}
+                          </span>
+                        </span>
+                        <span className={`shrink-0 rounded-full px-2 py-1 text-[11px] font-black ${
+                          anniversary.enabled
+                            ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/30 dark:text-emerald-300'
+                            : 'bg-zinc-200 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400'
+                        }`}>
+                          {anniversary.enabled
+                            ? (lang === 'en' ? 'On' : 'Bật')
+                            : (lang === 'en' ? 'Off' : 'Tắt')}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {milestoneSettingsError && <p className="text-sm font-semibold text-rose-500">{milestoneSettingsError}</p>}
+            </div>
+
+            <div className="border-t border-zinc-100 p-4 dark:border-zinc-800">
+              <button
+                type="button"
+                onClick={handleSaveMilestoneSettings}
+                className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-rose-500 px-4 text-sm font-black text-white shadow-soft hover:bg-rose-600"
+              >
+                <Check className="h-4 w-4" />
+                {t('save_settings')}
+              </button>
+            </div>
+          </div>
         </div>
       ), document.body)}
 
