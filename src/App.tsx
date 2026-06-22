@@ -533,6 +533,10 @@ export default function App() {
     }
   }, [settings.theme]);
 
+  useEffect(() => {
+    window.document.documentElement.lang = settings.language;
+  }, [settings.language]);
+
   // 2b. Daily reminder while the app is open and browser permission is granted.
   useEffect(() => {
     if (!settings.notificationEnabled) return;
