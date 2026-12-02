@@ -6,7 +6,7 @@
 
 Hỏi Để Yêu giúp các cặp đôi mở đầu cuộc trò chuyện bằng câu hỏi theo từng giai đoạn tình yêu, lưu câu hỏi yêu thích, dùng lịch chung và đếm ngày bên nhau.
 
-**[Tải bản cài macOS mới nhất](https://github.com/teakay1311/Hoideyeu/releases/latest)**
+**[Mở bản web](https://hoideyeu.teakay1311.workers.dev)** · **[Tải bản cài macOS mới nhất](https://github.com/teakay1311/Hoideyeu/releases/latest)**
 
 ## Cài trên Mac
 
@@ -30,7 +30,9 @@ npm run dev
 
 Trên Mac Apple Silicon, chạy `npm run build:mac` để tạo DMG trong thư mục `release/`.
 
-Chế độ khách dùng được khi chưa cấu hình Supabase. Để bật tài khoản và đồng bộ, điền URL dự án và khóa công khai trong `.env.local` theo `.env.example`, rồi chạy các tệp SQL trong `supabase/`. Để mở liên kết xác nhận email và đặt lại mật khẩu trên Mac, thêm `hoideyeu://app/?email_confirmed=1` và `hoideyeu://app/?reset_password=1` vào danh sách URL chuyển hướng trong Supabase Auth.
+Chế độ khách dùng được khi chưa cấu hình xác thực. Web và API của bản mới chạy trên Cloudflare Workers. Dữ liệu ứng dụng nằm trong Neon PostgreSQL. Firebase Authentication xử lý tài khoản và email.
+
+Dùng `.dev.vars.example` để chuẩn bị cấu hình Worker thử. Khi build DMG, đặt `VITE_API_ORIGIN` tới đúng địa chỉ Worker. Chạy `npm run db:schema` để tạo lược đồ PostgreSQL đích. Repo giữ các tệp SQL Supabase để tái sử dụng quy tắc lịch và đồng bộ trong lược đồ mới.
 
 ## Giấy phép
 

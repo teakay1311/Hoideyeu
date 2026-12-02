@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Xuất dữ liệu Hỏi Để Yêu</title>
+    <style>
+      body { font: 1rem/1.6 system-ui, sans-serif; background: #fff5f7; color: #331e26; }
+      main { max-width: 34rem; margin: 10vh auto; padding: 1.5rem; background: white; border-radius: 1rem; }
+      select, button { font: inherit; margin: 0.5rem 0; padding: 0.4rem 0.6rem; }
+      label { display: block; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Xuất dữ liệu Hỏi Để Yêu</h1>
+      <p>Dùng trình duyệt và hồ sơ bạn đã dùng trước đây. Sau khi tải tệp, mở Hỏi Để Yêu mới và chọn <strong>Nhập dữ liệu đã lưu</strong> trong Cài đặt.</p>
+      <label for="profiles">Hồ sơ cần xuất</label>
+      <select id="profiles" disabled></select>
+      <button id="export" type="button" disabled>Tải dữ liệu</button>
+      <p id="status" role="status"></p>
+      <p><a href="https://hoideyeu.teakay1311.workers.dev">Mở Hỏi Để Yêu mới</a></p>
+    </main>
+    <script type="module" src="/src/rescue.ts"></script>
+  </body>
+</html>

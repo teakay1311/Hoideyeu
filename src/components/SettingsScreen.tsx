@@ -46,6 +46,7 @@ interface SettingsScreenProps {
   onShowAuth: () => void;
   onSignOut: () => void;
   onSyncNow: () => void;
+  onImportDeviceData: (file: File) => Promise<void>;
   onResetData: () => void;
   onBack: () => void;
 }
@@ -60,12 +61,15 @@ export default function SettingsScreen({
   onShowAuth,
   onSignOut,
   onSyncNow,
+  onImportDeviceData,
   onResetData,
   onBack,
 }: SettingsScreenProps) {
   const [activeAccordion, setActiveAccordion] = useState<'none' | 'terms' | 'privacy'>('none');
   const [notificationPermission, setNotificationPermission] = useState<NotificationPermission>('default');
   const [isChangePasswordOpen, setIsChangePasswordOpen] = useState(false);
+  const [importStatus, setImportStatus] = useState('');
+  const [isImporting, setIsImporting] = useState(false);
 
   const lang = settings.language;
   const t = (key: keyof typeof TRANSLATIONS['vi']) => {
@@ -258,6 +262,26 @@ export default function SettingsScreen({
             </button>
           </div>
         </div>
+      </div>
+
+      <div className="p-5 bg-white dark:bg-zinc-900 border border-zinc-100 dark:border-zinc-800 rounded-3xl">
+        <label className="block text-sm font-bold" htmlFor="local-data-import">
+          {lang === 'en' ? 'Import saved device data' : 'Nhập dữ liệu đã lưu'}
+        </label>
+        <input id="local-data-import" type="file" accept="application/json,.json" disabled={isImporting}
+          className="block w-full mt-2 text-sm" onChange={async event => {
+            const file = event.currentTarget.files?.[0];
+            event.currentTarget.value = '';
+            if (!file) return;
+            setIsImporting(true);
+            try {
+              await onImportDeviceData(file);
+              setImportStatus(lang === 'en' ? 'Device data imported.' : 'Đã nhập dữ liệu vào thiết bị.');
+            } catch (error) {
+              setImportStatus(error instanceof Error ? error.message : 'Chưa thể nhập dữ liệu.');
+            } finally { setIsImporting(false); }
+          }} />
+        <p role="status" className="text-sm mt-2">{importStatus}</p>
       </div>
 
       {/* Interface Appearance settings */}

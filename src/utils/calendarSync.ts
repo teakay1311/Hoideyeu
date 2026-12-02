@@ -3,8 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import type { RealtimeChannel } from '@supabase/supabase-js';
-import { supabase } from '../lib/supabase';
+import { apiAction, openCalendarSocket } from '../lib/backend';
 import type { AuthIdentity } from './auth';
 import type {
   CalendarEvent,
@@ -18,10 +17,6 @@ import { CALENDAR_MEMBER_COLORS } from './calendarAppearance';
 import { chooseActiveCalendarSpaceId } from './calendarSpaces';
 import { MAX_BULK_DELETE_EVENTS, normalizeCalendarEventIds } from './calendarFeatures';
 
-const SPACES_TABLE = 'calendar_spaces';
-const MEMBERS_TABLE = 'calendar_members';
-const INVITES_TABLE = 'calendar_invites';
-const EVENTS_TABLE = 'calendar_events';
 const ACTIVE_SPACE_PREFIX = 'hoideyeu:calendar:active_space:';
 
 type CalendarResult<T> =
@@ -96,22 +91,15 @@ export interface CalendarSpaceSummary {
 }
 
 function canUseCalendar(identity: AuthIdentity | null): identity is Extract<AuthIdentity, { kind: 'authenticated' }> {
-  return Boolean(supabase && identity?.kind === 'authenticated');
+  return identity?.kind === 'authenticated';
 }
 
 function normalizeEmail(email?: string) {
   return email?.trim().toLowerCase() || '';
 }
 
-function createToken() {
-  if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) {
-    return crypto.randomUUID();
-  }
-  return `invite_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
-}
-
 function getActiveSpaceKey(identity: Extract<AuthIdentity, { kind: 'authenticated' }>) {
-  return `${ACTIVE_SPACE_PREFIX}${identity.supabaseUserId}`;
+  return `${ACTIVE_SPACE_PREFIX}${identity.userId}`;
 }
 
 function readActiveSpaceId(identity: Extract<AuthIdentity, { kind: 'authenticated' }>) {
@@ -196,10 +184,8 @@ function mapEvent(row: CalendarEventRow): CalendarEvent {
   };
 }
 
-function eventInputToRow(identity: Extract<AuthIdentity, { kind: 'authenticated' }>, spaceId: string, input: CalendarEventInput) {
+function eventInputToRow(input: CalendarEventInput) {
   return {
-    space_id: spaceId,
-    owner_user_id: identity.supabaseUserId,
     title: input.title.trim(),
     note: input.note.trim(),
     date: input.date,
@@ -213,409 +199,151 @@ function eventInputToRow(identity: Extract<AuthIdentity, { kind: 'authenticated'
     recurrence: input.recurrence,
     recurrence_until: input.recurrence === 'none' ? null : input.recurrenceUntil,
     recurrence_weekdays: input.recurrence === 'custom' ? input.recurrenceWeekdays : [],
-    recurrence_group_id: input.recurrence === 'none' ? null : createToken(),
   };
 }
 
-async function loadMembers(spaceId: string): Promise<CalendarResult<CalendarMember[]>> {
-  if (!supabase) return { ok: false, message: 'Supabase is not configured.' };
-  const { data, error } = await supabase
-    .from(MEMBERS_TABLE)
-    .select('id, space_id, user_id, email, display_name, color, role, joined_at')
-    .eq('space_id', spaceId)
-    .order('joined_at', { ascending: true });
-
-  if (error) return { ok: false, message: error.message };
-  return { ok: true, data: (data || []).map(row => mapMember(row as CalendarMemberRow)) };
-}
-
-async function loadOpenInvites(spaceId: string): Promise<CalendarResult<CalendarInvite[]>> {
-  if (!supabase) return { ok: false, message: 'Supabase is not configured.' };
-  const { data, error } = await supabase
-    .from(INVITES_TABLE)
-    .select('id, space_id, email, invited_by, status, token, created_at, expires_at')
-    .eq('space_id', spaceId)
-    .eq('status', 'pending')
-    .gte('expires_at', new Date().toISOString())
-    .order('created_at', { ascending: false });
-
-  if (error) return { ok: false, message: error.message };
-  return { ok: true, data: (data || []).map(row => mapInvite(row as CalendarInviteRow)) };
-}
-
-async function loadCalendarSpaceSummaries(
-  identity: Extract<AuthIdentity, { kind: 'authenticated' }>
-): Promise<CalendarResult<CalendarSpaceSummary[]>> {
-  const { data: membershipRows, error: membershipError } = await supabase
-    .from(MEMBERS_TABLE)
-    .select('space_id, role, joined_at')
-    .eq('user_id', identity.supabaseUserId)
-    .order('joined_at', { ascending: true });
-
-  if (membershipError) return { ok: false, message: membershipError.message };
-
-  const memberships = (membershipRows || []) as Array<{
-    space_id: string;
-    role: CalendarMember['role'];
-    joined_at: string;
-  }>;
-  const spaceIds = memberships.map(item => item.space_id);
-  if (spaceIds.length === 0) return { ok: true, data: [] };
-
-  const [{ data: spaceRows, error: spacesError }, { data: memberRows, error: membersError }] = await Promise.all([
-    supabase
-      .from(SPACES_TABLE)
-      .select('id, name, created_by, created_at, updated_at')
-      .in('id', spaceIds),
-    supabase
-      .from(MEMBERS_TABLE)
-      .select('id, space_id, user_id, email, display_name, color, role, joined_at')
-      .in('space_id', spaceIds)
-      .order('joined_at', { ascending: true }),
-  ]);
-
-  if (spacesError) return { ok: false, message: spacesError.message };
-  if (membersError) return { ok: false, message: membersError.message };
-
-  const spacesById = new Map(
-    ((spaceRows || []) as CalendarSpaceRow[]).map(row => [row.id, mapSpace(row)])
-  );
-  const membersBySpaceId = ((memberRows || []) as CalendarMemberRow[]).reduce<Record<string, CalendarMember[]>>(
-    (result, row) => {
-      const member = mapMember(row);
-      (result[member.spaceId] ||= []).push(member);
-      return result;
-    },
-    {}
-  );
-
-  return {
-    ok: true,
-    data: memberships.flatMap(membership => {
-      const space = spacesById.get(membership.space_id);
-      if (!space) return [];
-      const spaceMembers = membersBySpaceId[space.id] || [];
-      return [{
-        space,
-        memberNames: spaceMembers.map(member => member.displayName),
-        memberCount: spaceMembers.length,
-        role: membership.role,
-      }];
-    }),
-  };
-}
+const signInRequired = { ok: false, message: 'Lịch chung cần tài khoản đã đăng nhập.' } as const;
 
 export async function loadPendingCalendarInvites(identity: AuthIdentity | null): Promise<CalendarResult<CalendarInvite[]>> {
-  if (!canUseCalendar(identity)) {
-    return { ok: false, message: 'Calendar is only available for signed-in users.' };
-  }
-
-  const email = normalizeEmail(identity.email);
-  if (!email) return { ok: true, data: [] };
-
-  const { data, error } = await supabase
-    .from(INVITES_TABLE)
-    .select('id, space_id, email, invited_by, status, token, created_at, expires_at')
-    .eq('email', email)
-    .eq('status', 'pending')
-    .gte('expires_at', new Date().toISOString())
-    .order('created_at', { ascending: false });
-
-  if (error) return { ok: false, message: error.message };
-  return { ok: true, data: (data || []).map(row => mapInvite(row as CalendarInviteRow)) };
+  if (!canUseCalendar(identity)) return signInRequired;
+  const { data, error } = await apiAction<CalendarInviteRow[]>('calendar.pending', {}, identity.userId);
+  return error ? { ok: false, message: error.message } : { ok: true, data: (data ?? []).map(mapInvite) };
 }
 
 export async function loadOrCreateCalendarBundle(
   identity: AuthIdentity | null,
   profile: UserProfile,
-  preferredSpaceId?: string
+  preferredSpaceId?: string,
 ): Promise<CalendarResult<CalendarBundle>> {
-  if (!canUseCalendar(identity)) {
-    return { ok: false, message: 'Calendar is only available for signed-in users.' };
+  if (!canUseCalendar(identity)) return signInRequired;
+  type SummaryRow = CalendarSpaceRow & { member_names: string[]; role: CalendarMember['role'] };
+  const listSpaces = () => apiAction<SummaryRow[]>('calendar.spaces', {}, identity.userId);
+  let result = await listSpaces();
+  if (result.error) return { ok: false, message: result.error.message };
+  if (!result.data?.length) {
+    const created = await apiAction('calendar.create', { displayName: profile.name }, identity.userId);
+    if (created.error) return { ok: false, message: created.error.message };
+    result = await listSpaces();
+    if (result.error) return { ok: false, message: result.error.message };
   }
-
-  let spacesResult = await loadCalendarSpaceSummaries(identity);
-  if (spacesResult.ok === false) return spacesResult;
-
-  if (spacesResult.data.length === 0) {
-    const { error } = await supabase.rpc('create_calendar_space', {
-      member_display_name: profile.name,
-    });
-    if (error) return { ok: false, message: error.message };
-
-    spacesResult = await loadCalendarSpaceSummaries(identity);
-    if (spacesResult.ok === false) return spacesResult;
-  }
-
-  const spaceId = chooseActiveCalendarSpaceId(
-    spacesResult.data.map(item => item.space.id),
-    preferredSpaceId,
-    readActiveSpaceId(identity)
-  );
-  const selectedSummary = spacesResult.data.find(item => item.space.id === spaceId);
-  if (!selectedSummary) return { ok: false, message: 'No accessible calendar was found.' };
-  const space = selectedSummary.space;
-  rememberActiveSpaceId(identity, space.id);
-
-  const [membersResult, invitesResult] = await Promise.all([
-    loadMembers(space.id),
-    loadOpenInvites(space.id),
+  const spaces = (result.data ?? []).map(row => ({
+    space: mapSpace(row), memberNames: row.member_names, memberCount: row.member_names.length, role: row.role,
+  }));
+  const spaceId = chooseActiveCalendarSpaceId(spaces.map(entry => entry.space.id), preferredSpaceId, readActiveSpaceId(identity));
+  const selected = spaces.find(entry => entry.space.id === spaceId);
+  if (!spaceId || !selected) return { ok: false, message: 'Không tìm thấy lịch có thể truy cập.' };
+  const [members, invites] = await Promise.all([
+    apiAction<CalendarMemberRow[]>('calendar.members', { spaceId }, identity.userId),
+    apiAction<CalendarInviteRow[]>('calendar.invites', { spaceId }, identity.userId),
   ]);
-
-  if (membersResult.ok === false) return membersResult;
-  if (invitesResult.ok === false) return invitesResult;
-
-  return {
-    ok: true,
-    data: {
-      space,
-      members: membersResult.data,
-      invites: invitesResult.data,
-      spaces: spacesResult.data,
-    },
-  };
+  if (members.error || invites.error) return { ok: false, message: (members.error ?? invites.error)!.message };
+  rememberActiveSpaceId(identity, spaceId);
+  return { ok: true, data: { space: selected.space, members: (members.data ?? []).map(mapMember), invites: (invites.data ?? []).map(mapInvite), spaces } };
 }
 
-export async function acceptCalendarInvite(
-  identity: AuthIdentity | null,
-  profile: UserProfile,
-  invite: CalendarInvite
-): Promise<CalendarResult<string>> {
-  if (!canUseCalendar(identity)) {
-    return { ok: false, message: 'Calendar is only available for signed-in users.' };
-  }
-
-  const email = normalizeEmail(identity.email);
-  if (!email || normalizeEmail(invite.email) !== email) {
-    return { ok: false, message: 'This invitation belongs to another email.' };
-  }
-
-  const { data, error } = await supabase.rpc('accept_calendar_invite', {
-    invite_id: invite.id,
-    member_display_name: profile.name,
-  });
-  if (error) return { ok: false, message: error.message };
-
-  const joinedSpaceId = typeof data === 'string' ? data : invite.spaceId;
-  rememberActiveSpaceId(identity, joinedSpaceId);
-  return { ok: true, data: joinedSpaceId };
+export async function acceptCalendarInvite(identity: AuthIdentity | null, profile: UserProfile, invite: CalendarInvite): Promise<CalendarResult<string>> {
+  if (!canUseCalendar(identity)) return signInRequired;
+  const { data, error } = await apiAction<string>('calendar.accept', { inviteId: invite.id, displayName: profile.name }, identity.userId);
+  if (error || !data) return { ok: false, message: error?.message ?? 'Không tìm thấy lịch được mời.' };
+  rememberActiveSpaceId(identity, data);
+  return { ok: true, data };
 }
 
-export async function createCalendarInvite(
-  identity: AuthIdentity | null,
-  spaceId: string,
-  emailValue: string
-): Promise<CalendarResult<CalendarInvite>> {
-  if (!canUseCalendar(identity)) {
-    return { ok: false, message: 'Calendar is only available for signed-in users.' };
-  }
-
+export async function createCalendarInvite(identity: AuthIdentity | null, spaceId: string, emailValue: string): Promise<CalendarResult<CalendarInvite>> {
+  if (!canUseCalendar(identity)) return signInRequired;
   const email = normalizeEmail(emailValue);
-  if (!email) return { ok: false, message: 'Please enter an email.' };
-  if (email === normalizeEmail(identity.email)) {
-    return { ok: false, message: 'Invite your partner with a different email.' };
-  }
-
-  const expiresAt = new Date();
-  expiresAt.setDate(expiresAt.getDate() + 14);
-
-  const { data, error } = await supabase
-    .from(INVITES_TABLE)
-    .insert({
-      space_id: spaceId,
-      email,
-      invited_by: identity.supabaseUserId,
-      status: 'pending',
-      token: createToken(),
-      expires_at: expiresAt.toISOString(),
-    })
-    .select('id, space_id, email, invited_by, status, token, created_at, expires_at')
-    .single();
-
-  if (error) return { ok: false, message: error.message };
-  return { ok: true, data: mapInvite(data as CalendarInviteRow) };
+  if (!email || email === normalizeEmail(identity.email)) return { ok: false, message: 'Hãy nhập email khác của người được mời.' };
+  const { data, error } = await apiAction<CalendarInviteRow>('calendar.invite', { spaceId, email }, identity.userId);
+  return error || !data ? { ok: false, message: error?.message ?? 'Không thể tạo lời mời.' } : { ok: true, data: mapInvite(data) };
 }
 
-export async function syncCalendarMemberProfile(
-  identity: AuthIdentity | null,
-  profile: UserProfile
-): Promise<CalendarResult<null>> {
-  if (!canUseCalendar(identity)) {
-    return { ok: false, message: 'Calendar is only available for signed-in users.' };
-  }
-
-  const { error } = await supabase
-    .from(MEMBERS_TABLE)
-    .update({
-      email: normalizeEmail(identity.email),
-      display_name: profile.name,
-    })
-    .eq('user_id', identity.supabaseUserId);
-
-  if (error) return { ok: false, message: error.message };
-  return { ok: true, data: null };
+export async function syncCalendarMemberProfile(identity: AuthIdentity | null, profile: UserProfile): Promise<CalendarResult<null>> {
+  if (!canUseCalendar(identity)) return signInRequired;
+  const { error } = await apiAction('calendar.profile', { displayName: profile.name }, identity.userId);
+  return error ? { ok: false, message: error.message } : { ok: true, data: null };
 }
 
-export async function updateCalendarMemberColors(
-  identity: AuthIdentity | null,
-  spaceId: string,
-  colorsByUserId: Record<string, string>
-): Promise<CalendarResult<null>> {
-  if (!canUseCalendar(identity)) {
-    return { ok: false, message: 'Calendar is only available for signed-in users.' };
-  }
-
-  const { error } = await supabase.rpc('update_calendar_member_colors', {
-    target_space_id: spaceId,
-    colors_by_user_id: colorsByUserId,
-  });
-  if (error) return { ok: false, message: error.message };
-  return { ok: true, data: null };
+export async function updateCalendarMemberColors(identity: AuthIdentity | null, spaceId: string, colors: Record<string, string>): Promise<CalendarResult<null>> {
+  if (!canUseCalendar(identity)) return signInRequired;
+  const { error } = await apiAction('calendar.colors', { spaceId, colors }, identity.userId);
+  return error ? { ok: false, message: error.message } : { ok: true, data: null };
 }
 
-export async function loadCalendarEvents(
-  identity: AuthIdentity | null,
-  spaceId: string,
-  startDate: string,
-  endDate: string
-): Promise<CalendarResult<CalendarEvent[]>> {
-  if (!canUseCalendar(identity)) {
-    return { ok: false, message: 'Calendar is only available for signed-in users.' };
-  }
-
-  const { data, error } = await supabase
-    .from(EVENTS_TABLE)
-    .select('id, space_id, owner_user_id, title, note, date, end_date, start_time, end_time, all_day, kind, color, is_important, recurrence, recurrence_until, recurrence_weekdays, recurrence_group_id, created_at, updated_at, deleted_at')
-    .eq('space_id', spaceId)
-    .is('deleted_at', null)
-    .lte('date', endDate)
-    .or(`end_date.gte.${startDate},recurrence.neq.none`)
-    .order('date', { ascending: true })
-    .order('start_time', { ascending: true });
-
-  if (error) return { ok: false, message: error.message };
-  return { ok: true, data: (data || []).map(row => mapEvent(row as CalendarEventRow)) };
+export async function loadCalendarEvents(identity: AuthIdentity | null, spaceId: string, startDate: string, endDate: string): Promise<CalendarResult<CalendarEvent[]>> {
+  if (!canUseCalendar(identity)) return signInRequired;
+  const { data, error } = await apiAction<CalendarEventRow[]>('calendar.events', { spaceId, startDate, endDate }, identity.userId);
+  return error ? { ok: false, message: error.message } : { ok: true, data: (data ?? []).map(mapEvent) };
 }
 
-export async function createCalendarEvent(
-  identity: AuthIdentity | null,
-  spaceId: string,
-  input: CalendarEventInput
-): Promise<CalendarResult<CalendarEvent>> {
-  if (!canUseCalendar(identity)) {
-    return { ok: false, message: 'Calendar is only available for signed-in users.' };
-  }
-
-  const { data, error } = await supabase
-    .from(EVENTS_TABLE)
-    .insert(eventInputToRow(identity, spaceId, input))
-    .select('id, space_id, owner_user_id, title, note, date, end_date, start_time, end_time, all_day, kind, color, is_important, recurrence, recurrence_until, recurrence_weekdays, recurrence_group_id, created_at, updated_at, deleted_at')
-    .single();
-
-  if (error) return { ok: false, message: error.message };
-  return { ok: true, data: mapEvent(data as CalendarEventRow) };
+export async function createCalendarEvent(identity: AuthIdentity | null, spaceId: string, input: CalendarEventInput): Promise<CalendarResult<CalendarEvent>> {
+  if (!canUseCalendar(identity)) return signInRequired;
+  const { data, error } = await apiAction<CalendarEventRow>('calendar.event.add', { spaceId, event: eventInputToRow(input) }, identity.userId);
+  return error || !data ? { ok: false, message: error?.message ?? 'Không thể tạo sự kiện.' } : { ok: true, data: mapEvent(data) };
 }
 
-export async function updateCalendarEvent(
-  identity: AuthIdentity | null,
-  eventId: string,
-  input: CalendarEventInput
-): Promise<CalendarResult<CalendarEvent>> {
-  if (!canUseCalendar(identity)) {
-    return { ok: false, message: 'Calendar is only available for signed-in users.' };
-  }
-
-  const { data, error } = await supabase
-    .from(EVENTS_TABLE)
-    .update({
-      title: input.title.trim(),
-      note: input.note.trim(),
-      date: input.date,
-      end_date: input.endDate,
-      start_time: input.allDay ? null : input.startTime,
-      end_time: input.allDay ? null : input.endTime,
-      all_day: input.allDay,
-      kind: input.kind,
-      color: input.color,
-      is_important: input.isImportant,
-      recurrence: input.recurrence,
-      recurrence_until: input.recurrence === 'none' ? null : input.recurrenceUntil,
-      recurrence_weekdays: input.recurrence === 'custom' ? input.recurrenceWeekdays : [],
-      updated_at: new Date().toISOString(),
-    })
-    .eq('id', eventId)
-    .eq('owner_user_id', identity.supabaseUserId)
-    .select('id, space_id, owner_user_id, title, note, date, end_date, start_time, end_time, all_day, kind, color, is_important, recurrence, recurrence_until, recurrence_weekdays, recurrence_group_id, created_at, updated_at, deleted_at')
-    .single();
-
-  if (error) return { ok: false, message: error.message };
-  return { ok: true, data: mapEvent(data as CalendarEventRow) };
+export async function updateCalendarEvent(identity: AuthIdentity | null, eventId: string, input: CalendarEventInput): Promise<CalendarResult<CalendarEvent>> {
+  if (!canUseCalendar(identity)) return signInRequired;
+  const { data, error } = await apiAction<CalendarEventRow>('calendar.event.edit', { eventId, event: eventInputToRow(input) }, identity.userId);
+  return error || !data ? { ok: false, message: error?.message ?? 'Không thể cập nhật sự kiện này.' } : { ok: true, data: mapEvent(data) };
 }
 
-export async function deleteCalendarEvent(
-  identity: AuthIdentity | null,
-  eventId: string
-): Promise<CalendarResult<null>> {
-  if (!canUseCalendar(identity)) {
-    return { ok: false, message: 'Calendar is only available for signed-in users.' };
-  }
-
-  const { error } = await supabase
-    .from(EVENTS_TABLE)
-    .update({ deleted_at: new Date().toISOString(), updated_at: new Date().toISOString() })
-    .eq('id', eventId)
-    .eq('owner_user_id', identity.supabaseUserId);
-
-  if (error) return { ok: false, message: error.message };
-  return { ok: true, data: null };
+export async function deleteCalendarEvent(identity: AuthIdentity | null, eventId: string): Promise<CalendarResult<null>> {
+  if (!canUseCalendar(identity)) return signInRequired;
+  const { data, error } = await apiAction<object[]>('calendar.event.delete', { eventId }, identity.userId);
+  return error || !data?.length ? { ok: false, message: error?.message ?? 'Không thể xóa sự kiện này.' } : { ok: true, data: null };
 }
 
-export async function deleteCalendarEvents(
-  identity: AuthIdentity | null,
-  eventIds: string[]
-): Promise<CalendarResult<number>> {
-  if (!canUseCalendar(identity)) {
-    return { ok: false, message: 'Calendar is only available for signed-in users.' };
-  }
-
+export async function deleteCalendarEvents(identity: AuthIdentity | null, eventIds: string[]): Promise<CalendarResult<number>> {
+  if (!canUseCalendar(identity)) return signInRequired;
   const normalizedIds = normalizeCalendarEventIds(eventIds);
-  if (normalizedIds.length === 0) {
-    return { ok: false, message: 'Choose at least one schedule to delete.' };
+  if (!normalizedIds.length || normalizedIds.length > MAX_BULK_DELETE_EVENTS) {
+    return { ok: false, message: `Hãy chọn từ 1 đến ${MAX_BULK_DELETE_EVENTS} sự kiện.` };
   }
-  if (normalizedIds.length > MAX_BULK_DELETE_EVENTS) {
-    return { ok: false, message: `At most ${MAX_BULK_DELETE_EVENTS} schedules can be deleted at once.` };
-  }
-
-  const { data, error } = await supabase.rpc('soft_delete_calendar_events', {
-    event_ids: normalizedIds,
-  });
-
-  if (error) return { ok: false, message: error.message };
-  return { ok: true, data: Number(data || 0) };
+  const { data, error } = await apiAction<number>('calendar.events.delete', { eventIds: normalizedIds }, identity.userId);
+  return error ? { ok: false, message: error.message } : { ok: true, data: Number(data ?? 0) };
 }
 
 export function subscribeToCalendar(
+  identity: AuthIdentity | null,
   spaceId: string,
   onChange: () => void,
-  onStatus?: (status: 'SUBSCRIBED' | 'CHANNEL_ERROR' | 'TIMED_OUT' | 'CLOSED') => void
+  onStatus?: (status: 'SUBSCRIBED' | 'CHANNEL_ERROR' | 'TIMED_OUT' | 'CLOSED') => void,
 ): (() => void) | null {
-  if (!supabase) return null;
+  if (!canUseCalendar(identity)) return null;
+  const userId = identity.userId;
+  let stopped = false;
+  let socket: WebSocket | undefined;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let connectDeadline: ReturnType<typeof setTimeout> | undefined;
 
-  let channel: RealtimeChannel | null = supabase
-    .channel(`calendar-space-${spaceId}`)
-    .on('postgres_changes', { event: '*', schema: 'public', table: EVENTS_TABLE, filter: `space_id=eq.${spaceId}` }, onChange)
-    .on('postgres_changes', { event: '*', schema: 'public', table: MEMBERS_TABLE, filter: `space_id=eq.${spaceId}` }, onChange)
-    .on('postgres_changes', { event: '*', schema: 'public', table: INVITES_TABLE, filter: `space_id=eq.${spaceId}` }, onChange)
-    .subscribe((status) => {
-      if (status === 'SUBSCRIBED' || status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
-        onStatus?.(status);
-      }
-    });
+  function retry() {
+    if (stopped || timer) return;
+    onStatus?.('CLOSED');
+    onChange();
+    timer = setTimeout(() => { timer = undefined; void connect(); }, 30_000);
+  }
 
+  async function connect() {
+    try {
+      const current = await openCalendarSocket(spaceId, userId);
+      if (stopped) { current.close(); return; }
+      socket = current;
+      connectDeadline = setTimeout(() => current.close(), 10_000);
+      current.addEventListener('open', () => {
+        clearTimeout(connectDeadline);
+        onStatus?.('SUBSCRIBED');
+        onChange();
+      });
+      current.addEventListener('message', event => { if (event.data === 'changed') onChange(); });
+      current.addEventListener('close', () => { clearTimeout(connectDeadline); retry(); });
+    } catch { retry(); }
+  }
+
+  void connect();
   return () => {
-    if (channel) {
-      void supabase.removeChannel(channel);
-      channel = null;
-    }
+    stopped = true;
+    clearTimeout(timer);
+    clearTimeout(connectDeadline);
+    socket?.close();
   };
 }

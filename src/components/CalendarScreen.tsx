@@ -368,10 +368,10 @@ export default function CalendarScreen({
     }, {});
   }, [members]);
 
-  const currentMember = isAuthenticated ? memberById[authIdentity.supabaseUserId] : undefined;
+  const currentMember = isAuthenticated ? memberById[authIdentity.userId] : undefined;
   const currentColor = currentMember?.color || '#f43f5e';
   const getEventDisplayColor = (event: CalendarEvent) => memberById[event.ownerUserId]?.color || event.color;
-  const currentUserId = isAuthenticated ? authIdentity.supabaseUserId : '';
+  const currentUserId = isAuthenticated ? authIdentity.userId : '';
   const filteredEvents = useMemo(
     () => filterCalendarEvents(events, ownerFilter, currentUserId, searchQuery),
     [currentUserId, events, ownerFilter, searchQuery]
@@ -502,6 +502,7 @@ export default function CalendarScreen({
   useEffect(() => {
     if (!spaceId) return;
     const unsubscribe = subscribeToCalendar(
+      authIdentity,
       spaceId,
       () => {
         void refreshBundle(spaceId);
@@ -517,7 +518,7 @@ export default function CalendarScreen({
     return () => {
       unsubscribe?.();
     };
-  }, [refreshBundle, refreshEvents, spaceId]);
+  }, [authIdentity, refreshBundle, refreshEvents, spaceId]);
 
   useEffect(() => {
     if (!isEventModalOpen && !isInviteModalOpen && !selectedOccurrenceDetail && !isMonthPickerOpen && !isColorModalOpen) return;
@@ -1712,7 +1713,7 @@ export default function CalendarScreen({
             {(() => {
               const { event, dateKey } = selectedOccurrenceDetail;
               const owner = memberById[event.ownerUserId];
-              const isMine = event.ownerUserId === authIdentity.supabaseUserId;
+              const isMine = event.ownerUserId === authIdentity.userId;
               const recurrenceDetail = getRecurrenceDetail(event, lang);
 
               return (
@@ -2185,7 +2186,7 @@ export default function CalendarScreen({
             <div className="max-h-[60dvh] space-y-4 overflow-y-auto p-5">
               {members.map(member => {
                 const selectedColor = colorDrafts[member.userId] || member.color;
-                const isCurrentUser = isAuthenticated && member.userId === authIdentity.supabaseUserId;
+                const isCurrentUser = isAuthenticated && member.userId === authIdentity.userId;
                 return (
                   <fieldset key={member.userId} className="space-y-3 rounded-2xl border border-zinc-100 bg-zinc-50/70 p-4 dark:border-zinc-800 dark:bg-zinc-900/60">
                     <legend className="sr-only">{member.displayName}</legend>

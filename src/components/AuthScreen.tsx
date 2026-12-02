@@ -5,7 +5,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { AlertCircle, ArrowRight, Heart, Lock, Mail, User } from 'lucide-react';
-import { supabase } from '../lib/supabase';
+import { resendVerification, sendPasswordReset, signIn, signUp } from '../lib/backend';
 import { AuthIdentity, createAuthenticatedIdentity } from '../utils/auth';
 import { audioSynth } from '../utils/audio';
 
@@ -33,7 +33,6 @@ export default function AuthScreen({
   const [successMessage, setSuccessMessage] = useState(initialSuccessMessage);
 
   const isEnglish = language === 'en';
-  const authAvailable = Boolean(supabase);
 
   const text = {
     signIn: isEnglish ? 'Sign in' : 'Đăng nhập',
@@ -46,9 +45,6 @@ export default function AuthScreen({
     password: isEnglish ? 'Password' : 'Mật khẩu',
     name: isEnglish ? 'Display name' : 'Tên hiển thị',
     continueGuest: isEnglish ? 'Continue without signing in' : 'Tiếp tục không đăng nhập',
-    unavailable: isEnglish
-      ? 'Supabase Auth is not configured. You can still use guest mode.'
-      : 'Chưa cấu hình Supabase Auth. Bạn vẫn có thể dùng chế độ khách.',
     passwordHint: isEnglish ? 'At least 6 characters.' : 'Tối thiểu 6 ký tự.',
     forgotPassword: isEnglish ? 'Forgot password?' : 'Quên mật khẩu?',
     resetTitle: isEnglish ? 'Reset password' : 'Đặt lại mật khẩu',
@@ -82,15 +78,24 @@ export default function AuthScreen({
     setSuccessMessage('');
   };
 
+  const resend = async () => {
+    if (isSubmitting) return;
+    setIsSubmitting(true);
+    try {
+      await resendVerification(email.trim(), password);
+      setError('');
+      setSuccessMessage(text.emailConfirm);
+    } catch (verificationError) {
+      setError(verificationError instanceof Error ? verificationError.message : text.submitError);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     setError('');
     setSuccessMessage('');
-
-    if (!supabase) {
-      setError(text.unavailable);
-      return;
-    }
 
     if (mode === 'forgot_password') {
       if (!email.trim()) {
@@ -100,12 +105,7 @@ export default function AuthScreen({
 
       setIsSubmitting(true);
       try {
-        const redirectUrl = new URL(window.location.href);
-        redirectUrl.searchParams.set('reset_password', '1');
-        redirectUrl.hash = '';
-        const redirectTo = redirectUrl.toString();
-        const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo });
-        if (resetError) throw resetError;
+        await sendPasswordReset(email.trim());
         audioSynth.playSuccess();
         setSuccessMessage(text.resetSent);
         setMode('sign_in');
@@ -127,40 +127,14 @@ export default function AuthScreen({
 
     try {
       if (mode === 'sign_in') {
-        const { data, error: signInError } = await supabase.auth.signInWithPassword({
-          email: email.trim(),
-          password,
-        });
-
-        if (signInError) throw signInError;
-        if (data.user) {
-          audioSynth.playSuccess();
-          onAuthenticated(createAuthenticatedIdentity(data.user));
-        }
+        const account = await signIn(email.trim(), password);
+        audioSynth.playSuccess();
+        onAuthenticated(createAuthenticatedIdentity(account));
       } else {
-        const redirectUrl = new URL(window.location.origin);
-        redirectUrl.searchParams.set('email_confirmed', '1');
-
-        const { data, error: signUpError } = await supabase.auth.signUp({
-          email: email.trim(),
-          password,
-          options: {
-            emailRedirectTo: redirectUrl.toString(),
-            data: {
-              full_name: displayName.trim() || undefined,
-            },
-          },
-        });
-
-        if (signUpError) throw signUpError;
-        if (data.session && data.user) {
-          audioSynth.playSuccess();
-          onAuthenticated(createAuthenticatedIdentity(data.user));
-        } else {
-          audioSynth.playSuccess();
-          setSuccessMessage(text.emailConfirm);
-          setMode('sign_in');
-        }
+        await signUp(email.trim(), password, displayName.trim());
+        audioSynth.playSuccess();
+        setSuccessMessage(text.emailConfirm);
+        setMode('sign_in');
       }
     } catch (authError) {
       const message = authError instanceof Error ? authError.message : text.submitError;
@@ -213,12 +187,7 @@ export default function AuthScreen({
             </button>
           </div>
 
-          {!authAvailable && (
-            <div className="p-3 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-100 dark:border-amber-900/50 text-amber-700 dark:text-amber-300 text-sm font-semibold flex gap-2">
-              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-              <span>{text.unavailable}</span>
-            </div>
-          )}
+
 
           {(error || successMessage) && (
             <div className={`p-3 rounded-2xl border text-sm font-semibold flex gap-2 ${
@@ -291,9 +260,9 @@ export default function AuthScreen({
 
             <button
               type="submit"
-              disabled={!authAvailable || isSubmitting}
+              disabled={isSubmitting}
               className={`w-full py-3.5 rounded-2xl text-sm font-black flex items-center justify-center gap-2 transition-all ${
-                !authAvailable || isSubmitting
+                isSubmitting
                   ? 'bg-zinc-100 text-zinc-400 cursor-not-allowed dark:bg-zinc-900'
                   : 'bg-gradient-to-r from-rose-500 to-pink-500 text-white shadow-lg hover:from-rose-600 hover:to-pink-600 active:scale-[0.98] cursor-pointer'
               }`}
@@ -303,6 +272,12 @@ export default function AuthScreen({
                 : (mode === 'forgot_password' ? text.sendResetLink : (mode === 'sign_in' ? text.signIn : text.signUp))}
               {!isSubmitting && <ArrowRight className="w-4 h-4" />}
             </button>
+
+            {mode === 'sign_in' && error === 'Vui lòng xác nhận email.' && (
+              <button type="button" disabled={isSubmitting} onClick={resend} className="text-sm font-bold text-rose-600">
+                {isEnglish ? 'Resend verification email' : 'Gửi lại thư xác nhận'}
+              </button>
+            )}
 
             {mode === 'sign_in' && (
               <button

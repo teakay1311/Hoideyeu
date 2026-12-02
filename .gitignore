@@ -27,3 +27,9 @@ Thumbs.db
 coverage/
 test-results/
 playwright-report/
+
+# Private infrastructure migration backups and local Worker secrets
+.migration/
+.dev.vars*
+!.dev.vars.example
+.wrangler/

@@ -6,6 +6,7 @@ directories:
   output: release
 files:
   - desktop/main.cjs
+  - desktop/preload.cjs
   - dist/**/*
   - LICENSE
   - '!node_modules/**/*'

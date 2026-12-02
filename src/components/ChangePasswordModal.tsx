@@ -5,7 +5,7 @@
 
 import React, { useState } from 'react';
 import { AlertCircle, CheckCircle2, KeyRound, Lock, X } from 'lucide-react';
-import { supabase } from '../lib/supabase';
+import { changePassword } from '../lib/backend';
 import { audioSynth } from '../utils/audio';
 
 interface ChangePasswordModalProps {
@@ -42,11 +42,6 @@ export default function ChangePasswordModal({ language, onClose }: ChangePasswor
     setError('');
     setSuccess('');
 
-    if (!supabase) {
-      setError(text.unavailable);
-      return;
-    }
-
     if (password.length < 6) {
       setError(text.short);
       return;
@@ -59,8 +54,7 @@ export default function ChangePasswordModal({ language, onClose }: ChangePasswor
 
     setIsSubmitting(true);
     try {
-      const { error: updateError } = await supabase.auth.updateUser({ password });
-      if (updateError) throw updateError;
+      await changePassword(password);
       audioSynth.playSuccess();
       setSuccess(text.success);
       setPassword('');

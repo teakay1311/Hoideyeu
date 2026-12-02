@@ -1,0 +1,4 @@
+# Chỉ cho Worker staging hoặc local. Dùng secret của Cloudflare cho môi trường từ xa.
+DATABASE_URL=
+FIREBASE_PROJECT_ID=
+FIREBASE_API_KEY=

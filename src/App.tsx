@@ -28,6 +28,7 @@ import {
   loadUserDataSnapshot,
   markLegacyMigrationDecision,
   migrateLegacyDataToGuestIfNeeded,
+  normalizeUserStats as normalizeImportedStats,
   removeHistoryEvents,
   saveUserDataSnapshot,
   shouldOfferLegacyMigration,
@@ -42,7 +43,8 @@ import {
 } from './utils/auth';
 import { audioSynth } from './utils/audio';
 import { TRANSLATIONS } from './utils/language';
-import { supabase } from './lib/supabase';
+import { restoreAccount, signOut } from './lib/backend';
+import { readLocalTransfer } from './utils/localTransfer';
 import {
   applyCloudMutation,
   initializeCloudSnapshot,
@@ -68,7 +70,6 @@ const LoveCounterScreen = lazy(() => import('./components/LoveCounterScreen'));
 const CalendarScreen = lazy(() => import('./components/CalendarScreen'));
 const ProfileModal = lazy(() => import('./components/ProfileModal'));
 const AuthScreen = lazy(() => import('./components/AuthScreen'));
-const PasswordResetModal = lazy(() => import('./components/PasswordResetModal'));
 const LegacyMigrationModal = lazy(() => import('./components/LegacyMigrationModal'));
 
 type ScreenId = 'home' | 'calendar' | 'game' | 'favorites' | 'history' | 'settings' | 'love_counter';
@@ -88,8 +89,6 @@ export default function App() {
   const [cloudSyncState, setCloudSyncState] = useState<SyncState>(INITIAL_SYNC_STATE);
   const [pendingLegacyMigration, setPendingLegacyMigration] = useState<AuthenticatedIdentity | null>(null);
   const [isLegacyMigrationWorking, setIsLegacyMigrationWorking] = useState(false);
-  const [isPasswordResetOpen, setIsPasswordResetOpen] = useState(false);
-  const [authSuccessMessage, setAuthSuccessMessage] = useState('');
   const isAuthScreenRequestedRef = useRef(false);
   const cloudMutationQueueRef = useRef<Promise<void>>(Promise.resolve());
   const mainScrollRef = useRef<HTMLElement>(null);
@@ -122,10 +121,6 @@ export default function App() {
   const t = (key: keyof typeof TRANSLATIONS['vi']) => {
     return TRANSLATIONS[lang][key] || TRANSLATIONS['vi'][key];
   };
-  const emailConfirmedMessage = lang === 'en'
-    ? 'Email confirmed. You can now sign in to use the app.'
-    : 'Email đã được xác nhận. Bạn có thể đăng nhập để sử dụng.';
-
   const storageUserId = authIdentity?.storageUserId;
   authIdentityRef.current = authIdentity;
 
@@ -301,103 +296,20 @@ export default function App() {
     mutations.forEach(mutation => appendCloudMutation(identity.storageUserId, mutation));
   };
 
-  // 1. Initial auth state, either Supabase account, remembered guest, or auth screen.
   useEffect(() => {
     let cancelled = false;
-
-    const resolveSignedOutIdentity = () => {
-      if (isAuthScreenRequestedRef.current) {
-        return null;
-      }
-
-      rememberGuestMode();
-      return createGuestIdentity();
-    };
-
-    const consumeEmailConfirmationRedirect = () => {
-      const url = new URL(window.location.href);
-      if (!url.searchParams.has('email_confirmed')) {
-        return false;
-      }
-
-      isAuthScreenRequestedRef.current = true;
-      clearRememberedAuthMode();
-      setAuthSuccessMessage(emailConfirmedMessage);
-      url.searchParams.delete('email_confirmed');
-      url.hash = '';
-      window.history.replaceState(null, '', `${url.pathname}${url.search}`);
-      return true;
-    };
-
-    const initializeAuth = async () => {
-      const isEmailConfirmationRedirect = consumeEmailConfirmationRedirect();
-
-      if (!supabase) {
-        if (!cancelled) {
-          if (isEmailConfirmationRedirect) {
-            setAuthIdentity(null);
-          } else {
-            rememberGuestMode();
-            setAuthIdentity(createGuestIdentity());
-          }
-          setIsAuthLoading(false);
-        }
-        return;
-      }
-
-      if (isEmailConfirmationRedirect) {
-        await supabase.auth.signOut();
-        if (!cancelled) {
-          setAuthIdentity(null);
-          setIsAuthLoading(false);
-        }
-        return;
-      }
-
-      const { data } = await supabase.auth.getSession();
+    void restoreAccount().then(account => {
       if (cancelled) return;
-
-      if (data.session?.user) {
-        isAuthScreenRequestedRef.current = false;
+      if (account) {
         clearRememberedAuthMode();
-        setAuthIdentity(createAuthenticatedIdentity(data.session.user));
-        if (
-          window.location.hash.includes('type=recovery') ||
-          new URLSearchParams(window.location.search).has('reset_password')
-        ) {
-          setIsPasswordResetOpen(true);
-        }
+        setAuthIdentity(createAuthenticatedIdentity(account));
       } else {
-        setAuthIdentity(resolveSignedOutIdentity());
+        rememberGuestMode();
+        setAuthIdentity(createGuestIdentity());
       }
-
-      setIsAuthLoading(false);
-    };
-
-    const authListener = supabase?.auth.onAuthStateChange((event, session) => {
-      if (cancelled) return;
-
-      if (event === 'PASSWORD_RECOVERY') {
-        setIsPasswordResetOpen(true);
-      }
-
-      if (session?.user) {
-        isAuthScreenRequestedRef.current = false;
-        clearRememberedAuthMode();
-        setAuthIdentity(createAuthenticatedIdentity(session.user));
-      } else {
-        setAuthIdentity(resolveSignedOutIdentity());
-      }
-
       setIsAuthLoading(false);
     });
-
-    initializeAuth();
-
-    return () => {
-      cancelled = true;
-      authListener?.data.subscription.unsubscribe();
-    };
+    return () => { cancelled = true; };
   }, []);
 
   // 1b. Load LocalStorage data from the active user namespace and cloud when signed in.
@@ -732,7 +644,6 @@ export default function App() {
 
   const handleAuthenticated = (identity: AuthIdentity) => {
     isAuthScreenRequestedRef.current = false;
-    setAuthSuccessMessage('');
     clearRememberedAuthMode();
     setAuthIdentity(identity);
     setIsAuthLoading(false);
@@ -740,7 +651,6 @@ export default function App() {
 
   const handleContinueGuest = () => {
     isAuthScreenRequestedRef.current = false;
-    setAuthSuccessMessage('');
     rememberGuestMode();
     setAuthIdentity(createGuestIdentity());
     setIsAuthLoading(false);
@@ -748,22 +658,16 @@ export default function App() {
 
   const handleShowAuth = async () => {
     isAuthScreenRequestedRef.current = true;
-    setAuthSuccessMessage('');
     clearRememberedAuthMode();
-    if (supabase) {
-      await supabase.auth.signOut();
-    }
+    await signOut();
     setAuthIdentity(null);
     setCurrentScreen('home');
   };
 
   const handleSignOut = async () => {
     isAuthScreenRequestedRef.current = false;
-    setAuthSuccessMessage('');
     rememberGuestMode();
-    if (supabase) {
-      await supabase.auth.signOut();
-    }
+    await signOut();
     setAuthIdentity(createGuestIdentity());
     setCurrentScreen('home');
   };
@@ -804,13 +708,33 @@ export default function App() {
     })();
   };
 
-  const handleClosePasswordReset = () => {
-    setIsPasswordResetOpen(false);
-    const url = new URL(window.location.href);
-    if (window.location.hash.includes('type=recovery') || url.searchParams.has('reset_password')) {
-      url.hash = '';
-      url.searchParams.delete('reset_password');
-      window.history.replaceState(null, '', `${url.pathname}${url.search}`);
+  const importDeviceData = async (file: File) => {
+    const identity = authIdentityRef.current;
+    if (!identity) return;
+    const transfer = await readLocalTransfer(file, identity.storageUserId);
+    if (authIdentityRef.current?.storageUserId !== identity.storageUserId) throw new Error('Phiên đăng nhập đã thay đổi.');
+    const local = loadUserDataSnapshot(identity.storageUserId, identity.email, identity.displayName);
+    const imported = transfer.snapshot;
+    const merged = { ...local };
+    for (const section of ['settings', 'profile', 'stats', 'loveCounter'] as const) {
+      const key = `${section}UpdatedAt` as const;
+      if (getSnapshotTime(imported[key]) <= getSnapshotTime(local[key])) continue;
+      Object.assign(merged, { [section]: imported[section], [key]: imported[key] });
+    }
+    merged.profile = { ...merged.profile, userId: identity.storageUserId, email: identity.email };
+    merged.stats = normalizeImportedStats(merged.stats);
+    merged.updatedAt = getSnapshotTime(imported.updatedAt) > getSnapshotTime(local.updatedAt) ? imported.updatedAt : local.updatedAt;
+    saveUserDataSnapshot(identity.storageUserId, merged);
+    if (identity.kind === 'authenticated') {
+      if (transfer.mutations.length) {
+        for (const mutation of transfer.mutations) appendCloudMutation(identity.storageUserId, mutation);
+      } else {
+        queueSnapshotSections(identity, merged, getSnapshotTime(imported.statsUpdatedAt) > getSnapshotTime(local.statsUpdatedAt));
+      }
+    }
+    applyDataSnapshot(loadUserDataSnapshot(identity.storageUserId, identity.email, identity.displayName));
+    if (identity.kind === 'authenticated') {
+      await flushPendingCloudMutations(identity, true);
     }
   };
 
@@ -942,6 +866,7 @@ export default function App() {
             onShowAuth={handleShowAuth}
             onSignOut={handleSignOut}
             onSyncNow={handleManualCloudSync}
+            onImportDeviceData={importDeviceData}
             onResetData={handleResetAllData}
             onBack={() => setCurrentScreen('home')}
           />
@@ -978,16 +903,9 @@ export default function App() {
       <Suspense fallback={null}>
         <AuthScreen
           language={settings.language}
-          initialSuccessMessage={authSuccessMessage}
           onAuthenticated={handleAuthenticated}
           onContinueGuest={handleContinueGuest}
         />
-        {isPasswordResetOpen && (
-          <PasswordResetModal
-            language={settings.language}
-            onClose={handleClosePasswordReset}
-          />
-        )}
       </Suspense>
     );
   }
@@ -1184,14 +1102,6 @@ export default function App() {
             isWorking={isLegacyMigrationWorking}
             onImport={handleImportLegacyData}
             onSkip={handleSkipLegacyData}
-          />
-        </Suspense>
-      )}
-      {isPasswordResetOpen && (
-        <Suspense fallback={null}>
-          <PasswordResetModal
-            language={settings.language}
-            onClose={handleClosePasswordReset}
           />
         </Suspense>
       )}

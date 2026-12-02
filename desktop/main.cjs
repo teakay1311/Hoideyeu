@@ -1,13 +1,12 @@
-const { app, BrowserWindow, net, protocol, session } = require('electron');
+const { app, BrowserWindow, ipcMain, net, protocol, safeStorage, session } = require('electron');
 const path = require('node:path');
+const fs = require('node:fs/promises');
 const { pathToFileURL } = require('node:url');
 
 const scheme = 'hoideyeu';
 const appUrl = `${scheme}://app/`;
 const webRoot = path.join(__dirname, '..', 'dist');
 let mainWindow;
-let pendingUrl;
-let isProtocolReady = false;
 
 protocol.registerSchemesAsPrivileged([
   { scheme, privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true } },
@@ -17,35 +16,44 @@ function isAppUrl(url) {
   return url.protocol === `${scheme}:` && url.host === 'app' && !url.username && !url.password;
 }
 
-function openWindow(url) {
+function openWindow() {
   if (!mainWindow) {
     mainWindow = new BrowserWindow({
       width: 1280,
       height: 900,
       minWidth: 380,
       minHeight: 500,
-      webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false },
+      webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, preload: path.join(__dirname, 'preload.cjs') },
     });
     mainWindow.webContents.on('will-navigate', event => event.preventDefault());
     mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
     mainWindow.on('closed', () => { mainWindow = undefined; });
-    void mainWindow.loadURL(url ?? appUrl);
-  } else if (url) {
-    void mainWindow.loadURL(url);
+    void mainWindow.loadURL(appUrl);
   }
   mainWindow.show();
 }
 
-app.on('open-url', (event, value) => {
-  event.preventDefault();
-  const url = URL.parse(value);
-  if (!url || !isAppUrl(url) || url.pathname !== '/') return;
-  const isConfirmation = url.searchParams.get('email_confirmed') === '1';
-  const isRecovery = url.searchParams.get('reset_password') === '1';
-  if (!(isConfirmation || isRecovery) || !url.searchParams.has('code')) return;
+function sessionFile(event) {
+  const senderUrl = URL.parse(event.senderFrame?.url ?? '');
+  if (event.sender !== mainWindow?.webContents || !senderUrl || !isAppUrl(senderUrl) || !safeStorage.isEncryptionAvailable()) {
+    throw new Error('Không thể sử dụng kho phiên đăng nhập.');
+  }
+  return path.join(app.getPath('userData'), 'firebase-session.enc');
+}
 
-  if (isProtocolReady) openWindow(url.toString());
-  else pendingUrl = url.toString();
+ipcMain.handle('auth:load', async event => {
+  const file = sessionFile(event);
+  try { return safeStorage.decryptString(await fs.readFile(file)); }
+  catch (error) { if (error.code === 'ENOENT') return null; throw error; }
+});
+
+ipcMain.handle('auth:save', async (event, data) => {
+  const file = sessionFile(event);
+  if (data === null) return fs.rm(file, { force: true });
+  if (typeof data !== 'string' || data.length > 16384) throw new Error('Phiên đăng nhập không hợp lệ.');
+  const temporary = `${file}.tmp`;
+  await fs.writeFile(temporary, safeStorage.encryptString(data), { mode: 0o600 });
+  await fs.rename(temporary, file);
 });
 
 app.whenReady().then(() => {
@@ -61,8 +69,6 @@ app.whenReady().then(() => {
 
   session.defaultSession.setPermissionCheckHandler(() => false);
   session.defaultSession.setPermissionRequestHandler((_webContents, _permission, callback) => callback(false));
-  isProtocolReady = true;
-  openWindow(pendingUrl);
-  pendingUrl = undefined;
+  openWindow();
   app.on('activate', () => openWindow());
 });

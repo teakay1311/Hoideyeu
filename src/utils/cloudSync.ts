@@ -4,7 +4,7 @@
  */
 
 import type { AuthIdentity } from './auth';
-import { supabase } from '../lib/supabase';
+import { apiAction } from '../lib/backend';
 import type { CloudMutation } from './cloudMutations';
 import {
   DEFAULT_LOVE_COUNTER,
@@ -15,8 +15,6 @@ import {
   type UserDataSnapshot,
 } from './storage';
 import { normalizeLoveCounterData } from './loveCounter';
-
-const APP_DATA_TABLE = 'user_app_data';
 
 type CloudRow = {
   settings: unknown;
@@ -46,7 +44,7 @@ type CloudSyncResult<T> =
   | { ok: false; message: string };
 
 function canSyncCloud(identity: AuthIdentity | null): identity is Extract<AuthIdentity, { kind: 'authenticated' }> {
-  return Boolean(supabase && identity?.kind === 'authenticated');
+  return identity?.kind === 'authenticated';
 }
 
 function normalizeCloudSnapshot(
@@ -90,11 +88,7 @@ export async function loadCloudSnapshot(
     return { ok: false, message: 'Cloud sync is only available for signed-in users.' };
   }
 
-  const { data, error } = await supabase
-    .from(APP_DATA_TABLE)
-    .select('settings, profile, stats, love_counter, settings_updated_at, profile_updated_at, stats_updated_at, love_counter_updated_at, revision, updated_at')
-    .eq('user_id', identity.supabaseUserId)
-    .maybeSingle<CloudRow>();
+  const { data, error } = await apiAction<CloudRow>('snapshot.read', {}, identity.userId);
 
   if (error) return { ok: false, message: error.message };
   return { ok: true, data: data ? normalizeCloudSnapshot(identity, data) : null };
@@ -108,26 +102,17 @@ export async function initializeCloudSnapshot(
     return { ok: false, message: 'Cloud sync is only available for signed-in users.' };
   }
 
-  const { error } = await supabase
-    .from(APP_DATA_TABLE)
-    .upsert(
-      {
-        user_id: identity.supabaseUserId,
-        settings: snapshot.settings,
-        profile: snapshot.profile,
-        stats: snapshot.stats,
-        love_counter: {
-          ...snapshot.loveCounter,
-          _updatedAt: snapshot.loveCounterUpdatedAt || snapshot.updatedAt,
-        },
-        settings_updated_at: snapshot.settingsUpdatedAt,
-        profile_updated_at: snapshot.profileUpdatedAt,
-        stats_updated_at: snapshot.statsUpdatedAt,
-        love_counter_updated_at: snapshot.loveCounterUpdatedAt,
-        updated_at: snapshot.updatedAt,
-      },
-      { onConflict: 'user_id', ignoreDuplicates: true }
-    );
+  const { error } = await apiAction('snapshot.initialize', {
+    settings: snapshot.settings,
+    profile: snapshot.profile,
+    stats: snapshot.stats,
+    love_counter: { ...snapshot.loveCounter, _updatedAt: snapshot.loveCounterUpdatedAt || snapshot.updatedAt },
+    settings_updated_at: snapshot.settingsUpdatedAt,
+    profile_updated_at: snapshot.profileUpdatedAt,
+    stats_updated_at: snapshot.statsUpdatedAt,
+    love_counter_updated_at: snapshot.loveCounterUpdatedAt,
+    updated_at: snapshot.updatedAt,
+  }, identity.userId);
 
   if (error) return { ok: false, message: error.message };
   const loaded = await loadCloudSnapshot(identity);
@@ -144,29 +129,10 @@ export async function applyCloudMutation(
     return { ok: false, message: 'Cloud sync is only available for signed-in users.' };
   }
 
-  const { data, error } = await supabase.rpc('apply_user_app_mutation', {
-    mutation_id: mutation.id,
-    mutation_type: mutation.type,
-    mutation_payload: mutation.payload,
-    mutation_created_at: mutation.createdAt,
-  });
+  const { data, error } = await apiAction<CloudRow>('snapshot.mutate', mutation, identity.userId);
 
   if (error) return { ok: false, message: error.message };
-  const row = (Array.isArray(data) ? data[0] : data) as CloudRow | null;
+  const row = data;
   if (!row) return { ok: false, message: 'Cloud mutation returned no data.' };
   return { ok: true, data: normalizeCloudSnapshot(identity, row) };
-}
-
-export async function deleteCloudSnapshot(identity: AuthIdentity | null): Promise<CloudSyncResult<null>> {
-  if (!canSyncCloud(identity)) {
-    return { ok: false, message: 'Cloud sync is only available for signed-in users.' };
-  }
-
-  const { error } = await supabase
-    .from(APP_DATA_TABLE)
-    .delete()
-    .eq('user_id', identity.supabaseUserId);
-
-  if (error) return { ok: false, message: error.message };
-  return { ok: true, data: null };
 }
