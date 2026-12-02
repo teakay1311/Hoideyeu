@@ -9,4 +9,8 @@ if (!supabaseUrl || !supabaseKey) {
 }
 
 export const supabase: SupabaseClient | null =
-  supabaseUrl && supabaseKey ? createClient(supabaseUrl, supabaseKey) : null;
+  supabaseUrl && supabaseKey
+    ? createClient(supabaseUrl, supabaseKey, {
+      auth: { flowType: window.location.protocol === 'hoideyeu:' ? 'pkce' : 'implicit' },
+    })
+    : null;

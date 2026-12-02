@@ -1,0 +1,26 @@
+appId: vn.hoideyeu.desktop
+productName: Hoideyeu
+electronVersion: 45.6.0
+artifactName: Hoideyeu-${version}-macOS-${arch}.${ext}
+directories:
+  output: release
+files:
+  - desktop/main.cjs
+  - dist/**/*
+  - LICENSE
+  - '!node_modules/**/*'
+protocols:
+  - name: Hỏi Để Yêu
+    schemes:
+      - hoideyeu
+mac:
+  target: dmg
+  category: public.app-category.lifestyle
+  icon: docs/images/logo.png
+  minimumSystemVersion: '13.0'
+  extendInfo:
+    CFBundleDisplayName: Hỏi Để Yêu
+  identity: '-'
+  notarize: false
+dmg:
+  title: Hỏi Để Yêu
