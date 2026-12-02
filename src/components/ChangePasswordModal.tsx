@@ -3,7 +3,8 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState } from 'react';
+import React, { useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { AlertCircle, CheckCircle2, KeyRound, Lock, X } from 'lucide-react';
 import { changePassword } from '../lib/backend';
 import { audioSynth } from '../utils/audio';
@@ -19,6 +20,37 @@ export default function ChangePasswordModal({ language, onClose }: ChangePasswor
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const doneRef = useRef<HTMLButtonElement>(null);
+
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+
+    closeRef.current?.focus({ preventScroll: true });
+
+    const keepTabInDialog = (event: KeyboardEvent) => {
+      if (event.key !== 'Tab' || event.defaultPrevented) return;
+
+      const controls = dialog.querySelectorAll<HTMLElement>('button:enabled, input:enabled');
+      const first = controls[0];
+      const last = controls[controls.length - 1];
+      const active = document.activeElement;
+      const atBoundary = event.shiftKey ? active === first : active === last;
+      if (!dialog.contains(active) || atBoundary) {
+        event.preventDefault();
+        (event.shiftKey ? last : first)?.focus();
+      }
+    };
+
+    document.addEventListener('keydown', keepTabInDialog);
+    return () => document.removeEventListener('keydown', keepTabInDialog);
+  }, []);
+
+  useLayoutEffect(() => {
+    if (success) doneRef.current?.focus();
+  }, [success]);
 
   const isEnglish = language === 'en';
 
@@ -66,13 +98,14 @@ export default function ChangePasswordModal({ language, onClose }: ChangePasswor
     }
   };
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden bg-zinc-950/40 backdrop-blur-sm p-4 animate-fade-in">
+  return createPortal(
+    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden overscroll-none bg-zinc-950/40 backdrop-blur-sm p-4">
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="change-password-modal-title"
-        className="w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain bg-white dark:bg-zinc-950 border border-zinc-100 dark:border-zinc-800 rounded-3xl shadow-soft dark:shadow-soft-dark p-5 sm:p-6 scrollbar-none"
+        className="w-full max-w-md max-h-full overflow-y-auto overscroll-contain bg-white dark:bg-zinc-950 border border-zinc-100 dark:border-zinc-800 rounded-3xl shadow-soft dark:shadow-soft-dark p-5 sm:p-6 scrollbar-none animate-fade-in"
       >
         <div className="flex items-start justify-between gap-4">
           <div className="space-y-1">
@@ -83,6 +116,7 @@ export default function ChangePasswordModal({ language, onClose }: ChangePasswor
             <p className="text-sm text-zinc-500 dark:text-zinc-400 font-semibold leading-relaxed">{text.subtitle}</p>
           </div>
           <button
+            ref={closeRef}
             type="button"
             onClick={() => {
               audioSynth.playPop();
@@ -109,6 +143,7 @@ export default function ChangePasswordModal({ language, onClose }: ChangePasswor
 
         {success ? (
           <button
+            ref={doneRef}
             type="button"
             onClick={onClose}
             className="mt-5 w-full py-3 rounded-2xl bg-gradient-to-r from-rose-500 to-pink-500 text-white text-sm font-black shadow-lg active:scale-[0.98] cursor-pointer"
@@ -153,6 +188,7 @@ export default function ChangePasswordModal({ language, onClose }: ChangePasswor
           </form>
         )}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

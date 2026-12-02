@@ -1,7 +1,7 @@
 {
   "name": "hoideyeu",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Câu hỏi trò chuyện, lịch chung và đếm ngày yêu cho các cặp đôi.",
   "license": "Apache-2.0",
   "author": "teakay1311",

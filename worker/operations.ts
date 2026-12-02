@@ -6,6 +6,14 @@ const snapshotColumns = `settings, profile, stats, love_counter, settings_update
 const eventFields = `title text, note text, date date, end_date date, start_time time, end_time time,
   all_day boolean, kind text, color text, is_important boolean, recurrence text, recurrence_until date,
   recurrence_weekdays smallint[]`;
+// Format calendar dates without the session time zone or the driver's DATE parser.
+const eventColumns = `e.id, e.space_id, e.owner_user_id, e.title, e.note,
+  to_char(e.date::timestamp without time zone, 'YYYY-MM-DD') as date,
+  to_char(e.end_date::timestamp without time zone, 'YYYY-MM-DD') as end_date,
+  e.start_time, e.end_time, e.all_day, e.kind, e.color, e.is_important, e.recurrence,
+  to_char(e.recurrence_until::timestamp without time zone, 'YYYY-MM-DD') as recurrence_until,
+  e.recurrence_weekdays, e.recurrence_group_id,
+  e.created_at, e.updated_at, e.deleted_at`;
 const json = (x: unknown) => JSON.stringify(x ?? null);
 
 export function operation(name: string, p: Payload): Statement | undefined {
@@ -50,19 +58,19 @@ export function operation(name: string, p: Payload): Statement | undefined {
     case 'calendar.colors':
       return { text: 'select update_calendar_member_colors($1::uuid, $2::jsonb), $1::uuid as space_id', values: [p.spaceId, json(p.colors)], notify: true };
     case 'calendar.events':
-      return { text: `select * from calendar_events where space_id = $1 and deleted_at is null and date <= $3
-        and (end_date >= $2 or recurrence <> 'none') order by date, start_time, id`, values: [p.spaceId, p.startDate, p.endDate] };
+      return { text: `select ${eventColumns} from calendar_events e where e.space_id = $1 and e.deleted_at is null and e.date <= $3
+        and (e.end_date >= $2 or e.recurrence <> 'none') order by e.date, e.start_time, e.id`, values: [p.spaceId, p.startDate, p.endDate] };
     case 'calendar.event.add':
-      return { text: `insert into calendar_events (space_id, owner_user_id, title, note, date, end_date, start_time,
+      return { text: `insert into calendar_events as e (space_id, owner_user_id, title, note, date, end_date, start_time,
         end_time, all_day, kind, color, is_important, recurrence, recurrence_until, recurrence_weekdays, recurrence_group_id)
         select $1, app_private.user_id(), input.*, case when input.recurrence <> 'none' then gen_random_uuid()::text end
-        from jsonb_to_record($2) as input(${eventFields}) returning *`, values: [p.spaceId, json(p.event)], one: true, notify: true };
+        from jsonb_to_record($2) as input(${eventFields}) returning ${eventColumns}`, values: [p.spaceId, json(p.event)], one: true, notify: true };
     case 'calendar.event.edit':
       return { text: `update calendar_events e set title=input.title, note=input.note, date=input.date, end_date=input.end_date,
         start_time=input.start_time, end_time=input.end_time, all_day=input.all_day, kind=input.kind, color=input.color,
         is_important=input.is_important, recurrence=input.recurrence, recurrence_until=input.recurrence_until,
         recurrence_weekdays=input.recurrence_weekdays, updated_at=now() from jsonb_to_record($2) as input(${eventFields})
-        where e.id=$1 and e.owner_user_id=app_private.user_id() and e.deleted_at is null returning e.*`,
+        where e.id=$1 and e.owner_user_id=app_private.user_id() and e.deleted_at is null returning ${eventColumns}`,
         values: [p.eventId, json(p.event)], one: true, notify: true };
     case 'calendar.event.delete':
       return { text: `update calendar_events set deleted_at=now(), updated_at=now()

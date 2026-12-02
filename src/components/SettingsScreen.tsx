@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { 
   ArrowLeft, 
   Moon, 
@@ -68,6 +68,7 @@ export default function SettingsScreen({
   const [activeAccordion, setActiveAccordion] = useState<'none' | 'terms' | 'privacy'>('none');
   const [notificationPermission, setNotificationPermission] = useState<NotificationPermission>('default');
   const [isChangePasswordOpen, setIsChangePasswordOpen] = useState(false);
+  const changePasswordButtonRef = useRef<HTMLButtonElement>(null);
   const [importStatus, setImportStatus] = useState('');
   const [isImporting, setIsImporting] = useState(false);
 
@@ -95,6 +96,12 @@ export default function SettingsScreen({
       setNotificationPermission(Notification.permission);
     }
   }, [notificationSupported, settings.notificationEnabled]);
+
+  const closeChangePassword = () => {
+    setIsChangePasswordOpen(false);
+    const button = changePasswordButtonRef.current;
+    if (button?.isConnected) button.focus({ preventScroll: true });
+  };
 
   const handleToggleTheme = (themeValue: UserSettings['theme']) => {
     audioSynth.playPop();
@@ -234,6 +241,7 @@ export default function SettingsScreen({
             </button>
             {isAuthenticated && (
               <button
+                ref={changePasswordButtonRef}
                 onClick={() => {
                   audioSynth.playPop();
                   setIsChangePasswordOpen(true);
@@ -593,7 +601,7 @@ export default function SettingsScreen({
       {isChangePasswordOpen && (
         <ChangePasswordModal
           language={settings.language}
-          onClose={() => setIsChangePasswordOpen(false)}
+          onClose={closeChangePassword}
         />
       )}
     </div>
