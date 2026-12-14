@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { UserProfile, UserStats, StageId, LevelId, UserSettings } from '../types';
 import { STAGES, QUESTIONS } from '../data/questions';
+import { filterQuestionPool, selectNewQuestions } from '../utils/questionPool';
 import { audioSynth } from '../utils/audio';
 import { TRANSLATIONS, TRANSLATE_STAGE } from '../utils/language';
 
@@ -59,7 +60,7 @@ interface HomeScreenProps {
   profile: UserProfile;
   stats: UserStats;
   settings: UserSettings;
-  onSelectStage: (stageId: StageId | 'all' | 'date_night', level: LevelId | 'all') => void;
+  onSelectStage: (stageId: StageId | 'all' | 'date_night', level: LevelId | 'all', contextStage?: StageId | 'all') => void;
   onNavigate: (screen: 'favorites' | 'history' | 'settings' | 'love_counter') => void;
   onEditProfile: () => void;
 }
@@ -73,6 +74,7 @@ export default function HomeScreen({
   onEditProfile 
 }: HomeScreenProps) {
   const [selectedLevel, setSelectedLevel] = useState<LevelId | 'all'>('all');
+  const [quickStage, setQuickStage] = useState<StageId | 'all'>('all');
   const lang = settings.language;
   const t = (key: keyof typeof TRANSLATIONS['vi']) => {
     return TRANSLATIONS[lang][key] || TRANSLATIONS['vi'][key];
@@ -174,6 +176,7 @@ export default function HomeScreen({
           <div className="min-w-0">
             <span className="block text-3xl lg:text-4xl font-serif font-black text-rose-50">{answeredPercentage}%</span>
             <span className="text-xs sm:text-sm text-red-100 font-extrabold uppercase tracking-wider">{t('connection_stat')}</span>
+            <span className="block text-xs text-red-100">{answeredCount} / {totalQuestionsCount} {lang === 'en' ? 'questions in the full catalog' : 'câu trong kho đầy đủ'}</span>
           </div>
         </div>
       </div>
@@ -214,6 +217,7 @@ export default function HomeScreen({
           {STAGES.map((stage) => {
             const progress = stageStatsMap[stage.id] || { total: 100, answered: 0 };
             const percentage = Math.round((progress.answered / progress.total) * 100);
+            const drawCount = selectNewQuestions(filterQuestionPool(QUESTIONS, stage.id, selectedLevel)).length;
             
             // Localized titles
             const localizedStage = TRANSLATE_STAGE[lang][stage.id] || TRANSLATE_STAGE['vi'][stage.id];
@@ -253,8 +257,8 @@ export default function HomeScreen({
                       style={{ width: `${percentage}%` }}
                     />
                   </div>
-                  <span className="text-xs font-bold text-zinc-500 group-hover:text-zinc-700 dark:group-hover:text-zinc-200 font-mono">
-                    {percentage}%
+                  <span className="text-xs font-semibold text-zinc-500 group-hover:text-zinc-700 dark:group-hover:text-zinc-200">
+                    {drawCount} {lang === 'en' ? 'topics / session' : 'ý / lượt mới'}
                   </span>
                 </div>
               </motion.button>
@@ -262,6 +266,25 @@ export default function HomeScreen({
           })}
         </div>
       </div>
+
+      <label className="flex flex-wrap items-center justify-between gap-2 text-sm text-zinc-600 dark:text-zinc-300">
+        <span>{lang === 'en' ? 'Stage for Quick Play and Date Night' : 'Giai đoạn cho Chọn nhanh và Hẹn hò'}</span>
+        <select
+          value={quickStage}
+          onChange={event => setQuickStage(event.target.value as StageId | 'all')}
+          className="max-w-full rounded-xl border border-zinc-200 bg-white px-3 py-2 text-zinc-800 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
+        >
+          <option value="all">{lang === 'en' ? 'All stages' : 'Tất cả giai đoạn'}</option>
+          {STAGES.map(stage => (
+            <option key={stage.id} value={stage.id}>{TRANSLATE_STAGE[lang][stage.id].title}</option>
+          ))}
+        </select>
+      </label>
+      {quickStage === 'all' && (
+        <p className="text-sm text-zinc-500 dark:text-zinc-400">
+          {lang === 'en' ? 'These modes will mix questions from all stages.' : 'Hai chế độ này sẽ trộn câu hỏi từ tất cả giai đoạn.'}
+        </p>
+      )}
 
       {/* Special extra options: Random Selection & Romantic Date mode */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 pt-2">
@@ -278,7 +301,7 @@ export default function HomeScreen({
           <button
             onClick={() => {
               audioSynth.playPop();
-              onSelectStage('all', selectedLevel);
+              onSelectStage('all', selectedLevel, quickStage);
             }}
             className="px-4 py-2.5 bg-gradient-to-r from-orange-400 to-rose-500 text-white text-sm font-black uppercase rounded-xl shadow-md hover:from-orange-500 hover:to-rose-500 transition-all active:scale-95 whitespace-nowrap cursor-pointer"
           >
@@ -299,7 +322,7 @@ export default function HomeScreen({
           <button
             onClick={() => {
               audioSynth.playPop();
-              onSelectStage('date_night', selectedLevel);
+              onSelectStage('date_night', selectedLevel, quickStage);
             }}
             className="px-4 py-2.5 bg-gradient-to-r from-indigo-500 to-fuchsia-500 text-white text-sm font-black uppercase rounded-xl shadow-md hover:from-indigo-600 hover:to-fuchsia-600 transition-all active:scale-95 whitespace-nowrap cursor-pointer"
           >

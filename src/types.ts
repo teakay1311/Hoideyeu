@@ -25,6 +25,8 @@ export interface Question {
   level: LevelId;
   question: string;
   questionEn?: string;
+  duplicateOf?: string;
+  drawDisabled?: boolean;
 }
 
 export interface UserStats {

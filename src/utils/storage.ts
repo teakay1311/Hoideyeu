@@ -164,6 +164,10 @@ function getUserStorageKey(userId: string, key: string): string {
   return `hoideyeu:${userId}:${key}`;
 }
 
+export function isProfileStorageChange(userId: string, key: string | null) {
+  return key === getUserStorageKey(userId, USER_DATA_KEYS.PROFILE);
+}
+
 function getLegacyMigrationDecisionKey(userId: string): string {
   return getUserStorageKey(userId, 'legacy_migration_decision');
 }
@@ -540,21 +544,44 @@ export function loadUserDataSnapshot(userId: string, email?: string, displayName
   };
 }
 
-export function saveUserDataSnapshot(userId: string, snapshot: Omit<UserDataSnapshot, 'updatedAt'> & { updatedAt?: string }) {
+export function saveUserDataSnapshot(
+  userId: string,
+  snapshot: Omit<UserDataSnapshot, 'updatedAt'> & { updatedAt?: string },
+  sections: readonly (keyof Pick<UserDataSnapshot, 'settings' | 'profile' | 'stats' | 'loveCounter'>)[] = ['settings', 'profile', 'stats', 'loveCounter'],
+) {
   const updatedAt = snapshot.updatedAt || new Date().toISOString();
   const settingsUpdatedAt = snapshot.settingsUpdatedAt || updatedAt;
   const profileUpdatedAt = snapshot.profileUpdatedAt || updatedAt;
   const statsUpdatedAt = snapshot.statsUpdatedAt || updatedAt;
   const loveCounterUpdatedAt = snapshot.loveCounterUpdatedAt || updatedAt;
-  writeJson(getUserStorageKey(userId, USER_DATA_KEYS.SETTINGS), snapshot.settings);
-  writeJson(getUserStorageKey(userId, USER_DATA_KEYS.PROFILE), { ...snapshot.profile, userId });
-  writeJson(getUserStorageKey(userId, USER_DATA_KEYS.STATS), snapshot.stats);
-  writeJson(getUserStorageKey(userId, USER_DATA_KEYS.LOVE_COUNTER), snapshot.loveCounter);
-  setSectionUpdatedAt(userId, 'SETTINGS_UPDATED_AT', settingsUpdatedAt);
-  setSectionUpdatedAt(userId, 'PROFILE_UPDATED_AT', profileUpdatedAt);
-  setSectionUpdatedAt(userId, 'STATS_UPDATED_AT', statsUpdatedAt);
-  setLoveCounterUpdatedAt(userId, loveCounterUpdatedAt);
-  setLocalUpdatedAt(userId, updatedAt);
+  if (sections.includes('settings')) {
+    writeJson(getUserStorageKey(userId, USER_DATA_KEYS.SETTINGS), snapshot.settings);
+    setSectionUpdatedAt(userId, 'SETTINGS_UPDATED_AT', settingsUpdatedAt);
+  }
+  if (sections.includes('profile')) {
+    writeJson(getUserStorageKey(userId, USER_DATA_KEYS.PROFILE), { ...snapshot.profile, userId });
+    setSectionUpdatedAt(userId, 'PROFILE_UPDATED_AT', profileUpdatedAt);
+  }
+  if (sections.includes('stats')) {
+    writeJson(getUserStorageKey(userId, USER_DATA_KEYS.STATS), snapshot.stats);
+    setSectionUpdatedAt(userId, 'STATS_UPDATED_AT', statsUpdatedAt);
+  }
+  if (sections.includes('loveCounter')) {
+    writeJson(getUserStorageKey(userId, USER_DATA_KEYS.LOVE_COUNTER), snapshot.loveCounter);
+    setLoveCounterUpdatedAt(userId, loveCounterUpdatedAt);
+  }
+  const previousUpdatedAt = getLocalUpdatedAt(userId);
+  if (!previousUpdatedAt || !(Date.parse(previousUpdatedAt) > Date.parse(updatedAt))) setLocalUpdatedAt(userId, updatedAt);
+}
+
+export function saveConfirmedLocalProfile(userId: string, profile: UserProfile, updatedAt: string) {
+  // The queued mutation is the recovery record if any of these writes fails.
+  localStorage.setItem(getUserStorageKey(userId, USER_DATA_KEYS.PROFILE), JSON.stringify({ ...profile, userId }));
+  localStorage.setItem(getSectionUpdatedAtKey(userId, 'PROFILE_UPDATED_AT'), updatedAt);
+  const previous = getLocalUpdatedAt(userId);
+  if (!previous || Date.parse(updatedAt) > Date.parse(previous)) {
+    localStorage.setItem(getLocalUpdatedAtKey(userId), updatedAt);
+  }
 }
 
 export function resetAllData(userId: string) {

@@ -114,9 +114,13 @@ async function tokenFor(expectedId?: string) {
 }
 
 export async function apiAction<T>(name: string, input: object, userId: string) {
+  const version = generation;
   try {
     const token = await tokenFor(userId);
-    return { data: await request<T>(name, token, input), error: null };
+    if (generation !== version) throw new Error('Phiên đăng nhập đã thay đổi.');
+    const data = await request<T>(name, token, input);
+    if (generation !== version) throw new Error('Phiên đăng nhập đã thay đổi.');
+    return { data, error: null };
   } catch (error) {
     return { data: null, error: { message: error instanceof Error ? error.message : 'Không thể đồng bộ dữ liệu.' } };
   }

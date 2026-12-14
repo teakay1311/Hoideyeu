@@ -31,12 +31,14 @@ async function payload(request: Request): Promise<Payload> {
 
 async function transact(url: string, uid: string, email: string, statement: Statement) {
   const sql = neon(url);
-  const [, , rows] = await sql.transaction([
+  const results = await sql.transaction([
     sql.query('set local role hoideyeu_api'),
     sql.query('select app_private.set_identity($1, $2)', [uid, email]),
+    // Match apply_user_app_mutation. The following statement reads a fresh snapshot after any wait.
+    ...(statement.lockProfile ? [sql.query('select pg_advisory_xact_lock(hashtextextended(app_private.user_id()::text, 0))')] : []),
     sql.query(statement.text, statement.values),
   ]);
-  return rows;
+  return results[results.length - 1];
 }
 
 export class CalendarRoom {
@@ -95,7 +97,8 @@ export default {
     let input: Payload;
     try { input = watch ? { spaceId: url.searchParams.get('spaceId') } : await payload(request); }
     catch { return respond({ message: 'Dữ liệu gửi đi không hợp lệ hoặc quá lớn.' }, 400); }
-    const statement = operation(operationName, input);
+    const defaultProfileName = identity.displayName?.trim() || identity.email.split('@')[0]?.trim() || 'Người Thương';
+    const statement = operation(operationName, input, defaultProfileName);
     if (!statement || (!watch && operationName === 'calendar.watch')) return respond({ message: 'Không tìm thấy chức năng.' }, 404);
     try {
       const rows = await transact(env.DATABASE_URL, identity.uid, identity.email, statement);

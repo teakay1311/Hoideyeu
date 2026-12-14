@@ -10,13 +10,15 @@ export type QuestionBankItem = {
   level: LevelId;
   question: string;
   questionEn: string;
+  duplicateOf?: string;
+  drawDisabled?: boolean;
 };
 
 export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
   "moi_yeu": [
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Gần đây, chuyện nhỏ nào làm cậu vui?",
       "questionEn": "Recently, what small thing makes you happy?"
     },
@@ -29,14 +31,14 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
-      "question": "Hôm nào gần đây làm cậu thấy nhẹ người?",
-      "questionEn": "What day recently made you feel relieved?"
+      "question": "Gần đây, chuyện gì khiến cậu thấy nhẹ người?",
+      "questionEn": "Has anything happened recently that left you feeling relieved?"
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
-      "question": "Một buổi hẹn đẹp với cậu thường có gì?",
-      "questionEn": "What does a nice date with you usually have?"
+      "level": "nhe_nhang",
+      "question": "Với cậu, thế nào là một buổi hẹn vui?",
+      "questionEn": "What makes a date enjoyable for you?"
     },
     {
       "category": "tinh_cach",
@@ -47,12 +49,12 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "giao_tiep",
       "level": "sau_sac",
-      "question": "Khi cậu buồn, tớ nên nói ít hay hỏi nhiều?",
-      "questionEn": "When you're sad, should I say less or ask more?"
+      "question": "Khi cậu buồn, cậu muốn tớ hỏi han thế nào?",
+      "questionEn": "When you are sad, how would you like me to check in with you?"
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Có nơi nào cậu muốn dẫn tớ tới không?",
       "questionEn": "Is there somewhere you want to take me?"
     },
@@ -65,20 +67,20 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
-      "question": "Điều gì khiến cậu thấy dễ gần với một người mới?",
-      "questionEn": "What makes you feel approachable to someone new?"
+      "question": "Điều gì khiến cậu thấy một người mới quen dễ gần?",
+      "questionEn": "What makes someone you have just met seem approachable?"
     },
     {
       "category": "tuong_lai",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Cuối tuần rảnh, cậu thường muốn làm gì nhất?",
       "questionEn": "On your free weekend, what do you most often like to do?"
     },
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
-      "question": "Một buổi hẹn ở nhà thế nào làm cậu thấy vui?",
-      "questionEn": "How does a date at home make you happy?"
+      "question": "Nếu hẹn nhau ở nhà, cậu thích hai đứa làm gì?",
+      "questionEn": "If we had a date at home, what would you like us to do?"
     },
     {
       "category": "tinh_cach",
@@ -88,15 +90,15 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Mùa nào trong năm làm cậu dễ vui nhất?",
       "questionEn": "Which season of the year makes you happiest?"
     },
     {
       "category": "giao_tiep",
       "level": "nhe_nhang",
-      "question": "Một món đồ nhỏ nào nói nhiều về cậu?",
-      "questionEn": "What's a small item that says a lot about you?"
+      "question": "Có món đồ nhỏ nào thể hiện rõ sở thích hoặc tính cách của cậu không?",
+      "questionEn": "Is there a small item that says a lot about your interests or personality?"
     },
     {
       "category": "qua_khu",
@@ -106,7 +108,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Có bài hát nào hợp với tâm trạng cậu gần đây không?",
       "questionEn": "Is there a song that suits your mood lately?"
     },
@@ -124,9 +126,9 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
-      "question": "Ngoài giờ làm, điều gì kéo cậu về trạng thái vui?",
-      "questionEn": "Outside of work, what brings you back to a happy state?"
+      "level": "nhe_nhang",
+      "question": "Sau giờ làm, cậu thường làm gì để vui lên?",
+      "questionEn": "What do you usually do after work to lift your spirits?"
     },
     {
       "category": "tuong_lai",
@@ -142,15 +144,15 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tuong_lai",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Nếu mưa đúng ngày hẹn, cậu muốn đổi kế hoạch ra sao?",
       "questionEn": "If it rains on the scheduled date, how would you like to change your plans?"
     },
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
-      "question": "Chuyện gì làm cậu thấy một buổi hẹn đáng nhớ?",
-      "questionEn": "What makes a date memorable for you?"
+      "question": "Trong những buổi hẹn đã có, điều gì khiến cậu nhớ nhất?",
+      "questionEn": "What has made a date you have been on especially memorable?"
     },
     {
       "category": "tinh_cach",
@@ -160,7 +162,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Một bộ phim nào cậu muốn xem cùng tớ?",
       "questionEn": "What movie do you want to watch with me?"
     },
@@ -173,12 +175,12 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "than_mat",
       "level": "nhe_nhang",
-      "question": "Khi thân hơn, cậu muốn tớ hỏi trước về cử chỉ nào?",
-      "questionEn": "When we get closer, what gesture do you want me to ask first?"
+      "question": "Khi hai đứa thân hơn, có cử chỉ nào cậu muốn tớ xin phép trước không?",
+      "questionEn": "As we become closer, are there any gestures you would like me to ask permission for first?"
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Buổi tối cậu thường muốn yên tĩnh đến mức nào?",
       "questionEn": "How quiet do you usually want to be at night?"
     },
@@ -196,7 +198,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "qua_khu",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Lần đầu gặp ai đó, cậu hay chú ý điều gì?",
       "questionEn": "When you first meet someone, what do you notice?"
     },
@@ -214,7 +216,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Cậu thường tự thưởng cho mình bằng cách nào?",
       "questionEn": "How do you usually reward yourself?"
     },
@@ -232,7 +234,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Một kỹ năng nhỏ nào cậu muốn học?",
       "questionEn": "What's a small skill you want to learn?"
     },
@@ -269,8 +271,8 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "than_mat",
       "level": "sau_sac",
-      "question": "Khi buồn, cậu thấy ngồi cạnh nhau có giúp hơn không?",
-      "questionEn": "When you're sad, do you think sitting next to each other helps?"
+      "question": "Lúc cậu buồn, tớ ngồi cạnh cậu một lúc có giúp cậu thấy đỡ hơn không?",
+      "questionEn": "When you are sad, would sitting beside you for a while help you feel better?"
     },
     {
       "category": "qua_khu",
@@ -286,7 +288,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Điều nhỏ nào làm cậu thấy một người tinh tế?",
       "questionEn": "What little thing makes you see a sophisticated person?"
     },
@@ -322,7 +324,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Podcast hoặc video nào cậu hay bật lúc nghỉ?",
       "questionEn": "What podcast or video do you like to play during your breaks?"
     },
@@ -340,9 +342,10 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "giao_tiep",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Một tin nhắn thế nào làm cậu thấy vui?",
-      "questionEn": "What kind of message makes you happy?"
+      "questionEn": "What kind of message makes you happy?",
+      "duplicateOf": "my_050"
     },
     {
       "category": "tinh_cach",
@@ -358,9 +361,9 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
-      "question": "Bức ảnh nào trong máy cậu đang thích nhất?",
-      "questionEn": "Which photo on your phone do you like the most?"
+      "level": "nhe_nhang",
+      "question": "Trong điện thoại, cậu thích bức ảnh nào nhất lúc này?",
+      "questionEn": "Which photo on your phone is your favorite right now?"
     },
     {
       "category": "tinh_cach",
@@ -383,8 +386,8 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
-      "question": "Cậu nghĩ tớ khác điều cậu tưởng ban đầu ở điểm nào?",
-      "questionEn": "In what way do you think I'm different from what you initially thought?"
+      "question": "Bây giờ tớ có điểm nào khác với hình dung ban đầu của cậu không?",
+      "questionEn": "Is anything about me different from what you first imagined?"
     },
     {
       "category": "giao_tiep",
@@ -394,7 +397,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Cậu hay chọn món theo tâm trạng hay theo thói quen?",
       "questionEn": "Do you choose dishes according to your mood or habit?"
     },
@@ -412,9 +415,9 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
-      "question": "Món ăn nóng nào hợp với một buổi hẹn của cậu?",
-      "questionEn": "What hot dish is suitable for your date?"
+      "level": "nhe_nhang",
+      "question": "Nếu đi hẹn và muốn ăn món nóng, cậu sẽ rủ tớ ăn gì?",
+      "questionEn": "If we wanted a hot meal on a date, what would you suggest?"
     },
     {
       "category": "tinh_cach",
@@ -430,15 +433,15 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Biệt danh nào cậu thấy dễ thương nhưng không sến?",
       "questionEn": "What nickname do you find cute but not cheesy?"
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
-      "question": "Lúc mệt nhẹ, cậu thường muốn làm gì?",
-      "questionEn": "When you're a little tired, what do you usually want to do?"
+      "level": "nhe_nhang",
+      "question": "Lúc hơi mệt, cậu thường muốn làm gì?",
+      "questionEn": "What do you usually feel like doing when you are a little tired?"
     },
     {
       "category": "tuong_lai",
@@ -448,7 +451,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "giao_tiep",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Điều gì làm cậu thấy cuộc nói chuyện thú vị hơn?",
       "questionEn": "What makes the conversation more interesting for you?"
     },
@@ -466,7 +469,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Một chiều rảnh một mình, cậu thường đi đâu?",
       "questionEn": "Where do you usually go on a free afternoon alone?"
     },
@@ -484,7 +487,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Có thói quen buổi sáng nào cậu thích giữ không?",
       "questionEn": "Is there a morning routine you like to keep?"
     },
@@ -502,7 +505,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Gần đây, điều gì làm cậu tò mò nhất?",
       "questionEn": "Recently, what makes you most curious?"
     },
@@ -520,7 +523,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Thành phố nào cậu muốn ghé một lần?",
       "questionEn": "Which city do you want to visit once?"
     },
@@ -528,17 +531,18 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
       "category": "tinh_cach",
       "level": "nhe_nhang",
       "question": "Có nơi nào cậu thấy mình rất bình yên không?",
-      "questionEn": "Is there a place where you feel very peaceful?"
+      "questionEn": "Is there a place where you feel very peaceful?",
+      "duplicateOf": "my_012"
     },
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
-      "question": "Cậu thường nhớ người khác qua điều gì nhỏ?",
-      "questionEn": "What small things do you often remember others through?"
+      "question": "Khi nhớ đến ai đó, cậu thường nghĩ tới chi tiết nhỏ nào về họ?",
+      "questionEn": "When you think of someone, what small details about them tend to come to mind?"
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Một ngày đẹp trời, cậu muốn làm gì đầu tiên?",
       "questionEn": "One beautiful day, what do you want to do first?"
     },
@@ -556,7 +560,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Đi hẹn, cậu thường chuẩn bị đơn giản hay chỉn chu?",
       "questionEn": "When going on an appointment, do you usually prepare simply or carefully?"
     },
@@ -574,7 +578,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Một món ăn khuya nào cậu thấy khó từ chối?",
       "questionEn": "What is a late-night snack that you find difficult to refuse?"
     },
@@ -600,7 +604,8 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
       "category": "tinh_cach",
       "level": "nhe_nhang",
       "question": "Một buổi hẹn đơn giản cần gì để cậu thấy vui?",
-      "questionEn": "What does a simple date need to make you happy?"
+      "questionEn": "What does a simple date need to make you happy?",
+      "duplicateOf": "my_004"
     },
     {
       "category": "tinh_cach",
@@ -610,7 +615,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Lần gần nhất cậu thức khuya vì chuyện vui là khi nào?",
       "questionEn": "When was the last time you stayed up late for something fun?"
     },
@@ -623,14 +628,15 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
-      "question": "Có việc nhỏ nào tớ nên biết về cậu không?",
-      "questionEn": "Is there any little thing I should know about you?"
+      "question": "Có điều gì nho nhỏ về cậu mà cậu muốn tớ biết không?",
+      "questionEn": "Is there a small detail about yourself you would like me to know?"
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Mùa nào làm cậu thấy dễ chịu nhất?",
-      "questionEn": "Which season makes you feel most comfortable?"
+      "questionEn": "Which season makes you feel most comfortable?",
+      "duplicateOf": "my_013"
     },
     {
       "category": "niem_tin",
@@ -646,7 +652,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Nếu chỉ có nửa ngày rảnh, cậu muốn làm gì cùng tớ?",
       "questionEn": "If you only have half a day free, what do you want to do with me?"
     },
@@ -671,8 +677,8 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
-      "question": "Có điều gì cậu muốn tớ nhớ lâu hơn không?",
-      "questionEn": "Is there anything you want me to remember longer?"
+      "question": "Có điều gì về cậu mà cậu muốn tớ nhớ kỹ không?",
+      "questionEn": "Is there something about you that you would like me to remember?"
     },
     {
       "category": "tinh_cach",
@@ -682,7 +688,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "giao_tiep",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Một ngày bận, cậu thích được hỏi thăm thế nào?",
       "questionEn": "On a busy day, how would you like to be asked?"
     },
@@ -695,12 +701,12 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
-      "question": "Một ứng dụng nào cậu dùng nhiều hơn mình tưởng?",
-      "questionEn": "What's one app you use more than you thought you would?"
+      "question": "Có ứng dụng nào cậu dùng nhiều hơn mình tưởng không?",
+      "questionEn": "Is there an app you use more than you realized?"
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Một buổi đi dạo lý tưởng của cậu ra sao?",
       "questionEn": "What does your ideal walk look like?"
     },
@@ -736,7 +742,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Khi chờ đồ ăn, cậu thường làm gì?",
       "questionEn": "When waiting for food, what do you usually do?"
     },
@@ -749,12 +755,12 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "tuong_lai",
       "level": "nhe_nhang",
-      "question": "Nếu đi xa một chuyến ngắn, cậu muốn tới đâu?",
-      "questionEn": "If you go away for a short trip, where do you want to go?"
+      "question": "Nếu đi xa vài hôm, cậu muốn đến đâu?",
+      "questionEn": "If you could go away for a few days, where would you like to go?"
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Một món ăn nhìn bình thường nhưng cậu rất thích là gì?",
       "questionEn": "What is a dish that looks ordinary but you really like?"
     },
@@ -772,7 +778,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Điều gì làm cậu thấy cuộc hẹn không bị gượng?",
       "questionEn": "What made you feel like the date wasn't awkward?"
     },
@@ -790,7 +796,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Bạn bè hay nhờ cậu giúp chuyện gì?",
       "questionEn": "What do your friends often ask you for help with?"
     },
@@ -803,18 +809,19 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
-      "question": "Một ngày không lên mạng sẽ khiến cậu làm gì?",
-      "questionEn": "What will you do if you don't go online for a day?"
+      "question": "Nếu một ngày không lên mạng, cậu muốn làm gì?",
+      "questionEn": "If you spent a day offline, what would you like to do?"
     },
     {
       "category": "tuong_lai",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Ngày nghỉ lý tưởng của cậu bắt đầu như thế nào?",
-      "questionEn": "How does your ideal day off start?"
+      "questionEn": "How does your ideal day off start?",
+      "duplicateOf": "my_020"
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Có câu chuyện đi học nào cậu vẫn thấy buồn cười không?",
       "questionEn": "Are there any school stories that you still find funny?"
     },
@@ -844,9 +851,10 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Đồ uống nào cậu hay chọn khi đi hẹn?",
-      "questionEn": "What drink do you usually choose when going on a date?"
+      "questionEn": "What drink do you usually choose when going on a date?",
+      "duplicateOf": "my_021"
     },
     {
       "category": "tinh_cach",
@@ -862,7 +870,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Khi mới quen, điều gì làm cậu thấy thoải mái hơn?",
       "questionEn": "When you first met, what made you feel more comfortable?"
     },
@@ -875,14 +883,15 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "qua_khu",
       "level": "nhe_nhang",
-      "question": "Một sở thích cũ nào cậu muốn quay lại?",
-      "questionEn": "What is an old hobby you want to get back to?"
+      "question": "Có sở thích nào lâu rồi cậu muốn thử lại không?",
+      "questionEn": "Is there an old hobby you would like to pick up again?"
     },
     {
       "category": "tuong_lai",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Có quán nào cậu muốn đi cùng tớ không?",
-      "questionEn": "Is there a restaurant you want to go to with me?"
+      "questionEn": "Is there a restaurant you want to go to with me?",
+      "duplicateOf": "my_141"
     },
     {
       "category": "tinh_cach",
@@ -893,12 +902,12 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
-      "question": "Một bộ phim ở nhà thế nào làm cậu thấy ấm?",
-      "questionEn": "How does a movie at home make you feel warm?"
+      "question": "Nếu xem phim ở nhà, cậu muốn xem phim gì để thấy ấm áp, dễ chịu?",
+      "questionEn": "What kind of film would you choose for a cozy evening at home?"
     },
     {
       "category": "tai_chinh",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Lần gần nhất cậu tự mua quà cho mình là khi nào?",
       "questionEn": "When was the last time you bought yourself a gift?"
     },
@@ -916,7 +925,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Một việc nhỏ nào khiến cậu thấy hôm nay đáng yêu hơn?",
       "questionEn": "What's one small thing that makes you feel more adorable today?"
     },
@@ -934,7 +943,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Có món nào cậu chỉ thích ăn ở một quán quen không?",
       "questionEn": "Is there anything you only like to eat at a familiar restaurant?"
     },
@@ -952,7 +961,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Một người bạn nào ảnh hưởng nhiều tới cậu?",
       "questionEn": "Which friend influenced you the most?"
     },
@@ -970,7 +979,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Chuyện gì làm cậu cười dù đã nghe nhiều lần?",
       "questionEn": "What makes you laugh even though you've heard it many times?"
     },
@@ -988,7 +997,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Một hoạt động nào khiến cậu quên xem điện thoại?",
       "questionEn": "What activity makes you forget to look at your phone?"
     },
@@ -1006,7 +1015,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Nơi nào gần đây cậu muốn quay lại?",
       "questionEn": "Where do you want to go back recently?"
     },
@@ -1042,31 +1051,32 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Một chuyến xe nào cậu còn nhớ vì rất vui?",
       "questionEn": "Which car trip do you remember because it was so fun?"
     },
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
-      "question": "Có sở thích nào cậu muốn quay lại nhưng chưa có thời gian không?",
-      "questionEn": "Is there a hobby you want to get back to but don't have time for?"
+      "question": "Có sở thích cũ nào cậu muốn làm lại khi có thời gian không?",
+      "questionEn": "Is there an old hobby you would like to return to when you have time?",
+      "duplicateOf": "my_144"
     },
     {
       "category": "giao_tiep",
-      "level": "sau_sac",
-      "question": "Khi buồn nhẹ, cậu thích được hỏi gì?",
-      "questionEn": "When you're a little sad, what do you like to be asked?"
+      "level": "nhe_nhang",
+      "question": "Lúc hơi buồn, cậu muốn người yêu hỏi han thế nào?",
+      "questionEn": "When you feel a little sad, how would you like your partner to check in with you?"
     },
     {
       "category": "giao_tiep",
-      "level": "sau_sac",
-      "question": "Khi muốn về sớm, cậu muốn nói thẳng thế nào cho dễ?",
-      "questionEn": "When you want to leave early, how do you say it directly?"
+      "level": "nhe_nhang",
+      "question": "Lúc đi chơi mà muốn về sớm, cậu thấy nói với tớ thế nào thì thoải mái?",
+      "questionEn": "If you wanted to go home early while we were out, how would you feel comfortable telling me?"
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Cậu có quán ăn bí mật nào muốn chia sẻ không?",
       "questionEn": "Do you have any secret restaurants you want to share?"
     },
@@ -1078,7 +1088,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Một chuyện nhỏ nào làm cậu thấy mình may mắn?",
       "questionEn": "What small thing makes you feel lucky?"
     },
@@ -1096,7 +1106,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Điều gì làm cậu muốn lưu lại một khoảnh khắc?",
       "questionEn": "What makes you want to save a moment?"
     },
@@ -1114,15 +1124,15 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "qua_khu",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Có trò chơi nào cậu từng chơi rất nhiều không?",
       "questionEn": "Is there a game you used to play a lot?"
     },
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
-      "question": "Một hoạt động đơn giản nào làm cậu thấy dễ thương?",
-      "questionEn": "What is a simple activity that makes you feel cute?"
+      "question": "Có việc gì đơn giản mà cậu thấy hai đứa làm cùng nhau thì dễ thương không?",
+      "questionEn": "Is there something simple you would find sweet for us to do together?"
     },
     {
       "category": "tinh_cach",
@@ -1132,9 +1142,9 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "gia_dinh",
-      "level": "sau_sac",
-      "question": "Một câu chuyện gia đình nào cậu kể thấy vui?",
-      "questionEn": "What family story do you find fun to tell?"
+      "level": "nhe_nhang",
+      "question": "Có chuyện nào trong nhà mà lần nào kể lại cậu cũng thấy vui không?",
+      "questionEn": "Is there a family story that makes you smile every time you tell it?"
     },
     {
       "category": "tinh_cach",
@@ -1150,7 +1160,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Môn thể thao nào cậu thích xem hoặc muốn thử?",
       "questionEn": "What sport do you like to watch or want to try?"
     },
@@ -1168,7 +1178,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Hôm nào cậu thấy mình lười nhưng vẫn rất vui?",
       "questionEn": "What day do you feel like you're lazy but still happy?"
     },
@@ -1186,7 +1196,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Có kênh YouTube nào cậu hay xem lúc nghỉ không?",
       "questionEn": "Is there any YouTube channel you often watch during your breaks?"
     },
@@ -1204,7 +1214,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "qua_khu",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Một món ăn nào cậu từng ghét rồi lại thích?",
       "questionEn": "What is a food you once hated and then loved?"
     },
@@ -1217,30 +1227,31 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "qua_khu",
       "level": "nhe_nhang",
-      "question": "Có điều gì cậu từng nghĩ mình sẽ không thích nhưng lại thích không?",
-      "questionEn": "Is there anything you thought you wouldn't like but ended up liking?"
+      "question": "Có thứ gì cậu từng nghĩ sẽ không hợp với mình mà thử rồi lại mê không?",
+      "questionEn": "Have you ever tried something you thought you would dislike and ended up loving it?"
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Lần gần nhất cậu đi đâu một mình là khi nào?",
       "questionEn": "When was the last time you went somewhere alone?"
     },
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
-      "question": "Một thứ nhỏ trong túi cậu luôn mang theo là gì?",
-      "questionEn": "What's the one small thing in your bag that you always carry?"
+      "question": "Có món đồ nhỏ nào cậu luôn mang theo trong túi không?",
+      "questionEn": "Is there a small item you always carry in your bag?"
     },
     {
       "category": "giao_tiep",
       "level": "nhe_nhang",
       "question": "Khi không vui, cậu muốn tớ hỏi han thế nào?",
-      "questionEn": "When you're not happy, how do you want me to ask?"
+      "questionEn": "When you're not happy, how do you want me to ask?",
+      "duplicateOf": "my_174"
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Có món ăn nào cậu muốn học nấu không?",
       "questionEn": "Is there a dish you want to learn to cook?"
     },
@@ -1271,12 +1282,12 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
-      "question": "Khi thấy một nơi đẹp, cậu muốn chụp lại cho ai?",
-      "questionEn": "When you see a beautiful place, who do you want to take a photo of?"
+      "question": "Khi ghé một nơi đẹp, cậu thích chụp ảnh gửi cho ai?",
+      "questionEn": "When you visit a beautiful place, who do you like to send photos to?"
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Một kiểu thời tiết nào làm cậu muốn ra ngoài?",
       "questionEn": "What type of weather makes you want to go outside?"
     },
@@ -1294,7 +1305,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "qua_khu",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Một món hồi nhỏ cậu rất thích là gì?",
       "questionEn": "What was a dish you loved when you were young?"
     },
@@ -1307,12 +1318,12 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "giao_tiep",
       "level": "nhe_nhang",
-      "question": "Điều gì làm cậu thấy buổi nhắn tin dễ chịu?",
-      "questionEn": "What makes you find the texting session pleasant?"
+      "question": "Điều gì làm cậu thấy thoải mái khi nhắn tin với ai đó?",
+      "questionEn": "What makes you feel comfortable when texting someone?"
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Một việc đơn giản nào giúp cậu hết chán nhanh?",
       "questionEn": "What's one simple thing that helps you get rid of boredom quickly?"
     },
@@ -1330,7 +1341,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Khi phải chờ ai đó, cậu có dễ sốt ruột không?",
       "questionEn": "When you have to wait for someone, do you get impatient easily?"
     },
@@ -1348,7 +1359,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Một lời khen nào làm cậu nhớ lâu?",
       "questionEn": "What is a compliment that you will remember for a long time?"
     },
@@ -1366,7 +1377,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Một quán nhỏ nào làm cậu thấy thân quen?",
       "questionEn": "Which small shop makes you feel familiar?"
     },
@@ -1384,7 +1395,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Điều gì khiến cậu thấy một người thật thà?",
       "questionEn": "What makes you see an honest person?"
     },
@@ -1397,12 +1408,12 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
-      "question": "Kiểu ảnh nào cậu thấy mình đẹp nhất?",
-      "questionEn": "What type of photo do you find yourself most beautiful in?"
+      "question": "Cậu thấy mình lên hình đẹp nhất khi chụp kiểu nào?",
+      "questionEn": "What kind of photo do you feel you look best in?"
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Cậu dễ bình tĩnh lại nhờ âm nhạc, đồ ăn hay giấc ngủ?",
       "questionEn": "Do you calm down easily through music, food or sleep?"
     },
@@ -1420,15 +1431,15 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Có việc gì cậu thích tự làm hơn nhờ người khác không?",
       "questionEn": "Is there anything you would rather do yourself than ask someone else?"
     },
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
-      "question": "Cậu thích sự đúng giờ đến mức nào?",
-      "questionEn": "How much do you like punctuality?"
+      "question": "Khi đi hẹn, việc đến đúng giờ quan trọng với cậu thế nào?",
+      "questionEn": "How important is being on time for a date to you?"
     },
     {
       "category": "tinh_cach",
@@ -1438,9 +1449,9 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "qua_khu",
-      "level": "sau_sac",
-      "question": "Nếu có một buổi rảnh, cậu muốn lưu ảnh kỷ niệm hay lưu vé và giấy note?",
-      "questionEn": "If you have a free session, do you want to save souvenir photos or save tickets and notes?"
+      "level": "nhe_nhang",
+      "question": "Sau một buổi hẹn, cậu thích giữ ảnh hay giữ những thứ như vé và mẩu giấy nhắn?",
+      "questionEn": "After a date, would you rather keep photos or things like tickets and little notes?"
     },
     {
       "category": "tinh_cach",
@@ -1458,13 +1469,14 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
       "category": "tinh_cach",
       "level": "sau_sac",
       "question": "Một điều đơn giản nào làm cậu thấy tớ quan tâm?",
-      "questionEn": "What's one simple thing that makes you see that I care?"
+      "questionEn": "What's one simple thing that makes you see that I care?",
+      "duplicateOf": "my_018"
     },
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
-      "question": "Điều gì làm cậu thấy tình cảm không bị vội?",
-      "questionEn": "What makes you feel like your relationship is not in a hurry?"
+      "question": "Làm sao để cậu thấy hai đứa đang tìm hiểu nhau với nhịp độ vừa phải?",
+      "questionEn": "What would help you feel that we are getting to know each other at a comfortable pace?"
     },
     {
       "category": "tinh_cach",
@@ -1474,9 +1486,9 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
-      "question": "Cậu có dấu hiệu nào cho thấy cậu cần nghỉ?",
-      "questionEn": "Do you have any signs that you need a break?"
+      "level": "nhe_nhang",
+      "question": "Làm sao để cậu nhận ra mình đang cần nghỉ một chút?",
+      "questionEn": "How do you recognize that you need a break?"
     },
     {
       "category": "tinh_cach",
@@ -1487,8 +1499,8 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "tuong_lai",
       "level": "nhe_nhang",
-      "question": "Nếu có một buổi rảnh, cậu muốn đi chùa đầu năm hay đi cà phê đầu năm?",
-      "questionEn": "If you have a free day, do you want to go to the temple at the beginning of the year or go to the coffee shop at the beginning of the year?"
+      "question": "Đầu năm, cậu thích rủ tớ đi chùa hay đi cà phê?",
+      "questionEn": "At the start of the year, would you rather visit a temple or go for coffee with me?"
     },
     {
       "category": "tinh_cach",
@@ -1528,25 +1540,25 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "giao_tiep",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Cậu thích nói chuyện trực tiếp hay nhắn tin trước hơn?",
       "questionEn": "Do you prefer to talk in person or text first?"
     },
     {
       "category": "giao_tiep",
       "level": "nhe_nhang",
-      "question": "Nếu có một buổi rảnh, cậu muốn buổi hẹn nhiều hoạt động hay buổi hẹn chỉ ngồi trò chuyện?",
-      "questionEn": "If you have a free date, do you want a date with lots of activities or a date that just sits and chats?"
+      "question": "Hẹn nhau, cậu thích có vài hoạt động để làm hay chỉ cần ngồi trò chuyện?",
+      "questionEn": "On a date, do you prefer having activities to do or simply sitting and talking?"
     },
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
-      "question": "Buổi sáng cậu cần điều gì để bắt đầu dễ hơn?",
-      "questionEn": "What do you need in the morning to start easier?"
+      "question": "Buổi sáng, điều gì giúp cậu bắt đầu ngày mới nhẹ nhàng hơn?",
+      "questionEn": "What helps you ease into a new day in the morning?"
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Nếu hẹn vào buổi sáng, cậu muốn bắt đầu bằng gì?",
       "questionEn": "If you have an appointment in the morning, what do you want to start with?"
     },
@@ -1564,7 +1576,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Cậu có thích viết thiệp tay không?",
       "questionEn": "Do you like writing handwritten cards?"
     },
@@ -1582,7 +1594,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tuong_lai",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Nếu có một buổi rảnh, cậu muốn đi chợ nấu ăn hay đặt đồ về nhà?",
       "questionEn": "If you have a free day, do you want to go to the market to cook or order food to take home?"
     },
@@ -1618,25 +1630,26 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Cậu muốn tụi mình thử dậy sớm đi ăn sáng không?",
-      "questionEn": "Do you want us to try waking up early to have breakfast?"
+      "questionEn": "Do you want us to try waking up early to have breakfast?",
+      "duplicateOf": "my_153"
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Cậu thích nghe nhạc buồn hay nghe nhạc vui hơn?",
       "questionEn": "Do you prefer listening to sad music or listening to happy music?"
     },
     {
       "category": "giao_tiep",
       "level": "nhe_nhang",
-      "question": "Nếu có một buổi rảnh, cậu muốn nói lời nhớ thẳng ra hay thể hiện bằng hành động?",
-      "questionEn": "If you have a free day, do you want to say it directly or show it with actions?"
+      "question": "Khi nhớ tớ, cậu thích nói thẳng hay thể hiện bằng một việc gì đó?",
+      "questionEn": "When you miss me, do you prefer saying it directly or showing it through something you do?"
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Cậu thích xem phim một mình hay xem cùng người khác?",
       "questionEn": "Do you like watching movies alone or with others?"
     },
@@ -1654,9 +1667,9 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
-      "question": "Điều gì khiến cậu thấy một buổi hẹn có duyên?",
-      "questionEn": "What makes you feel like a date is a good one?"
+      "level": "nhe_nhang",
+      "question": "Điều gì làm cậu thấy một buổi hẹn có nét riêng?",
+      "questionEn": "What gives a date its own special character for you?"
     },
     {
       "category": "tinh_cach",
@@ -1672,15 +1685,15 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tai_chinh",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Cậu thích mua quà bất ngờ hay hỏi trước rồi mới mua hơn?",
       "questionEn": "Do you prefer buying surprise gifts or asking first before buying?"
     },
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
-      "question": "Nếu có một buổi rảnh, cậu muốn một buổi hẹn bất ngờ hay một buổi hẹn được chuẩn bị kỹ?",
-      "questionEn": "If you have a free date, do you want a surprise date or a carefully prepared date?"
+      "question": "Cậu thích được rủ đi hẹn bất ngờ hay thích biết trước kế hoạch?",
+      "questionEn": "Do you like being surprised with a date or knowing the plan beforehand?"
     },
     {
       "category": "tinh_cach",
@@ -1690,9 +1703,9 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "giao_tiep",
-      "level": "sau_sac",
-      "question": "Ở nhà, cậu là người yên lặng hay nói?",
-      "questionEn": "At home, are you quiet or talkative?"
+      "level": "nhe_nhang",
+      "question": "Ở nhà cậu thường ít nói hay nói nhiều?",
+      "questionEn": "Are you usually quiet or talkative at home?"
     },
     {
       "category": "tinh_cach",
@@ -1703,12 +1716,12 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "giao_tiep",
       "level": "nhe_nhang",
-      "question": "Cậu muốn tớ góp ý nhẹ nếu chọn món chưa hợp không?",
-      "questionEn": "Do you want me to give you some advice if you don't choose the right dish?"
+      "question": "Nếu cậu chọn một món mà tớ không thích, cậu có muốn tớ nói nhẹ cho cậu biết không?",
+      "questionEn": "If you chose a dish I did not like, would you want me to tell you gently?"
     },
     {
       "category": "qua_khu",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Cậu có món nào từng ăn một lần rồi nhớ mãi không?",
       "questionEn": "Do you have a dish you've eaten once and remembered forever?"
     },
@@ -1726,9 +1739,9 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tai_chinh",
-      "level": "sau_sac",
-      "question": "Nếu có một buổi rảnh, cậu muốn mua đồ đôi nhỏ hay giữ đồ riêng?",
-      "questionEn": "If you have a free day, do you want to buy small couple's clothes or keep your own clothes?"
+      "level": "nhe_nhang",
+      "question": "Cậu thấy sao về chuyện hai đứa dùng đồ đôi?",
+      "questionEn": "How do you feel about us having matching items?"
     },
     {
       "category": "tinh_cach",
@@ -1744,7 +1757,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Ấn tượng đầu tiên của cậu về tớ là gì?",
       "questionEn": "What was your first impression of me?"
     },
@@ -1762,7 +1775,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Cậu thích được động viên bằng câu ngắn hay lời dài?",
       "questionEn": "Do you like to be encouraged in short sentences or long words?"
     },
@@ -1775,14 +1788,15 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
-      "question": "Nếu có một buổi rảnh, cậu muốn hẹn ở quán mới hay hẹn ở chỗ quen?",
-      "questionEn": "If you have a free date, do you want to meet at a new place or meet at a familiar place?"
+      "question": "Lần tới, cậu thích hẹn ở một quán mới hay quay lại chỗ quen?",
+      "questionEn": "Next time, would you like to try a new cafe or return to a familiar place?"
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Món ăn nào cậu có thể ăn nhiều lần mà không chán?",
-      "questionEn": "What food can you eat many times without getting bored?"
+      "questionEn": "What food can you eat many times without getting bored?",
+      "duplicateOf": "my_122"
     },
     {
       "category": "tinh_cach",
@@ -1798,7 +1812,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Cậu muốn lần sau mình ăn món gì?",
       "questionEn": "What do you want me to eat next time?"
     },
@@ -1880,13 +1894,15 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
       "category": "giao_tiep",
       "level": "nhe_nhang",
       "question": "Câu nói nào dễ làm cậu chạnh lòng?",
-      "questionEn": "Which statement easily makes you feel sad?"
+      "questionEn": "Which statement easily makes you feel sad?",
+      "duplicateOf": "my_265"
     },
     {
       "category": "giao_tiep",
       "level": "nhe_nhang",
       "question": "Khi bận, kiểu hỏi thăm nào làm cậu dễ chịu?",
-      "questionEn": "When you're busy, what kind of asking makes you feel comfortable?"
+      "questionEn": "When you're busy, what kind of asking makes you feel comfortable?",
+      "duplicateOf": "my_112"
     },
     {
       "category": "tinh_cach",
@@ -1897,8 +1913,8 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
-      "question": "Có nhóm bạn nào tớ nên hiểu thêm không?",
-      "questionEn": "Is there a group of friends I should understand more about?"
+      "question": "Có nhóm bạn nào quan trọng với cậu mà cậu muốn kể thêm cho tớ nghe không?",
+      "questionEn": "Is there a group of friends who matter to you that you would like to tell me more about?"
     },
     {
       "category": "niem_tin",
@@ -1909,14 +1925,15 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "tinh_cach",
       "level": "sau_sac",
-      "question": "Lúc đi với bạn bè, cậu muốn tớ tinh tế ở điểm nào?",
-      "questionEn": "When going out with friends, what do you want me to be subtle about?"
+      "question": "Khi đi chơi với bạn bè của cậu, có điều gì cậu muốn tớ lưu ý không?",
+      "questionEn": "When we go out with your friends, is there anything you would like me to keep in mind?"
     },
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
       "question": "Một buổi hẹn gần đây có điều gì cậu thích?",
-      "questionEn": "What did you like about a recent date?"
+      "questionEn": "What did you like about a recent date?",
+      "duplicateOf": "yv_003"
     },
     {
       "category": "gia_dinh",
@@ -1957,8 +1974,8 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
-      "question": "Một thói quen online nào tụi mình nên bớt lại?",
-      "questionEn": "What is one online habit we should cut down on?"
+      "question": "Có thói quen nào khi lên mạng mà cậu nghĩ hai đứa nên bớt không?",
+      "questionEn": "Is there an online habit you think we should cut back on?"
     },
     {
       "category": "giao_tiep",
@@ -1969,8 +1986,8 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
-      "question": "Một buổi hẹn ít tốn kém của cậu là như thế nào?",
-      "questionEn": "What's your cheap date like?"
+      "question": "Nếu muốn đi hẹn vui mà ít tốn tiền, cậu sẽ rủ tớ làm gì?",
+      "questionEn": "What would you suggest for a fun date that does not cost much?"
     },
     {
       "category": "tinh_cach",
@@ -1981,8 +1998,8 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "giao_tiep",
       "level": "sau_sac",
-      "question": "Khi cậu ít nói, tớ nên hiểu thế nào cho đúng?",
-      "questionEn": "When you don't talk much, how should I understand it correctly?"
+      "question": "Khi cậu ít nói hơn mọi ngày, cậu muốn tớ hiểu điều gì?",
+      "questionEn": "When you are quieter than usual, what would you like me to understand?"
     },
     {
       "category": "tinh_cach",
@@ -1998,7 +2015,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "gia_dinh",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Cậu thấy đi ăn với gia đình hay gặp riêng từng người dễ chịu hơn?",
       "questionEn": "Do you find it more comfortable to eat with your family or meet each other individually?"
     },
@@ -2029,8 +2046,8 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "tai_chinh",
       "level": "nhe_nhang",
-      "question": "Cách chia tiền nào làm tụi mình ít ngại nhất?",
-      "questionEn": "Which way of dividing money makes us feel the least embarrassed?"
+      "question": "Tụi mình chia tiền thế nào thì cả hai thấy thoải mái?",
+      "questionEn": "How could we split costs so that we both feel comfortable?"
     },
     {
       "category": "giao_tiep",
@@ -2041,14 +2058,14 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "niem_tin",
       "level": "nhe_nhang",
-      "question": "Khi cần riêng tư, cậu muốn tớ nhận ra thế nào?",
-      "questionEn": "When you need privacy, how do you want me to recognize it?"
+      "question": "Khi muốn giữ chuyện riêng, cậu thường thể hiện thế nào?",
+      "questionEn": "How do you usually show that you would like to keep something private?"
     },
     {
       "category": "than_mat",
       "level": "nhe_nhang",
-      "question": "Cậu thấy hỏi trước khi chạm hay để ý phản ứng của nhau dễ chịu hơn?",
-      "questionEn": "Do you find it more comfortable to ask before touching or to pay attention to each other's reactions?"
+      "question": "Trước khi tớ chạm vào cậu, cậu muốn tớ hỏi thế nào cho tự nhiên?",
+      "questionEn": "Before I touch you, how would you like me to ask so it feels natural?"
     },
     {
       "category": "tinh_cach",
@@ -2071,8 +2088,8 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "tinh_cach",
       "level": "sau_sac",
-      "question": "Dạo này, việc gì làm cậu thấy mình quan trọng hơn?",
-      "questionEn": "Lately, what makes you feel more important?"
+      "question": "Gần đây, có việc gì khiến cậu thấy mình được trân trọng hơn không?",
+      "questionEn": "Has anything recently made you feel more valued?"
     },
     {
       "category": "giao_tiep",
@@ -2083,30 +2100,31 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "qua_khu",
       "level": "nhe_nhang",
-      "question": "Một buổi hẹn cũ nào cậu muốn đổi cách làm lại?",
-      "questionEn": "What old date would you like to change the way you do it again?"
+      "question": "Nếu được hẹn lại như một lần trước, cậu muốn chọn buổi nào và đổi điều gì?",
+      "questionEn": "If we could revisit a past date, which one would you choose and what would you change?"
     },
     {
       "category": "giao_tiep",
       "level": "sau_sac",
-      "question": "Khi cậu im lặng, tớ nên hiểu theo hướng nào?",
-      "questionEn": "When you are silent, how should I understand?"
+      "question": "Những lúc cậu im lặng, cậu muốn tớ hiểu điều gì về cảm xúc của cậu?",
+      "questionEn": "When you are quiet, what would you like me to understand about your feelings?",
+      "duplicateOf": "yv_028"
     },
     {
       "category": "tinh_cach",
       "level": "sau_sac",
-      "question": "Một ngày mệt, cậu muốn tụi mình gặp nhau ra sao?",
-      "questionEn": "Tired day, how do you want us to meet?"
+      "question": "Sau một ngày cậu đã thấm mệt, cậu muốn hai đứa gặp nhau thế nào?",
+      "questionEn": "After a tiring day, how would you like us to spend time together?"
     },
     {
       "category": "tai_chinh",
-      "level": "nhe_nhang",
+      "level": "sau_sac",
       "question": "Nếu một người đang kẹt tiền, mình nên nói ra sao?",
       "questionEn": "If a person is stuck with money, what should I say?"
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Lúc gặp bạn của cậu, tớ nên tránh điều gì?",
       "questionEn": "When I meet your friend, what should I avoid?"
     },
@@ -2131,14 +2149,15 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "tinh_cach",
       "level": "sau_sac",
-      "question": "Khi cậu buồn, điều gì từ tớ dễ làm cậu nhẹ lòng?",
-      "questionEn": "When you're sad, what's something from me that easily makes you feel better?"
+      "question": "Lúc cậu buồn, tớ nói gì hay làm gì thì cậu thấy nhẹ lòng hơn?",
+      "questionEn": "When you are sad, what could I say or do to help you feel a little better?"
     },
     {
       "category": "giao_tiep",
       "level": "nhe_nhang",
       "question": "Khi cậu im lặng, tớ nên chờ hay hỏi nhẹ?",
-      "questionEn": "When you're silent, should I wait or ask softly?"
+      "questionEn": "When you're silent, should I wait or ask softly?",
+      "duplicateOf": "my_078"
     },
     {
       "category": "giao_tiep",
@@ -2149,8 +2168,8 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
-      "question": "Lần gần nhất tụi mình làm cậu vui là khi nào?",
-      "questionEn": "When was the last time we made you happy?"
+      "question": "Lần gần nhất hai đứa làm cùng nhau một việc khiến cậu vui là khi nào?",
+      "questionEn": "When was the last time something we did together made you happy?"
     },
     {
       "category": "giao_tiep",
@@ -2173,8 +2192,8 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
-      "question": "Dạo này, tụi mình thiếu câu chuyện vui ở đâu?",
-      "questionEn": "Lately, where are we lacking funny stories?"
+      "question": "Dạo này, có lúc nào cậu thấy hai đứa ít cười đùa với nhau hơn trước không?",
+      "questionEn": "Have there been moments lately when you felt we laughed together less than before?"
     },
     {
       "category": "tinh_cach",
@@ -2196,15 +2215,15 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
-      "question": "Một bữa ăn cùng nhau thế nào làm cậu thấy vui?",
-      "questionEn": "How does a meal together make you happy?"
+      "level": "nhe_nhang",
+      "question": "Khi ăn cùng nhau, điều gì làm cậu thấy vui nhất?",
+      "questionEn": "What do you enjoy most when we share a meal?"
     },
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
-      "question": "Khi tớ đang bận, điều gì giúp cậu đỡ chờ đợi?",
-      "questionEn": "When I'm busy, what helps you stop waiting?"
+      "question": "Khi tớ bận, điều gì giúp cậu thấy dễ chịu hơn trong lúc chờ tớ?",
+      "questionEn": "When I am busy, what helps you feel more comfortable while waiting for me?"
     },
     {
       "category": "giao_tiep",
@@ -2214,7 +2233,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Cậu thấy đi chơi cùng bạn bè hay dành thời gian riêng hai đứa dễ chịu hơn?",
       "questionEn": "Do you find it more comfortable to hang out with friends or spend time alone?"
     },
@@ -2258,7 +2277,8 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
       "category": "giao_tiep",
       "level": "sau_sac",
       "question": "Một cuộc nói chuyện khó nên bắt đầu thế nào cho nhẹ?",
-      "questionEn": "How should a difficult conversation begin gently?"
+      "questionEn": "How should a difficult conversation begin gently?",
+      "duplicateOf": "yv_072"
     },
     {
       "category": "tai_chinh",
@@ -2299,8 +2319,8 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "tai_chinh",
       "level": "nhe_nhang",
-      "question": "Một món quà nhỏ nào hợp với cách cậu được yêu?",
-      "questionEn": "What's a small gift that matches the way you are loved?"
+      "question": "Có món quà nhỏ nào khiến cậu thấy mình được quan tâm không?",
+      "questionEn": "Is there a small gift that would make you feel cared for?"
     },
     {
       "category": "giao_tiep",
@@ -2330,7 +2350,8 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
       "category": "tinh_cach",
       "level": "nhe_nhang",
       "question": "Điều gì làm cậu thấy mối quan hệ này nhẹ nhàng?",
-      "questionEn": "What makes you find this relationship light?"
+      "questionEn": "What makes you find this relationship light?",
+      "duplicateOf": "yv_085"
     },
     {
       "category": "tinh_cach",
@@ -2347,20 +2368,20 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "giao_tiep",
       "level": "nhe_nhang",
-      "question": "Gần đây, việc gì của cậu tớ chưa hỏi đủ?",
-      "questionEn": "Lately, what about you haven't asked me enough questions?"
+      "question": "Gần đây, có chuyện gì của cậu mà cậu muốn tớ hỏi han thêm không?",
+      "questionEn": "Is there something in your life lately that you wish I would ask you more about?"
     },
     {
       "category": "giao_tiep",
       "level": "nhe_nhang",
-      "question": "Một lúc im lặng thế nào làm cậu thấy bình yên?",
-      "questionEn": "How does a moment of silence make you feel peaceful?"
+      "question": "Lúc nào hai đứa ngồi im bên nhau mà cậu vẫn thấy bình yên?",
+      "questionEn": "When does sitting quietly together feel peaceful to you?"
     },
     {
       "category": "tinh_cach",
       "level": "sau_sac",
-      "question": "Gần đây, cậu thấy tụi mình cần vui hơn ở đâu?",
-      "questionEn": "Lately, where do you feel we need more fun?"
+      "question": "Dạo này, cậu muốn hai đứa làm gì để có thêm lúc vui vẻ bên nhau?",
+      "questionEn": "What would you like us to do to have more fun together lately?"
     },
     {
       "category": "tinh_cach",
@@ -2370,13 +2391,13 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tuong_lai",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Điều gì làm cậu dễ mệt trong một chuyến đi?",
       "questionEn": "What makes you tired easily during a trip?"
     },
     {
       "category": "giao_tiep",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Khi góp ý, cậu muốn tớ nói ví dụ cụ thể không?",
       "questionEn": "When giving comments, do you want me to give specific examples?"
     },
@@ -2394,7 +2415,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Khi đi chơi với nhóm đông, cậu muốn tụi mình cư xử ra sao?",
       "questionEn": "When going out with a large group, how do you want us to behave?"
     },
@@ -2412,9 +2433,9 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "qua_khu",
-      "level": "sau_sac",
-      "question": "Một ngày kỷ niệm nhỏ nên có gì là đủ?",
-      "questionEn": "What should be enough for a small anniversary?"
+      "level": "nhe_nhang",
+      "question": "Nếu chỉ kỷ niệm ngày của hai đứa thật đơn giản, cậu muốn làm gì?",
+      "questionEn": "If we celebrated our anniversary simply, what would you like to do?"
     },
     {
       "category": "tinh_cach",
@@ -2425,14 +2446,15 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
-      "question": "Một buổi hẹn rẻ nhưng vui của cậu gồm những gì?",
-      "questionEn": "What does your cheap but fun date include?"
+      "question": "Nếu không muốn chi nhiều, cậu muốn hai đứa hẹn nhau thế nào?",
+      "questionEn": "How would you like us to have a date without spending much?",
+      "duplicateOf": "yv_026"
     },
     {
       "category": "tuong_lai",
-      "level": "sau_sac",
-      "question": "Khi kế hoạch đổi phút cuối, cậu cần tớ làm gì?",
-      "questionEn": "When plans change at the last minute, what do you need me for?"
+      "level": "nhe_nhang",
+      "question": "Khi kế hoạch đổi phút cuối, tớ có thể làm gì để giúp cậu bớt hụt hẫng?",
+      "questionEn": "When plans change at the last minute, what could I do to help you feel less disappointed?"
     },
     {
       "category": "tinh_cach",
@@ -2455,20 +2477,21 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
-      "question": "Cậu có muốn một buổi tối chỉ ai làm việc nấy cạnh nhau không?",
-      "questionEn": "Do you want an evening where everyone just does their own thing next to each other?"
+      "question": "Cậu có thích một buổi tối hai đứa ngồi cạnh nhau, mỗi người làm việc riêng không?",
+      "questionEn": "Would you enjoy an evening sitting together while each of us does our own thing?"
     },
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
-      "question": "Một điều tớ làm tốt mà cậu muốn giữ là gì?",
-      "questionEn": "What is one thing I do well that you want to keep?"
+      "question": "Có việc gì tớ làm khiến cậu vui và cậu muốn tớ tiếp tục không?",
+      "questionEn": "Is there something I do that makes you happy and that you would like me to keep doing?"
     },
     {
       "category": "tinh_cach",
       "level": "sau_sac",
-      "question": "Dạo này, tụi mình cần thêm điều gì vui hơn?",
-      "questionEn": "These days, what more fun things do we need?"
+      "question": "Dạo này, có việc gì vui cậu muốn rủ tớ làm cùng không?",
+      "questionEn": "Is there something fun you would like to do with me lately?",
+      "duplicateOf": "yv_091"
     },
     {
       "category": "tinh_cach",
@@ -2484,7 +2507,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Một món ăn chung nào đã thành thói quen của hai đứa?",
       "questionEn": "Is there a shared dish that has become a habit for the two of you?"
     },
@@ -2527,8 +2550,8 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "tuong_lai",
       "level": "nhe_nhang",
-      "question": "Cậu thấy đi chơi xa hay chưa vội đi xa dễ chịu hơn?",
-      "questionEn": "Do you find it more comfortable to go out or not rush to go far?"
+      "question": "Cậu muốn hai đứa lên kế hoạch đi xa sớm hay để thêm một thời gian nữa?",
+      "questionEn": "Would you like us to plan a trip soon or give it a little more time?"
     },
     {
       "category": "tinh_cach",
@@ -2539,14 +2562,14 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "tinh_cach",
       "level": "sau_sac",
-      "question": "Có việc gì cậu muốn tớ tự nhìn ra hơn không?",
-      "questionEn": "Is there anything you'd like me to see for myself?"
+      "question": "Có điều gì cậu muốn tớ chủ động để ý hơn để cậu đỡ phải nhắc không?",
+      "questionEn": "Is there something you would like me to notice on my own so you do not have to remind me?"
     },
     {
       "category": "qua_khu",
       "level": "nhe_nhang",
-      "question": "Kỷ niệm nào của hai đứa cậu muốn in ra hoặc lưu lại?",
-      "questionEn": "What memories of the two of you would like to print or save?"
+      "question": "Cậu muốn lưu lại kỷ niệm nào của hai đứa, chẳng hạn bằng một tấm ảnh in?",
+      "questionEn": "Which memory of us would you like to keep, perhaps as a printed photo?"
     },
     {
       "category": "tinh_cach",
@@ -2556,7 +2579,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "giao_tiep",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Lúc cậu bận quá, tớ nên hỏi thăm vào lúc nào?",
       "questionEn": "When you're so busy, when should I ask?"
     },
@@ -2574,7 +2597,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Cậu thấy đi ngủ sớm hay thức khuya tâm sự dễ chịu hơn?",
       "questionEn": "Do you find it more comfortable to go to bed early or stay up late to talk?"
     },
@@ -2586,7 +2609,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "nhe_nhang",
+      "level": "sau_sac",
       "question": "Có chuyện gì tớ tưởng nhỏ nhưng với cậu lại quan trọng không?",
       "questionEn": "Is there something that I think is small but is important to you?"
     },
@@ -2610,7 +2633,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Dạo này, cậu đang cần ai đó cổ vũ chuyện gì?",
       "questionEn": "Lately, what do you need someone to cheer for?"
     },
@@ -2641,14 +2664,14 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "qua_khu",
       "level": "nhe_nhang",
-      "question": "Cậu có thích làm kỷ niệm bằng thư tay không?",
-      "questionEn": "Do you like making memories with handwritten letters?"
+      "question": "Cậu có thích hai đứa viết thư tay cho nhau để giữ làm kỷ niệm không?",
+      "questionEn": "Would you like us to write letters to each other to keep as mementos?"
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
-      "question": "Một ngày bình thường nào gần đây làm cậu thấy yêu hơn?",
-      "questionEn": "Which ordinary day recently made you feel more in love?"
+      "level": "nhe_nhang",
+      "question": "Gần đây, trong một ngày rất bình thường, có lúc nào cậu thấy thương tớ hơn không?",
+      "questionEn": "Has there been an ordinary moment recently when you felt more affection for me?"
     },
     {
       "category": "tinh_cach",
@@ -2671,8 +2694,8 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "giao_tiep",
       "level": "nhe_nhang",
-      "question": "Cậu có muốn mình nói rõ kỳ vọng về thời gian không?",
-      "questionEn": "Do you want me to clarify your expectations about the time?"
+      "question": "Cậu có muốn hai đứa nói rõ hơn về mong đợi của mỗi người đối với thời gian dành cho nhau không?",
+      "questionEn": "Would you like us to be clearer about what each of us expects from the time we spend together?"
     },
     {
       "category": "tinh_cach",
@@ -2707,20 +2730,20 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
-      "question": "Gần đây, tụi mình có đang ít chơi cùng nhau không?",
-      "questionEn": "Have we been playing together less lately?"
+      "question": "Dạo này, cậu có thấy hai đứa ít đi chơi cùng nhau hơn trước không?",
+      "questionEn": "Have you felt lately that we go out together less often than before?"
     },
     {
       "category": "tinh_cach",
-      "level": "nhe_nhang",
+      "level": "sau_sac",
       "question": "Có điều gì tớ làm khiến cậu thấy bị so sánh không?",
       "questionEn": "Is there anything I do that makes you feel compared?"
     },
     {
       "category": "giao_tiep",
       "level": "sau_sac",
-      "question": "Khi lịch hẹn bị hủy, cậu cần tớ nói gì cho nhẹ?",
-      "questionEn": "When the appointment is canceled, what do you need me to say to ease it?"
+      "question": "Nếu tớ phải hủy hẹn, cậu muốn tớ báo thế nào để cậu dễ đón nhận hơn?",
+      "questionEn": "If I had to cancel a date, how would you like me to tell you?"
     },
     {
       "category": "tinh_cach",
@@ -2736,7 +2759,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Một thói quen chăm sóc bản thân nào cậu muốn giữ?",
       "questionEn": "What is one self-care habit you want to keep?"
     },
@@ -2749,14 +2772,14 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "giao_tiep",
       "level": "nhe_nhang",
-      "question": "Có chủ đề nào cậu muốn tụi mình nói ít căng hơn không?",
-      "questionEn": "Is there a topic you'd like us to talk about less intensely?"
+      "question": "Có chủ đề nào mỗi lần nhắc tới hai đứa dễ căng thẳng và cậu muốn tìm cách nói nhẹ nhàng hơn không?",
+      "questionEn": "Is there a topic that tends to make us tense that you would like us to discuss more gently?"
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
-      "question": "Có người bạn nào của cậu tớ nên biết nhiều hơn không?",
-      "questionEn": "Is there a friend of yours I should know more about?"
+      "level": "nhe_nhang",
+      "question": "Có người bạn nào của cậu mà cậu muốn kể thêm cho tớ nghe không?",
+      "questionEn": "Is there a friend you would like to tell me more about?"
     },
     {
       "category": "tinh_cach",
@@ -2773,14 +2796,14 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "tinh_cach",
       "level": "sau_sac",
-      "question": "Một khoảnh khắc nào làm cậu thấy tớ thật sự có mặt?",
-      "questionEn": "What was a moment that made you feel like I was really there?"
+      "question": "Có lúc nào cậu thấy tớ thật sự để tâm đến cậu không?",
+      "questionEn": "Has there been a moment when you felt I was truly paying attention to you?"
     },
     {
       "category": "giao_tiep",
       "level": "nhe_nhang",
-      "question": "Cậu có muốn gọi điện để giải thích khi chuyện dễ lệch ý không?",
-      "questionEn": "Do you want to call to explain when things easily go wrong?"
+      "question": "Khi nhắn tin mà hai đứa dễ hiểu lầm nhau, cậu có muốn gọi điện nói rõ hơn không?",
+      "questionEn": "When our texts are easy to misunderstand, would you prefer a call to clear things up?"
     },
     {
       "category": "tinh_cach",
@@ -2790,9 +2813,9 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tai_chinh",
-      "level": "sau_sac",
-      "question": "Cậu thấy mua đồ chung nhỏ hay chưa mua đồ chung dễ chịu hơn?",
-      "questionEn": "Do you find it more comfortable to buy small items together or not to buy items together?"
+      "level": "nhe_nhang",
+      "question": "Cậu đã muốn hai đứa mua chung vài món nhỏ hay muốn đợi thêm?",
+      "questionEn": "Would you like us to buy a few small things together yet, or wait a little longer?"
     },
     {
       "category": "tinh_cach",
@@ -2809,8 +2832,8 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "tinh_cach",
       "level": "sau_sac",
-      "question": "Cậu thấy tụi mình còn dễ lệch nhau ở điểm nào?",
-      "questionEn": "Do you see where we are easily different from each other?"
+      "question": "Cậu thấy hai đứa vẫn hay hiểu khác nhau về chuyện gì?",
+      "questionEn": "What do you think we still tend to understand differently?"
     },
     {
       "category": "giao_tiep",
@@ -2826,7 +2849,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "giao_tiep",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Gần đây, cậu muốn kể thêm về ai trong cuộc sống của cậu?",
       "questionEn": "Recently, who do you want to tell more about in your life?"
     },
@@ -2840,11 +2863,12 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
       "category": "tinh_cach",
       "level": "nhe_nhang",
       "question": "Dạo này điều gì làm cậu thấy tụi mình gần nhau hơn?",
-      "questionEn": "What makes you feel closer to each other these days?"
+      "questionEn": "What makes you feel closer to each other these days?",
+      "duplicateOf": "yv_001"
     },
     {
       "category": "giao_tiep",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Lần gần nhất tụi mình cùng im lặng mà vẫn thoải mái là khi nào?",
       "questionEn": "When was the last time we were both silent and comfortable?"
     },
@@ -2857,8 +2881,8 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
-      "question": "Một việc tớ làm đều đặn nào khiến cậu thấy yên tâm?",
-      "questionEn": "What is one thing I do regularly that makes you feel secure?"
+      "question": "Có việc gì tớ vẫn làm đều đặn khiến cậu thấy yên tâm không?",
+      "questionEn": "Is there something I do regularly that helps you feel reassured?"
     },
     {
       "category": "giao_tiep",
@@ -2880,7 +2904,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Khi tớ quên một việc nhỏ, cậu muốn nhắc tớ ra sao?",
       "questionEn": "When I forget a small thing, how do you want to remind me?"
     },
@@ -2894,19 +2918,20 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
       "category": "tinh_cach",
       "level": "nhe_nhang",
       "question": "Hành động nào của tớ làm cậu thấy mình được thương nhất?",
-      "questionEn": "Which of my actions made you feel most loved?"
+      "questionEn": "Which of my actions made you feel most loved?",
+      "duplicateOf": "my_018"
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Việc nhỏ nào trong ngày làm cậu thấy có người đồng hành?",
       "questionEn": "What small thing during the day makes you feel like you have companionship?"
     },
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
-      "question": "Một phần trong ngày của cậu tớ nên hiểu rõ hơn là gì?",
-      "questionEn": "What is one part of your day I should understand better?"
+      "question": "Có khoảng thời gian nào trong ngày của cậu mà cậu muốn tớ hiểu hơn không?",
+      "questionEn": "Is there a part of your day you would like me to understand better?"
     },
     {
       "category": "tinh_cach",
@@ -2923,14 +2948,15 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
-      "question": "Một lần đi cùng nhau gần đây cậu thấy rất thoải mái là khi nào?",
-      "questionEn": "When was a time when you went together recently that you felt very comfortable?"
+      "question": "Lần nào đi chơi gần đây với tớ khiến cậu thấy thoải mái nhất?",
+      "questionEn": "Which recent outing with me felt most comfortable for you?"
     },
     {
       "category": "giao_tiep",
       "level": "nhe_nhang",
       "question": "Cậu có ngại nói thẳng món mình không muốn ăn không?",
-      "questionEn": "Are you afraid to say directly what you don't want to eat?"
+      "questionEn": "Are you afraid to say directly what you don't want to eat?",
+      "duplicateOf": "my_209"
     },
     {
       "category": "tinh_cach",
@@ -2947,8 +2973,8 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "giao_tiep",
       "level": "nhe_nhang",
-      "question": "Cậu có muốn tớ hỏi lý do khi cậu đổi tâm trạng không?",
-      "questionEn": "Do you want me to ask the reason when your mood changes?"
+      "question": "Khi tâm trạng cậu thay đổi, cậu có muốn tớ hỏi xem có chuyện gì không?",
+      "questionEn": "When your mood changes, would you like me to ask what is going on?"
     },
     {
       "category": "tinh_cach",
@@ -2970,7 +2996,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "giao_tiep",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Lúc cậu mệt, tớ nên hỏi thế nào cho dễ chịu?",
       "questionEn": "When you're tired, how should I ask to feel comfortable?"
     },
@@ -2996,25 +3022,26 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
       "category": "giao_tiep",
       "level": "nhe_nhang",
       "question": "Nếu phải hủy hẹn, tớ nên nói thế nào?",
-      "questionEn": "If I have to cancel an appointment, what should I say?"
+      "questionEn": "If I have to cancel an appointment, what should I say?",
+      "duplicateOf": "yv_151"
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Có việc gì tớ có thể làm để cậu đỡ mệt hơn?",
       "questionEn": "Is there anything I can do to make you less tired?"
     },
     {
       "category": "giao_tiep",
       "level": "sau_sac",
-      "question": "Cậu thấy giữ tin nhắn riêng tư hay chia sẻ thoải mái hơn dễ chịu hơn?",
-      "questionEn": "Do you find it more comfortable to keep messages private or to share freely?"
+      "question": "Cậu muốn mỗi người giữ tin nhắn cá nhân cho riêng mình hay có những tin nhắn hai đứa có thể thoải mái xem cùng nhau?",
+      "questionEn": "Would you prefer to keep personal messages private, or are there some you would feel comfortable looking at together?"
     },
     {
       "category": "giao_tiep",
       "level": "sau_sac",
-      "question": "Với hai đứa, nói về điều khó chịu hay đợi có dịp phù hợp hợp hơn?",
-      "questionEn": "For the two of you, is it more appropriate to talk about unpleasant things or wait for a suitable occasion?"
+      "question": "Khi có điều gì làm mình khó chịu, cậu muốn hai đứa nói ngay hay đợi lúc cả hai sẵn sàng?",
+      "questionEn": "When something bothers us, would you prefer to talk right away or wait until we both feel ready?"
     },
     {
       "category": "gia_dinh",
@@ -3024,7 +3051,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "than_mat",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Cậu thích được ôm lúc nào nhất?",
       "questionEn": "When do you like to be hugged the most?"
     },
@@ -3049,18 +3076,18 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
-      "question": "Mình nên chọn hẹn cố định mỗi tuần hay hẹn khi cả hai rảnh?",
-      "questionEn": "Should I choose a fixed date every week or make an appointment when we're both free?"
+      "question": "Cậu muốn chọn một ngày hẹn cố định mỗi tuần hay hẹn lúc cả hai đều rảnh?",
+      "questionEn": "Would you prefer a regular date each week or meeting whenever we are both free?"
     },
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
-      "question": "Cậu thấy làm mới buổi hẹn hay giữ thói quen quen thuộc dễ chịu hơn?",
-      "questionEn": "Do you find it more comfortable to renew your date or keep a familiar routine?"
+      "question": "Cậu thích thỉnh thoảng đổi cách hẹn hò hay cứ hẹn theo cách hai đứa vẫn thích?",
+      "questionEn": "Do you enjoy changing how we have dates sometimes, or keeping the familiar things we like?"
     },
     {
       "category": "tuong_lai",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Nếu kế hoạch đổi đột ngột, cậu muốn tớ báo ra sao?",
       "questionEn": "If plans suddenly change, how would you like me to notify you?"
     },
@@ -3078,7 +3105,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "giao_tiep",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Cậu thích nói chuyện nghiêm túc ở quán, ở nhà hay khi đi dạo?",
       "questionEn": "Do you like to talk seriously at the bar, at home or when going for a walk?"
     },
@@ -3090,15 +3117,15 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "gia_dinh",
-      "level": "nhe_nhang",
+      "level": "sau_sac",
       "question": "Có chuyện gia đình nào cậu muốn nói từ từ không?",
       "questionEn": "Is there any family matter you want to talk about slowly?"
     },
     {
       "category": "hon_nhan",
       "level": "sau_sac",
-      "question": "Mình nên chọn làm việc nhà cùng nhau hay chia việc theo khả năng?",
-      "questionEn": "Should I choose to do housework together or divide the work according to ability?"
+      "question": "Nếu sau này sống chung, cậu muốn hai đứa chia việc nhà thế nào cho hợp lý?",
+      "questionEn": "If we lived together in the future, how would you like us to share the housework fairly?"
     },
     {
       "category": "giao_tiep",
@@ -3132,7 +3159,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Một việc nhỏ nào khiến cậu thấy cuộc sống dễ chịu hơn?",
       "questionEn": "What's one small thing that makes life easier for you?"
     },
@@ -3146,19 +3173,20 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
       "category": "tinh_cach",
       "level": "nhe_nhang",
       "question": "Mình nên chọn thử đi chợ nấu ăn hay đặt món về nhà?",
-      "questionEn": "Should I choose to try going to the market to cook or order food to take home?"
+      "questionEn": "Should I choose to try going to the market to cook or order food to take home?",
+      "duplicateOf": "my_262"
     },
     {
       "category": "gia_dinh",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Mình nên nói trước điều gì khi gặp người thân của nhau?",
       "questionEn": "What should we say in advance when meeting each other's relatives?"
     },
     {
       "category": "giao_tiep",
       "level": "nhe_nhang",
-      "question": "Mình nên hỏi nhau ra sao để cả hai thoải mái?",
-      "questionEn": "What should we ask each other to make both of us feel comfortable?"
+      "question": "Khi muốn hỏi nhau một chuyện riêng tư, mình nên mở lời thế nào để cả hai thấy thoải mái?",
+      "questionEn": "When asking each other about something private, how could we begin so we both feel comfortable?"
     },
     {
       "category": "tinh_cach",
@@ -3175,20 +3203,20 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
-      "question": "Cậu có điều gì cần tớ kiên nhẫn hơn không?",
-      "questionEn": "Do you have anything that requires me to be more patient?"
+      "question": "Có chuyện gì cậu muốn tớ kiên nhẫn với cậu hơn không?",
+      "questionEn": "Is there something you would like me to be more patient with you about?"
     },
     {
       "category": "giao_tiep",
       "level": "sau_sac",
-      "question": "Với hai đứa, kể chuyện buồn ngay hay đợi nhẹ hơn rồi kể hợp hơn?",
-      "questionEn": "For the two of you, is it more appropriate to tell a sad story right away or wait until it gets lighter before telling it?"
+      "question": "Khi có chuyện buồn, cậu muốn kể với tớ ngay hay đợi đến lúc thấy nhẹ lòng hơn?",
+      "questionEn": "When something makes you sad, would you like to tell me right away or wait until you feel a little better?"
     },
     {
       "category": "tuong_lai",
-      "level": "sau_sac",
-      "question": "Cậu thích chia sẻ mục tiêu tháng hay giữ mục tiêu cá nhân hơn?",
-      "questionEn": "Do you prefer sharing monthly goals or keeping personal goals?"
+      "level": "nhe_nhang",
+      "question": "Cậu muốn kể cho tớ nghe về mục tiêu của mình trong tháng này hay muốn giữ riêng?",
+      "questionEn": "Would you like to tell me about your goals for this month or keep them to yourself?"
     },
     {
       "category": "tinh_cach",
@@ -3204,9 +3232,9 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
-      "question": "Khi đi cùng nhau, cậu thích lịch trình chặt hay thoáng?",
-      "questionEn": "When traveling together, do you like a tight or loose schedule?"
+      "level": "nhe_nhang",
+      "question": "Khi đi chơi cùng nhau, cậu thích lên lịch từng việc hay chừa thời gian để tùy hứng?",
+      "questionEn": "When we go out, do you prefer a detailed plan or leaving some time to be spontaneous?"
     },
     {
       "category": "tinh_cach",
@@ -3229,18 +3257,18 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "tinh_cach",
       "level": "sau_sac",
-      "question": "Với hai đứa, đặt giới hạn rõ hay để mọi thứ tự nhiên hợp hơn?",
-      "questionEn": "For two people, is it better to set clear limits or let things come naturally?"
+      "question": "Có ranh giới nào cậu muốn hai đứa nói rõ để ở bên nhau thoải mái hơn không?",
+      "questionEn": "Is there a boundary you would like us to clarify so we feel more comfortable together?"
     },
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
-      "question": "Cậu muốn tụi mình gặp nhau bao nhiêu là vừa?",
-      "questionEn": "How much do you want us to meet?"
+      "question": "Mỗi tuần hai đứa gặp nhau mấy lần thì cậu thấy vừa?",
+      "questionEn": "How many times a week would you like us to see each other?"
     },
     {
       "category": "giao_tiep",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Khi bận, một tin nhắn thế nào là đủ với cậu?",
       "questionEn": "When you're busy, how much of a text message is enough for you?"
     },
@@ -3258,9 +3286,9 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tai_chinh",
-      "level": "sau_sac",
-      "question": "Cậu muốn đi đâu khi chỉ có ít tiền?",
-      "questionEn": "Where do you want to go when you only have a little money?"
+      "level": "nhe_nhang",
+      "question": "Nếu muốn đi chơi mà chi ít tiền, cậu muốn hai đứa đi đâu?",
+      "questionEn": "Where would you like us to go if we wanted an inexpensive outing?"
     },
     {
       "category": "tinh_cach",
@@ -3276,13 +3304,13 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "giao_tiep",
-      "level": "sau_sac",
-      "question": "Với hai đứa, nói về áp lực công việc hay giữ công việc ngoài buổi hẹn hợp hơn?",
-      "questionEn": "For the two of you, is it better to talk about work pressure or keep work outside of dates?"
+      "level": "nhe_nhang",
+      "question": "Lúc hẹn hò, cậu muốn kể cho tớ nghe chuyện áp lực ở chỗ làm hay muốn tạm gác công việc?",
+      "questionEn": "On a date, would you like to talk about work stress or set work aside for a while?"
     },
     {
       "category": "gia_dinh",
-      "level": "nhe_nhang",
+      "level": "sau_sac",
       "question": "Điều gì từ nhà cậu ảnh hưởng nhiều đến cách cậu yêu?",
       "questionEn": "What from your home greatly influences the way you love?"
     },
@@ -3312,9 +3340,9 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "qua_khu",
-      "level": "sau_sac",
-      "question": "Mình nên chọn giữ đồ đôi hay giữ kỷ niệm riêng?",
-      "questionEn": "Should I choose to keep matching items or keep separate memories?"
+      "level": "nhe_nhang",
+      "question": "Cậu thích giữ đồ đôi hay giữ những món đồ kỷ niệm của riêng mình?",
+      "questionEn": "Do you prefer keeping matching items or having your own personal keepsakes?"
     },
     {
       "category": "tinh_cach",
@@ -3330,7 +3358,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Cậu muốn tụi mình có album riêng không?",
       "questionEn": "Do you want us to have our own album?"
     },
@@ -3348,7 +3376,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Có lời khen nào cậu nghe mãi vẫn vui không?",
       "questionEn": "Is there a compliment that makes you happy to hear over and over again?"
     },
@@ -3361,12 +3389,12 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
-      "question": "Mình nên chọn được nhắc nhớ lịch hay tự quản lý lịch của mình?",
-      "questionEn": "Should I choose to be reminded of my calendar or manage my own calendar?"
+      "question": "Có việc nào trong lịch cậu muốn tớ nhắc giúp không?",
+      "questionEn": "Is there anything on your schedule you would like me to remind you about?"
     },
     {
       "category": "tuong_lai",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Cậu muốn cuối tuần có thời gian riêng không?",
       "questionEn": "Do you want some alone time on the weekend?"
     },
@@ -3384,7 +3412,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Mình nên chọn phim cùng nhau theo cách nào?",
       "questionEn": "How should we choose movies together?"
     },
@@ -3392,17 +3420,18 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
       "category": "tai_chinh",
       "level": "sau_sac",
       "question": "Mình nên nói về tiền thế nào để không mất vui?",
-      "questionEn": "How should I talk about money without losing the fun?"
+      "questionEn": "How should I talk about money without losing the fun?",
+      "duplicateOf": "yv_184"
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Lúc mệt, cậu muốn tớ chăm sóc bằng cách nào?",
       "questionEn": "When you're tired, how do you want me to take care of you?"
     },
     {
       "category": "giao_tiep",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Cậu thích nói về tương lai gần hay tập trung hiện tại hơn?",
       "questionEn": "Do you prefer to talk about the near future or focus on the present?"
     },
@@ -3433,14 +3462,14 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
-      "question": "Điều gì khiến cậu thấy thoải mái về các mối quan hệ xung quanh?",
-      "questionEn": "What makes you feel comfortable about the relationships around you?"
+      "question": "Trong các mối quan hệ với bạn bè và người thân, điều gì giúp cậu thấy thoải mái?",
+      "questionEn": "What helps you feel comfortable in your relationships with friends and family?"
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
-      "question": "Cậu muốn một ngày của hai đứa ít điện thoại ra sao?",
-      "questionEn": "How do you want your two days to be without phone calls?"
+      "level": "nhe_nhang",
+      "question": "Nếu có một ngày bên nhau và ít dùng điện thoại, cậu muốn hai đứa làm gì?",
+      "questionEn": "If we spent a day together using our phones less, what would you like us to do?"
     },
     {
       "category": "tuong_lai",
@@ -3451,8 +3480,9 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "giao_tiep",
       "level": "nhe_nhang",
-      "question": "Cậu thích nói nhớ nhau rõ ràng hay thể hiện bằng việc nhỏ hơn?",
-      "questionEn": "Do you like to say you miss each other clearly or show it in smaller things?"
+      "question": "Khi nhớ tớ, cậu thích nói ra hay thể hiện bằng một việc nhỏ?",
+      "questionEn": "When you miss me, do you prefer to say it or show it through a small gesture?",
+      "duplicateOf": "my_270"
     },
     {
       "category": "giao_tiep",
@@ -3474,7 +3504,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Cậu muốn tụi mình nhớ ngày đầu gặp hay ngày chính thức yêu?",
       "questionEn": "Do you want us to remember the day we first met or the day we officially fell in love?"
     },
@@ -3492,7 +3522,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "giao_tiep",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Với hai đứa, giữ thói quen chúc ngủ ngon hay không cần nhắn mỗi tối hợp hơn?",
       "questionEn": "For two children, is it better to keep the habit of saying goodnight or not texting every night?"
     },
@@ -3506,7 +3536,8 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
       "category": "tinh_cach",
       "level": "nhe_nhang",
       "question": "Việc gì làm cậu thấy mình quan trọng trong mối quan hệ này?",
-      "questionEn": "What makes you feel important in this relationship?"
+      "questionEn": "What makes you feel important in this relationship?",
+      "duplicateOf": "yv_043"
     },
     {
       "category": "tinh_cach",
@@ -3528,7 +3559,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "giao_tiep",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Khi tớ ốm, cậu muốn tớ nói rõ điều gì?",
       "questionEn": "When I'm sick, what do you want me to say clearly?"
     },
@@ -3541,18 +3572,19 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "tai_chinh",
       "level": "nhe_nhang",
-      "question": "Với hai đứa, lập quỹ hẹn hò nhỏ hay trả riêng từng lần hợp hơn?",
-      "questionEn": "For two children, is it better to set up a small dating fund or pay separately?"
+      "question": "Cậu muốn hai đứa để riêng một khoản tiền hẹn hò hay tính chi phí theo từng buổi?",
+      "questionEn": "Would you like us to set aside a dating budget or work out the cost of each date separately?"
     },
     {
       "category": "tinh_cach",
       "level": "sau_sac",
       "question": "Khi tớ sai, lời nào làm cậu bớt khó chịu hơn?",
-      "questionEn": "When I'm wrong, what words make you less upset?"
+      "questionEn": "When I'm wrong, what words make you less upset?",
+      "duplicateOf": "yv_128"
     },
     {
       "category": "giao_tiep",
-      "level": "nhe_nhang",
+      "level": "sau_sac",
       "question": "Cậu muốn tụi mình nói về người cũ ở mức nào?",
       "questionEn": "How much do you want us to talk about your ex?"
     },
@@ -3564,7 +3596,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Cậu thích được trấn an bằng câu nào khi lo lắng?",
       "questionEn": "What words of reassurance do you like to say when you're worried?"
     },
@@ -3582,9 +3614,9 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "giao_tiep",
-      "level": "sau_sac",
-      "question": "Cậu thấy ngồi nói chuyện lâu hay đi làm gì đó cùng nhau dễ chịu hơn?",
-      "questionEn": "Do you find it more comfortable to sit and talk for a long time or to do something together?"
+      "level": "nhe_nhang",
+      "question": "Khi có thời gian bên nhau, cậu thích ngồi trò chuyện hay rủ nhau làm một việc gì đó?",
+      "questionEn": "When we have time together, do you prefer sitting and talking or doing an activity together?"
     },
     {
       "category": "tinh_cach",
@@ -3600,7 +3632,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Cậu muốn tớ nấu món gì cho cậu?",
       "questionEn": "What do you want me to cook for you?"
     },
@@ -3627,8 +3659,8 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
-      "question": "Tụi mình đã thay đổi tốt hơn ở điểm nào?",
-      "questionEn": "Where have we changed for the better?"
+      "question": "So với trước đây, cậu thấy hai đứa làm tốt hơn ở điểm nào?",
+      "questionEn": "Compared with before, what do you think we do better now?"
     },
     {
       "category": "tinh_cach",
@@ -3645,8 +3677,8 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "qua_khu",
       "level": "nhe_nhang",
-      "question": "Một chuyện cũ nào chứng minh tụi mình đã trưởng thành hơn?",
-      "questionEn": "What old story proves that we have become more mature?"
+      "question": "Nhìn lại chuyện cũ, có lần nào cậu thấy hai đứa đã trưởng thành hơn không?",
+      "questionEn": "Looking back, was there a time when you felt we had become more mature?"
     },
     {
       "category": "tinh_cach",
@@ -3664,7 +3696,8 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
       "category": "tinh_cach",
       "level": "sau_sac",
       "question": "Tụi mình nên giữ khoảng riêng bằng cách nào?",
-      "questionEn": "How should we keep private space?"
+      "questionEn": "How should we keep private space?",
+      "duplicateOf": "yv_115"
     },
     {
       "category": "tinh_cach",
@@ -3681,14 +3714,15 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
-      "question": "Lúc tình yêu quen thuộc, điều gì giữ mọi thứ ấm?",
-      "questionEn": "When love is familiar, what keeps things warm?"
+      "question": "Khi đã quen có nhau bên cạnh, điều gì vẫn làm cậu thấy ấm lòng?",
+      "questionEn": "Now that we are used to having each other around, what still warms your heart?"
     },
     {
       "category": "tuong_lai",
       "level": "nhe_nhang",
       "question": "Một kế hoạch nào bị hoãn quá lâu rồi?",
-      "questionEn": "Has a plan been postponed for too long?"
+      "questionEn": "Has a plan been postponed for too long?",
+      "duplicateOf": "yv_068"
     },
     {
       "category": "giao_tiep",
@@ -3705,26 +3739,27 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "tai_chinh",
       "level": "nhe_nhang",
-      "question": "Cậu thấy tiết kiệm mua nhà hay tiết kiệm đi du lịch hợp với hai đứa hơn?",
-      "questionEn": "Do you think saving to buy a house or saving to travel is more suitable for you two?"
+      "question": "Nếu chỉ ưu tiên một khoản tiết kiệm lúc này, cậu chọn để mua nhà hay để đi du lịch?",
+      "questionEn": "If we prioritized one savings goal right now, would you choose a home or a trip?"
     },
     {
       "category": "tinh_cach",
       "level": "sau_sac",
       "question": "Có việc gì hai đứa cứ trì hoãn mãi không?",
-      "questionEn": "Is there anything you two keep putting off?"
+      "questionEn": "Is there anything you two keep putting off?",
+      "duplicateOf": "yv_068"
     },
     {
       "category": "hon_nhan",
       "level": "nhe_nhang",
-      "question": "Nếu sống chung, mình nên xử lý khách đến nhà thế nào?",
-      "questionEn": "If we live together, how should we handle guests coming to our house?"
+      "question": "Nếu sống chung, hai đứa muốn thống nhất thế nào về chuyện mời khách tới nhà?",
+      "questionEn": "If we lived together, what would you like us to agree on about having visitors?"
     },
     {
       "category": "tinh_cach",
-      "level": "nhe_nhang",
-      "question": "Khi đi cùng bạn bè lâu năm, mình nên giữ ranh giới nào?",
-      "questionEn": "When traveling with long-time friends, what boundaries should I keep?"
+      "level": "sau_sac",
+      "question": "Khi đi chơi với bạn lâu năm của một trong hai đứa, có chuyện riêng nào cậu muốn mình giữ lại không kể?",
+      "questionEn": "When we are with either person's longtime friends, is there anything private you would like us to keep to ourselves?"
     },
     {
       "category": "tinh_cach",
@@ -3741,8 +3776,8 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
-      "question": "Tụi mình nên làm gì để bớt quen quá hóa lơ là?",
-      "questionEn": "What should we do to avoid becoming too familiar and neglectful?"
+      "question": "Yêu lâu rồi, hai đứa có thể làm gì để vẫn để ý chăm sóc nhau?",
+      "questionEn": "After being together a long time, what could help us keep paying attention to each other?"
     },
     {
       "category": "tuong_lai",
@@ -3753,8 +3788,8 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
-      "question": "Cậu thấy giữ tài khoản riêng hay có thêm tài khoản chung hợp với hai đứa hơn?",
-      "questionEn": "Do you think keeping separate accounts or having a joint account is more suitable for the two of you?"
+      "question": "Ngoài tài khoản riêng, cậu có muốn hai đứa mở thêm một tài khoản chung không?",
+      "questionEn": "Alongside our own accounts, would you like us to open a joint account?"
     },
     {
       "category": "tinh_cach",
@@ -3765,8 +3800,8 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "gia_dinh",
       "level": "sau_sac",
-      "question": "Khi gia đình hai bên khác nhau, mình nên xử lý ra sao?",
-      "questionEn": "When our families are different, how should we handle them?"
+      "question": "Nếu hai bên gia đình có nếp sinh hoạt khác nhau, hai đứa muốn dung hòa thế nào?",
+      "questionEn": "If our families had different ways of doing things, how would you like us to find a balance?"
     },
     {
       "category": "tinh_cach",
@@ -3789,18 +3824,18 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
-      "question": "Một thay đổi nào của cậu tớ nên theo kịp hơn?",
-      "questionEn": "What is one change of yours that I should keep up with more?"
+      "question": "Gần đây cậu có thay đổi gì mà cậu muốn tớ hiểu rõ hơn không?",
+      "questionEn": "Has something about you changed recently that you would like me to understand better?"
     },
     {
       "category": "tinh_cach",
-      "level": "nhe_nhang",
+      "level": "sau_sac",
       "question": "Khi có bất đồng lớn, điều gì giúp cậu bình tĩnh hơn?",
       "questionEn": "When there is a big disagreement, what helps you calm down?"
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Một góc nhà nào cậu muốn tự tay chuẩn bị?",
       "questionEn": "Which corner of the house do you want to prepare yourself?"
     },
@@ -3825,14 +3860,15 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "qua_khu",
       "level": "nhe_nhang",
-      "question": "Sau nhiều năm, kỷ niệm nào vẫn làm cậu mỉm cười?",
-      "questionEn": "After many years, what memories still make you smile?"
+      "question": "Sau thời gian bên nhau, kỷ niệm nào vẫn làm cậu mỉm cười?",
+      "questionEn": "After our time together, which memory still makes you smile?"
     },
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
       "question": "Lúc cuộc sống bận rộn, mình giữ kết nối bằng việc gì?",
-      "questionEn": "When life is busy, what do we do to stay connected?"
+      "questionEn": "When life is busy, what do we do to stay connected?",
+      "duplicateOf": "yv_145"
     },
     {
       "category": "tinh_cach",
@@ -3843,20 +3879,20 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "tinh_cach",
       "level": "sau_sac",
-      "question": "Khi một người mệt dài ngày, người kia nên làm gì?",
-      "questionEn": "When one person is tired for a long time, what should the other person do?"
+      "question": "Nếu một trong hai mệt mỏi suốt nhiều ngày, người kia có thể giúp từ việc gì?",
+      "questionEn": "If one of us felt worn out for several days, what could the other do to help first?"
     },
     {
       "category": "gia_dinh",
-      "level": "nhe_nhang",
+      "level": "sau_sac",
       "question": "Nếu hai bên nhà có ý kiến khác nhau, mình nên ưu tiên điều gì?",
       "questionEn": "If both families have different opinions, what should I prioritize?"
     },
     {
       "category": "giao_tiep",
       "level": "sau_sac",
-      "question": "Dạo này, tụi mình có đang ít nói chuyện thật hơn không?",
-      "questionEn": "Are we talking less and less these days?"
+      "question": "Dạo này, có chuyện gì cậu thấy hai đứa ít nói thật lòng với nhau hơn trước không?",
+      "questionEn": "Is there anything you feel we have been less open about with each other lately?"
     },
     {
       "category": "tuong_lai",
@@ -3866,19 +3902,20 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "qua_khu",
-      "level": "nhe_nhang",
+      "level": "sau_sac",
       "question": "Mình đã cùng nhau vượt qua chuyện nào đáng nhớ nhất?",
-      "questionEn": "What's the most memorable thing we've gone through together?"
+      "questionEn": "What's the most memorable thing we've gone through together?",
+      "duplicateOf": "yl_010"
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
-      "question": "Cậu thấy nuôi thú cưng hay chưa nuôi vội hợp với hai đứa hơn?",
-      "questionEn": "Do you think having a pet or not having one is more suitable for the two of you?"
+      "level": "nhe_nhang",
+      "question": "Cậu muốn hai đứa nuôi thú cưng bây giờ hay đợi thêm một thời gian?",
+      "questionEn": "Would you like us to have a pet now or wait a little longer?"
     },
     {
       "category": "hon_nhan",
-      "level": "nhe_nhang",
+      "level": "sau_sac",
       "question": "Có thói quen nào nên bỏ trước khi sống chung không?",
       "questionEn": "Are there any habits that should be broken before living together?"
     },
@@ -3890,7 +3927,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tuong_lai",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Một chuyến đi nào có thể giúp tụi mình gần hơn?",
       "questionEn": "What trip can help us get closer?"
     },
@@ -3898,31 +3935,33 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
       "category": "tinh_cach",
       "level": "nhe_nhang",
       "question": "Khi cả hai đều bận, mình nên giữ kết nối bằng việc gì?",
-      "questionEn": "When we're both busy, what should we do to stay connected?"
+      "questionEn": "When we're both busy, what should we do to stay connected?",
+      "duplicateOf": "yv_145"
     },
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
       "question": "Tụi mình nên bảo vệ thời gian riêng cho nhau ra sao?",
-      "questionEn": "How should we protect each other's private time?"
+      "questionEn": "How should we protect each other's private time?",
+      "duplicateOf": "yv_115"
     },
     {
       "category": "qua_khu",
       "level": "sau_sac",
-      "question": "Có ngày nào cậu muốn cảm ơn hai đứa ngày xưa không?",
-      "questionEn": "Is there a day when you want to thank the two of you in the past?"
+      "question": "Nhìn lại lúc mới yêu, cậu muốn cảm ơn hai đứa vì đã làm điều gì?",
+      "questionEn": "Looking back at when we first fell in love, what would you thank us for doing?"
     },
     {
       "category": "hon_nhan",
-      "level": "nhe_nhang",
+      "level": "sau_sac",
       "question": "Khi nói chuyện cưới xin, cậu muốn bắt đầu từ đâu?",
       "questionEn": "When talking about marriage, where do you want to start?"
     },
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
-      "question": "Cậu thấy nghỉ dưỡng xa hay ở nhà nghỉ thật kỹ hợp với hai đứa hơn?",
-      "questionEn": "Do you think vacationing far away or staying at a motel is more suitable for the two of you?"
+      "question": "Nếu có mấy ngày nghỉ, cậu thích hai đứa đi xa hay ở nhà nghỉ ngơi?",
+      "questionEn": "If we had a few days off, would you prefer to travel or rest at home?"
     },
     {
       "category": "tinh_cach",
@@ -3932,31 +3971,33 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "niem_tin",
-      "level": "nhe_nhang",
-      "question": "Một lời hứa nào tụi mình cần giữ thực tế hơn?",
-      "questionEn": "What's a promise we need to keep more realistic?"
+      "level": "sau_sac",
+      "question": "Có lời hứa nào hai đứa cần nghĩ lại cách thực hiện cho thực tế hơn không?",
+      "questionEn": "Is there a promise we need to find a more realistic way to keep?"
     },
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
       "question": "Cậu thích một buổi hẹn quen thuộc hay một trải nghiệm lạ?",
-      "questionEn": "Do you prefer a familiar date or a strange experience?"
+      "questionEn": "Do you prefer a familiar date or a strange experience?",
+      "duplicateOf": "yv_207"
     },
     {
       "category": "tinh_cach",
       "level": "sau_sac",
       "question": "Dạo này, việc gì làm cậu thấy tớ đang đồng hành?",
-      "questionEn": "Lately, what makes you feel like I'm accompanying you?"
+      "questionEn": "Lately, what makes you feel like I'm accompanying you?",
+      "duplicateOf": "yv_181"
     },
     {
       "category": "giao_tiep",
       "level": "nhe_nhang",
-      "question": "Nếu gặp lại phiên bản lúc mới yêu, cậu muốn nói gì?",
-      "questionEn": "If you met the version of yourself when you first fell in love, what would you say?"
+      "question": "Nếu được nói với hai đứa mình hồi mới yêu, cậu muốn nhắn điều gì?",
+      "questionEn": "If you could speak to us when we first fell in love, what would you say?"
     },
     {
       "category": "tinh_cach",
-      "level": "nhe_nhang",
+      "level": "sau_sac",
       "question": "Tụi mình nên xử lý khác biệt tính cách thế nào?",
       "questionEn": "How should we handle personality differences?"
     },
@@ -3974,9 +4015,9 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "gia_dinh",
-      "level": "nhe_nhang",
-      "question": "Khi chăm sóc ba mẹ, cậu cần tớ hỗ trợ việc gì?",
-      "questionEn": "When taking care of your parents, what do you need my help with?"
+      "level": "sau_sac",
+      "question": "Nếu ba mẹ cần chăm sóc, cậu muốn tớ hỗ trợ việc gì?",
+      "questionEn": "If your parents needed care, what would you like me to help with?"
     },
     {
       "category": "tinh_cach",
@@ -3992,9 +4033,9 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "gia_dinh",
-      "level": "nhe_nhang",
-      "question": "Tụi mình nên nói với hai bên nhà bằng cách nào?",
-      "questionEn": "How should we tell both sides of the house?"
+      "level": "sau_sac",
+      "question": "Khi có một quyết định chung ảnh hưởng đến bố mẹ hai bên, tụi mình nên báo với mỗi bên thế nào?",
+      "questionEn": "When a joint decision affects both our families, how should we tell each side?"
     },
     {
       "category": "tinh_cach",
@@ -4005,8 +4046,9 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
-      "question": "Một việc nhỏ nào chứng minh tụi mình đã hiểu nhau hơn trước?",
-      "questionEn": "What's one small thing that proves we understand each other better than before?"
+      "question": "Có việc nhỏ nào làm cậu nhận ra hai đứa đã hiểu nhau hơn trước không?",
+      "questionEn": "Has anything small helped you realize that we understand each other better than before?",
+      "duplicateOf": "yv_050"
     },
     {
       "category": "tinh_cach",
@@ -4017,8 +4059,8 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "tuong_lai",
       "level": "sau_sac",
-      "question": "Một việc trong nhà tương lai cậu không muốn gánh một mình là gì?",
-      "questionEn": "What is one thing in the future that you don't want to handle alone?"
+      "question": "Nếu sau này ở chung, có việc nhà nào cậu muốn hai đứa chia nhau làm?",
+      "questionEn": "If we lived together in the future, is there a household task you would like us to share?"
     },
     {
       "category": "tinh_cach",
@@ -4028,31 +4070,32 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tai_chinh",
-      "level": "nhe_nhang",
+      "level": "sau_sac",
       "question": "Có chuyện gì về tiền bạc mình cứ né vì ngại không?",
       "questionEn": "Is there anything about money that I keep avoiding because I'm embarrassed?"
     },
     {
       "category": "tinh_cach",
       "level": "sau_sac",
-      "question": "Khi tình yêu không còn quá hồi hộp, điều gì vẫn đáng quý?",
-      "questionEn": "When love is no longer so thrilling, what is still precious?"
+      "question": "Khi hai đứa đã quen nhau và bớt hồi hộp như lúc đầu, cậu vẫn quý điều gì nhất?",
+      "questionEn": "Now that being together feels less nerve-racking than at first, what do you still treasure most?"
     },
     {
       "category": "hon_nhan",
       "level": "nhe_nhang",
-      "question": "Cậu thấy chia việc nhà theo lịch hay chia theo việc ai tiện làm hợp với hai đứa hơn?",
-      "questionEn": "Do you think dividing housework according to schedule or according to who is more convenient to do is more suitable for both of you?"
+      "question": "Nếu sống chung, cậu muốn chia việc nhà theo lịch hay theo lúc ai tiện làm?",
+      "questionEn": "If we lived together, would you prefer a housework schedule or doing tasks whenever each person is available?"
     },
     {
       "category": "niem_tin",
-      "level": "nhe_nhang",
+      "level": "sau_sac",
       "question": "Một lời hứa cũ nào mình nên xem lại cho thực tế hơn?",
-      "questionEn": "What old promise should I revisit to make it more realistic?"
+      "questionEn": "What old promise should I revisit to make it more realistic?",
+      "duplicateOf": "yl_053"
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Món ăn nào có thể thành món quen của hai đứa?",
       "questionEn": "What dish can become a familiar dish for the two of you?"
     },
@@ -4065,12 +4108,12 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "gia_dinh",
       "level": "nhe_nhang",
-      "question": "Có điều gì từ gia đình hai bên mình cần chuẩn bị trước không?",
-      "questionEn": "Is there anything from both families that I need to prepare in advance?"
+      "question": "Trước khi tính chuyện cưới, có mong đợi nào từ gia đình hai bên mà cậu muốn mình bàn trước không?",
+      "questionEn": "Before considering marriage, are there expectations from our families that you would like us to discuss?"
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Tụi mình nên giữ ngày hẹn riêng ra sao?",
       "questionEn": "How should we keep our date separate?"
     },
@@ -4082,33 +4125,33 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "nhe_nhang",
+      "level": "sau_sac",
       "question": "Lúc một người xuống tinh thần dài ngày, người kia nên làm gì trước?",
       "questionEn": "When one person is depressed for a long time, what should the other person do first?"
     },
     {
       "category": "tai_chinh",
-      "level": "sau_sac",
-      "question": "Cậu thấy tặng quà kỷ niệm hay cùng làm một trải nghiệm hợp với hai đứa hơn?",
-      "questionEn": "Do you think giving an anniversary gift or doing an experience together is more suitable for the two of you?"
+      "level": "nhe_nhang",
+      "question": "Đến ngày kỷ niệm, cậu thích tặng quà cho nhau hay cùng thử một hoạt động mới?",
+      "questionEn": "For an anniversary, would you prefer exchanging gifts or trying a new activity together?"
     },
     {
       "category": "tinh_cach",
-      "level": "nhe_nhang",
+      "level": "sau_sac",
       "question": "Khi ai đó trong nhà phản đối, mình nên xử lý thế nào?",
       "questionEn": "When someone in the house objects, how should we handle it?"
     },
     {
       "category": "tinh_cach",
       "level": "sau_sac",
-      "question": "Cậu sợ nhất điều gì khi nghĩ đến làm cha mẹ?",
-      "questionEn": "What do you fear most when thinking about becoming a parent?"
+      "question": "Nếu muốn có con, điều gì làm cậu lo nhất khi nghĩ tới việc làm cha mẹ?",
+      "questionEn": "If you wanted children, what would worry you most about becoming a parent?"
     },
     {
       "category": "tinh_cach",
       "level": "sau_sac",
-      "question": "Dạo này, tụi mình nên bớt quen tay ở thói quen nào?",
-      "questionEn": "Lately, what habits should we be less familiar with?"
+      "question": "Có việc gì hai đứa cứ làm theo thói quen đến mức thành qua loa không?",
+      "questionEn": "Is there something we do so automatically that we have stopped giving it enough care?"
     },
     {
       "category": "qua_khu",
@@ -4150,13 +4193,14 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
       "category": "hon_nhan",
       "level": "nhe_nhang",
       "question": "Nếu tính chuyện cưới, điều gì cậu muốn rõ trước?",
-      "questionEn": "If you're thinking about getting married, what do you want to know first?"
+      "questionEn": "If you're thinking about getting married, what do you want to know first?",
+      "duplicateOf": "yl_050"
     },
     {
       "category": "than_mat",
-      "level": "nhe_nhang",
-      "question": "Cậu có điều gì cần được hỏi trước trong sự gần gũi không?",
-      "questionEn": "Do you have anything that needs to be asked first in intimacy?"
+      "level": "sau_sac",
+      "question": "Khi hai đứa gần gũi, có cử chỉ nào cậu muốn tớ hỏi ý cậu trước không?",
+      "questionEn": "When we are close physically, are there gestures you would like me to ask you about first?"
     },
     {
       "category": "niem_tin",
@@ -4167,14 +4211,14 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "than_mat",
       "level": "nhe_nhang",
-      "question": "Dạo này, sự thân mật nào làm cậu thấy gần gũi nhất?",
-      "questionEn": "Lately, which intimacy makes you feel closest?"
+      "question": "Gần đây, có lúc nào hai đứa gần gũi mà cậu thấy gắn bó với tớ hơn không?",
+      "questionEn": "Has a recent moment of intimacy made you feel more connected to me?"
     },
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
-      "question": "Khi có quyết định lớn, mình nên nghe nhau theo thứ tự nào?",
-      "questionEn": "When we have a big decision, in what order should we listen to each other?"
+      "question": "Khi bàn một quyết định lớn, hai đứa nên lần lượt chia sẻ và lắng nghe thế nào?",
+      "questionEn": "When discussing a big decision, how should we take turns sharing and listening?"
     },
     {
       "category": "tinh_cach",
@@ -4196,7 +4240,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Tụi mình nên nghỉ ngơi cùng nhau như thế nào?",
       "questionEn": "How should we rest together?"
     },
@@ -4209,8 +4253,8 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "giao_tiep",
       "level": "sau_sac",
-      "question": "Cậu thấy nói hết chuyện khó hay chọn đúng thời điểm để nói hợp với hai đứa hơn?",
-      "questionEn": "Do you find it difficult to say everything, or is choosing the right time to say it more suitable for both of you?"
+      "question": "Khi có chuyện khó nói, lúc nào cậu thấy hai đứa có thể ngồi xuống và nói hết ý?",
+      "questionEn": "When something is hard to discuss, when would you feel ready for us to sit down and talk it through?"
     },
     {
       "category": "tinh_cach",
@@ -4226,7 +4270,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "giao_tiep",
-      "level": "nhe_nhang",
+      "level": "sau_sac",
       "question": "Một thay đổi nào trong cách cãi nhau làm cậu thấy nhẹ hơn?",
       "questionEn": "What is one change in the way you argue that makes you feel better?"
     },
@@ -4245,14 +4289,14 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
-      "question": "Dạo này, điều gì làm cậu thấy tụi mình cần chậm lại?",
-      "questionEn": "Lately, what makes you feel like we need to slow down?"
+      "question": "Dạo này, điều gì khiến cậu muốn hai đứa bớt vội và dành thêm thời gian cho nhau?",
+      "questionEn": "Has anything lately made you want us to slow down and spend more time together?"
     },
     {
       "category": "tai_chinh",
-      "level": "sau_sac",
-      "question": "Có khoản tiết kiệm nào nên đặt tên rõ ràng hơn không?",
-      "questionEn": "Are there any savings that should be more clearly named?"
+      "level": "nhe_nhang",
+      "question": "Nếu có khoản tiết kiệm chung, cậu muốn dành rõ từng khoản cho mục đích nào?",
+      "questionEn": "If we had shared savings, what purposes would you like us to set money aside for?"
     },
     {
       "category": "tuong_lai",
@@ -4264,7 +4308,8 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
       "category": "tinh_cach",
       "level": "nhe_nhang",
       "question": "Khi hai đứa quá quen nhau, điều gì dễ bị bỏ qua nhất?",
-      "questionEn": "When two people are so familiar with each other, what is the easiest thing to overlook?"
+      "questionEn": "When two people are so familiar with each other, what is the easiest thing to overlook?",
+      "duplicateOf": "yl_020"
     },
     {
       "category": "niem_tin",
@@ -4298,15 +4343,15 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "hon_nhan",
-      "level": "nhe_nhang",
-      "question": "Có điều gì về việc cưới xin làm cậu muốn đơn giản hơn không?",
-      "questionEn": "Is there anything about getting married that makes you want it simpler?"
+      "level": "sau_sac",
+      "question": "Nếu làm đám cưới, cậu muốn giản lược phần nào?",
+      "questionEn": "If we had a wedding, what would you want to keep simpler?"
     },
     {
       "category": "tinh_cach",
       "level": "sau_sac",
-      "question": "Khi công việc đổi hướng, cậu cần tớ bình tĩnh ra sao?",
-      "questionEn": "When things change direction, how calm do you need me to be?"
+      "question": "Nếu công việc của cậu thay đổi, cậu mong tớ phản ứng thế nào để cậu thấy yên tâm?",
+      "questionEn": "If your work changed, how would you like me to respond to help you feel reassured?"
     },
     {
       "category": "tuong_lai",
@@ -4316,13 +4361,13 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "gia_dinh",
-      "level": "nhe_nhang",
+      "level": "sau_sac",
       "question": "Lúc người thân góp ý, tụi mình nên thống nhất phản ứng ra sao?",
       "questionEn": "When relatives give feedback, how should we agree on how to react?"
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Cậu thích sự lãng mạn bất ngờ hay đều đặn?",
       "questionEn": "Do you like sudden or regular romance?"
     },
@@ -4353,14 +4398,15 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "giao_tiep",
       "level": "sau_sac",
-      "question": "Một nỗi lo dài hạn nào cậu muốn chia nhỏ ra để nói?",
-      "questionEn": "What's a long-term worry you'd like to break down and talk about?"
+      "question": "Có chuyện gì về tương lai cậu muốn tụi mình bàn từ từ, từng phần một không?",
+      "questionEn": "Is there anything about the future you would like us to talk through slowly, one part at a time?"
     },
     {
       "category": "giao_tiep",
       "level": "sau_sac",
-      "question": "Dạo này, tụi mình có đang cần nói thật hơn không?",
-      "questionEn": "Do we need to be more truthful these days?"
+      "question": "Có chuyện gì cậu muốn hai đứa trò chuyện thẳng thắn hơn không?",
+      "questionEn": "Is there anything you would like us to talk about more openly?",
+      "duplicateOf": "yl_040"
     },
     {
       "category": "tuong_lai",
@@ -4370,21 +4416,22 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tuong_lai",
-      "level": "nhe_nhang",
+      "level": "sau_sac",
       "question": "Khi kế hoạch tương lai thay đổi, điều gì giúp cậu bớt hoang mang?",
       "questionEn": "When your future plans change, what helps you feel less confused?"
     },
     {
       "category": "gia_dinh",
       "level": "sau_sac",
-      "question": "Cậu thấy ưu tiên gia đình nhỏ hay cân bằng hai bên nhà hợp với hai đứa hơn?",
-      "questionEn": "Do you think prioritizing a small family or balancing both sides of the house is more suitable for the two of you?"
+      "question": "Nếu xây dựng gia đình riêng, cậu muốn cân bằng việc của hai đứa với việc hai bên gia đình thế nào?",
+      "questionEn": "If we built our own household, how would you like us to balance our needs with those of both our families?"
     },
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
       "question": "Sau thời gian bên nhau, cậu thấy mình hiểu nhau hơn ở điểm nào?",
-      "questionEn": "After spending time together, what do you think we understand each other better?"
+      "questionEn": "After spending time together, what do you think we understand each other better?",
+      "duplicateOf": "yv_050"
     },
     {
       "category": "hon_nhan",
@@ -4395,8 +4442,8 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "tinh_cach",
       "level": "sau_sac",
-      "question": "Cậu có điều gì chưa muốn vội không?",
-      "questionEn": "Is there anything you don't want to hurry?"
+      "question": "Trong những kế hoạch hai đứa đang bàn, có việc nào cậu chưa muốn quyết vội không?",
+      "questionEn": "Among our plans, is there anything you do not want to decide too quickly?"
     },
     {
       "category": "gia_dinh",
@@ -4412,15 +4459,15 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Tụi mình nên chăm sóc sức khỏe cùng nhau ra sao?",
       "questionEn": "How should we take care of our health together?"
     },
     {
       "category": "tinh_cach",
       "level": "sau_sac",
-      "question": "Một lần tụi mình chọn nhau dù rất mệt là khi nào?",
-      "questionEn": "When was the one time we chose each other even though we were tired?"
+      "question": "Cậu nhớ lần nào hai đứa vẫn cố ở bên nhau dù đều rất mệt không?",
+      "questionEn": "Do you remember a time when we still made an effort to be there for each other even though we were both exhausted?"
     },
     {
       "category": "giao_tiep",
@@ -4443,12 +4490,12 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
-      "question": "Một việc thực tế nào cần giải quyết trước khi nghĩ xa hơn?",
-      "questionEn": "What is one practical thing that needs to be resolved before thinking further?"
+      "question": "Trước khi tính tiếp những kế hoạch lâu dài, cậu muốn hai đứa giải quyết việc thực tế nào?",
+      "questionEn": "Before making further long-term plans, what practical matter would you like us to sort out?"
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Một trải nghiệm nào cậu muốn thử trước khi quá bận?",
       "questionEn": "What's one experience you want to try before you get too busy?"
     },
@@ -4484,7 +4531,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Cậu có muốn giữ một ngày riêng cho hai đứa trong dịp lễ không?",
       "questionEn": "Do you want to keep a separate day for the two of you during the holidays?"
     },
@@ -4496,7 +4543,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tuong_lai",
-      "level": "nhe_nhang",
+      "level": "sau_sac",
       "question": "Khi một người muốn đi xa vì công việc, mình nên tính gì trước?",
       "questionEn": "When a person wants to go away for work, what should he think about first?"
     },
@@ -4509,8 +4556,8 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "tuong_lai",
       "level": "nhe_nhang",
-      "question": "Dạo này, tụi mình cần một chuyến đi hay một buổi nghỉ thật sự?",
-      "questionEn": "These days, do we need a trip or a real vacation?"
+      "question": "Dạo này, cậu muốn hai đứa đi đâu đó để đổi không khí hay dành một ngày nghỉ ở nhà?",
+      "questionEn": "Lately, would you prefer a change of scenery or a day resting at home together?"
     },
     {
       "category": "tai_chinh",
@@ -4545,12 +4592,12 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "tuong_lai",
       "level": "nhe_nhang",
-      "question": "Cậu thấy lên kế hoạch 5 năm hay đi từng bước một hợp với hai đứa hơn?",
-      "questionEn": "Do you think it's better for you two to have a 5-year plan or to go step by step?"
+      "question": "Cậu muốn vạch trước mục tiêu cho 5 năm tới hay chỉ thống nhất việc gần nhất cần làm?",
+      "questionEn": "Would you like to outline our goals for the next five years or just agree on the next step?"
     },
     {
       "category": "qua_khu",
-      "level": "nhe_nhang",
+      "level": "sau_sac",
       "question": "Có chuyện cũ nào mình nên khép lại hẳn để đi tiếp không?",
       "questionEn": "Is there any old story that I should completely close and move on?"
     },
@@ -4558,13 +4605,14 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
       "category": "tinh_cach",
       "level": "sau_sac",
       "question": "Dạo này, điều gì làm cậu thấy tụi mình đang đi đúng hướng?",
-      "questionEn": "Lately, what makes you feel like we're on the right track?"
+      "questionEn": "Lately, what makes you feel like we're on the right track?",
+      "duplicateOf": "yv_140"
     },
     {
       "category": "hon_nhan",
       "level": "nhe_nhang",
-      "question": "Một việc nhà tương lai nào mình nên tập chia từ bây giờ?",
-      "questionEn": "What future housework should I learn to divide from now on?"
+      "question": "Nếu sau này ở chung, cậu muốn hai đứa tập chia việc nhà nào từ bây giờ?",
+      "questionEn": "If we lived together in the future, which household task would you like us to start sharing now?"
     },
     {
       "category": "tinh_cach",
@@ -4575,8 +4623,8 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "hon_nhan",
       "level": "sau_sac",
-      "question": "Khi bàn chuyện con cái, mình nên bắt đầu từ giá trị nào?",
-      "questionEn": "When discussing children, what values ​​should we start with?"
+      "question": "Nếu cả hai muốn có con, điều gì trong cách nuôi dạy con cậu muốn thống nhất từ đầu?",
+      "questionEn": "If we both wanted children, what would you like us to agree on about raising them from the start?"
     },
     {
       "category": "tinh_cach",
@@ -4587,8 +4635,8 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
-      "question": "Một khoảnh khắc nào khiến cậu nghĩ mình có thể đi rất xa?",
-      "questionEn": "What was one moment that made you think you could go very far?"
+      "question": "Có lúc nào cậu nhận ra hai đứa có thể gắn bó lâu dài không?",
+      "questionEn": "Was there a moment when you realized we could build a lasting relationship?"
     },
     {
       "category": "tuong_lai",
@@ -4605,8 +4653,8 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "niem_tin",
       "level": "sau_sac",
-      "question": "Bạn bè riêng của mỗi người nên được tôn trọng ra sao?",
-      "questionEn": "How should each person's personal friends be respected?"
+      "question": "Hai đứa có thể làm gì để mỗi người vẫn giữ được tình bạn riêng?",
+      "questionEn": "What could we do to help each of us keep our own friendships?"
     },
     {
       "category": "tinh_cach",
@@ -4628,7 +4676,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Dạo này, tụi mình nên làm mới cuộc hẹn bằng cách nào đơn giản?",
       "questionEn": "These days, what simple way should we renew our appointment?"
     },
@@ -4653,8 +4701,8 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "giao_tiep",
       "level": "sau_sac",
-      "question": "Mình nên bảo vệ nhau trước những câu hỏi khó như thế nào?",
-      "questionEn": "How should we protect each other from difficult questions?"
+      "question": "Nếu có ai hỏi chuyện riêng khiến một trong hai khó xử, mình nên đỡ lời cho nhau thế nào?",
+      "questionEn": "If someone asks a private question that makes one of us uncomfortable, how should we help each other respond?"
     },
     {
       "category": "tinh_cach",
@@ -4664,19 +4712,19 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "giao_tiep",
-      "level": "sau_sac",
-      "question": "Cậu muốn tớ gửi hình, gọi video hay nhắn ngắn?",
-      "questionEn": "Do you want me to send a picture, video call or short message?"
+      "level": "nhe_nhang",
+      "question": "Khi hai đứa ở xa nhau, cậu thích tớ gửi ảnh, gọi video hay nhắn một tin ngắn?",
+      "questionEn": "When we are apart, do you prefer me to send photos, video call, or send a short message?"
     },
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
-      "question": "Mình nên chọn đổi thành phố sống hay ở lại nơi quen thuộc?",
-      "questionEn": "Should I choose to change cities or stay in a familiar place?"
+      "question": "Cậu muốn chuyển tới một thành phố khác hay tiếp tục ở nơi hai đứa đã quen?",
+      "questionEn": "Would you like to move to another city or stay somewhere familiar?"
     },
     {
       "category": "tai_chinh",
-      "level": "nhe_nhang",
+      "level": "sau_sac",
       "question": "Mình nên bàn chuyện tiền chung ra sao cho dễ chịu?",
       "questionEn": "How should we discuss money together comfortably?"
     },
@@ -4700,9 +4748,9 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tai_chinh",
-      "level": "sau_sac",
-      "question": "Mình nên xử lý quà cáp cho gia đình hai bên thế nào?",
-      "questionEn": "How should I handle gifts for both families?"
+      "level": "nhe_nhang",
+      "question": "Đến dịp lễ, hai đứa nên bàn chuyện mua quà cho gia đình hai bên thế nào?",
+      "questionEn": "For special occasions, how should we discuss buying gifts for both our families?"
     },
     {
       "category": "tinh_cach",
@@ -4713,20 +4761,22 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
-      "question": "Cậu thấy ở căn hộ nhỏ hay ở nhà rộng hơn nhưng xa hợp với hai đứa hơn?",
-      "questionEn": "Do you think a small apartment or a larger house that's far away is better for the two of you?"
+      "question": "Nếu phải chọn, cậu thích một căn hộ nhỏ gần chỗ làm hay nhà rộng hơn nhưng đi làm xa?",
+      "questionEn": "If we had to choose, would you prefer a small apartment near work or a bigger home with a longer commute?"
     },
     {
       "category": "giao_tiep",
       "level": "sau_sac",
       "question": "Có khoản chi nào mình cần nói trước với nhau không?",
-      "questionEn": "Are there any expenses we need to discuss in advance?"
+      "questionEn": "Are there any expenses we need to discuss in advance?",
+      "duplicateOf": "yl_064"
     },
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
       "question": "Điều gì làm cậu thấy tình yêu vẫn mới?",
-      "questionEn": "What makes you feel like love is still new?"
+      "questionEn": "What makes you feel like love is still new?",
+      "duplicateOf": "yl_006"
     },
     {
       "category": "giao_tiep",
@@ -4742,7 +4792,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tai_chinh",
-      "level": "nhe_nhang",
+      "level": "sau_sac",
       "question": "Cậu có muốn có quỹ giúp đỡ gia đình không?",
       "questionEn": "Do you want a fund to help your family?"
     },
@@ -4754,9 +4804,9 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "gia_dinh",
-      "level": "sau_sac",
-      "question": "Chăm sóc ba mẹ nên bắt đầu bằng việc thực tế nào?",
-      "questionEn": "Taking care of parents should start with what practical things?"
+      "level": "nhe_nhang",
+      "question": "Nếu ba mẹ cần chăm sóc, việc thực tế đầu tiên hai đứa có thể làm là gì?",
+      "questionEn": "If our parents needed care, what is the first practical thing we could do?"
     },
     {
       "category": "tai_chinh",
@@ -4790,39 +4840,39 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
-      "question": "Một năm lý tưởng của hai đứa có những điểm mốc nào?",
-      "questionEn": "What are the milestones in an ideal year for the two of you?"
+      "level": "nhe_nhang",
+      "question": "Nếu hình dung một năm vui vẻ bên nhau, cậu muốn hai đứa có những dịp hoặc trải nghiệm nào?",
+      "questionEn": "When you imagine a happy year together, what occasions or experiences would you like us to have?"
     },
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
-      "question": "Về lâu dài, cậu nghiêng về gặp bạn bè chung hay giữ bạn bè riêng?",
-      "questionEn": "In the long run, are you more inclined to meet mutual friends or keep your own friends?"
+      "question": "Cậu muốn cân bằng thế nào giữa những buổi gặp bạn chung và thời gian với bạn riêng?",
+      "questionEn": "How would you like us to balance time with mutual friends and time with our own friends?"
     },
     {
       "category": "tai_chinh",
       "level": "nhe_nhang",
-      "question": "Khi một người muốn mua đồ lớn, người kia nên biết gì?",
-      "questionEn": "When one person wants to make a big purchase, what should the other person know?"
+      "question": "Nếu một người định mua món đồ tốn nhiều tiền, người kia nên được biết trước những gì?",
+      "questionEn": "If one of us planned an expensive purchase, what should the other know beforehand?"
     },
     {
       "category": "qua_khu",
-      "level": "sau_sac",
-      "question": "Có kỷ niệm nào cậu muốn hai đứa làm lại?",
-      "questionEn": "Is there any memory you want the two of you to recreate?"
+      "level": "nhe_nhang",
+      "question": "Có việc gì hai đứa từng làm cùng nhau mà cậu muốn làm lại không?",
+      "questionEn": "Is there something we once did together that you would like to do again?"
     },
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
-      "question": "Cậu muốn tớ làm gì để cậu không phải đoán?",
-      "questionEn": "What do you want me to do so you don't have to guess?"
+      "question": "Có chuyện gì cậu muốn tớ nói rõ hơn thay vì để cậu tự đoán tớ nghĩ gì?",
+      "questionEn": "Is there anything you would like me to explain more clearly instead of leaving you to guess what I think?"
     },
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
-      "question": "Cậu muốn nhà chung ưu tiên bếp, phòng ngủ hay góc làm việc?",
-      "questionEn": "Do you want a shared house to prioritize the kitchen, bedroom or work corner?"
+      "question": "Nếu có chỗ ở chung, cậu muốn ưu tiên sắp xếp bếp, phòng ngủ hay góc làm việc?",
+      "questionEn": "If we had a shared home, would you prioritize arranging the kitchen, bedroom, or workspace?"
     },
     {
       "category": "tai_chinh",
@@ -4839,14 +4889,14 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
-      "question": "Mình nên chọn làm việc cùng phòng hay mỗi người có góc riêng?",
-      "questionEn": "Should I choose to work in the same room or do we each have our own corner?"
+      "question": "Nếu sống chung, cậu thích hai đứa làm việc cùng phòng hay mỗi người có góc riêng?",
+      "questionEn": "If we lived together, would you like us to work in the same room or have separate spaces?"
     },
     {
       "category": "tai_chinh",
-      "level": "sau_sac",
-      "question": "Cậu có muốn tụi mình ghi lại chi tiêu chung không?",
-      "questionEn": "Do you want us to record joint expenses?"
+      "level": "nhe_nhang",
+      "question": "Nếu có chi tiêu chung, cậu có muốn hai đứa ghi lại các khoản đó không?",
+      "questionEn": "If we had shared expenses, would you like us to keep a record of them?"
     },
     {
       "category": "tinh_cach",
@@ -4862,31 +4912,31 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Một món đồ đầu tiên cho nhà chung nên là gì?",
       "questionEn": "What should be the first item for a shared home?"
     },
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
-      "question": "Cậu muốn giữ minh bạch khoản vay như thế nào?",
-      "questionEn": "How do you want to keep the loan transparent?"
+      "question": "Nếu một trong hai có khoản vay, cậu muốn hai đứa chia sẻ với nhau những thông tin gì?",
+      "questionEn": "If either of us had a loan, what information would you like us to share with each other?"
     },
     {
       "category": "giao_tiep",
       "level": "nhe_nhang",
-      "question": "Mình nên nói về tuổi già bằng câu hỏi nào dễ chịu?",
-      "questionEn": "What pleasant question should I use to talk about old age?"
+      "question": "Khi nghĩ tới lúc hai đứa già đi, có chuyện gì cậu muốn bàn với tớ trước?",
+      "questionEn": "When you imagine us growing older, what would you like to discuss with me first?"
     },
     {
       "category": "than_mat",
-      "level": "sau_sac",
-      "question": "Cậu thấy giữ thói quen ôm mỗi ngày hay không ép nếu một người mệt hợp với hai đứa hơn?",
-      "questionEn": "Do you think keeping the habit of hugging every day or not forcing it if one person is tired is more suitable for the two of you?"
+      "level": "nhe_nhang",
+      "question": "Cậu muốn hai đứa giữ thói quen ôm nhau thế nào để cả hai vẫn thấy thoải mái, kể cả lúc mệt?",
+      "questionEn": "How could we keep a habit of hugging while making sure we both feel comfortable, including when we are tired?"
     },
     {
       "category": "tai_chinh",
-      "level": "nhe_nhang",
+      "level": "sau_sac",
       "question": "Mình nên xử lý nợ cũ như thế nào nếu có?",
       "questionEn": "How should I handle old debt, if any?"
     },
@@ -4922,45 +4972,45 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "nhe_nhang",
+      "level": "sau_sac",
       "question": "Nếu phải chọn, cậu muốn giải quyết mâu thuẫn trong ngày hay cho nhau thời gian nghỉ?",
       "questionEn": "If you had to choose, would you rather resolve the day's conflicts or give each other time off?"
     },
     {
       "category": "tai_chinh",
       "level": "nhe_nhang",
-      "question": "Cậu muốn tớ rõ ràng điều gì về thu nhập?",
-      "questionEn": "What do you want me to clarify about income?"
+      "question": "Có điều gì về thu nhập của tớ mà cậu muốn tớ nói rõ hơn không?",
+      "questionEn": "Is there anything about my income you would like me to explain more clearly?"
     },
     {
       "category": "qua_khu",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Ngày kỷ niệm nên đơn giản hay có điểm nhấn?",
       "questionEn": "Should an anniversary be simple or have a highlight?"
     },
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
-      "question": "Cậu muốn tụi mình nhắc nhau yêu nhẹ nhàng hơn bằng cách nào?",
-      "questionEn": "How do you want us to remind each other to love more gently?"
+      "question": "Hai đứa có thể nhắc nhau thế nào để cư xử nhẹ nhàng hơn khi yêu lâu?",
+      "questionEn": "How could we remind each other to treat one another gently after being together a long time?"
     },
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
-      "question": "Mình nên giữ nhà sạch theo tiêu chuẩn nào?",
-      "questionEn": "To what standard should I keep my house clean?"
+      "question": "Nếu sống chung, cậu muốn nhà cửa sạch sẽ, gọn gàng đến mức nào?",
+      "questionEn": "If we lived together, how clean and tidy would you like our home to be?"
     },
     {
       "category": "tuong_lai",
       "level": "sau_sac",
-      "question": "Cậu muốn kế hoạch dự phòng của hai đứa gồm những gì?",
-      "questionEn": "What do you want your backup plan to include?"
+      "question": "Cậu muốn hai đứa chuẩn bị phương án dự phòng cho những tình huống nào?",
+      "questionEn": "What situations would you like us to have a backup plan for?"
     },
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
-      "question": "Điều gì làm cậu thấy tình yêu lâu năm vẫn đáng mong?",
-      "questionEn": "What makes you think long-term love is still desirable?"
+      "question": "Điều gì khiến cậu vẫn háo hức khi nghĩ đến những năm sắp tới của hai đứa?",
+      "questionEn": "What makes you look forward to our coming years together?"
     },
     {
       "category": "qua_khu",
@@ -4988,25 +5038,25 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Cậu khó chịu nhất với kiểu bừa bộn nào?",
       "questionEn": "What type of mess are you most uncomfortable with?"
     },
     {
       "category": "tai_chinh",
       "level": "nhe_nhang",
-      "question": "Mình nên bảo hiểm, tiết kiệm hay học thêm trước?",
-      "questionEn": "Should I insure, save or learn more first?"
+      "question": "Nếu chỉ có một khoản dư, cậu muốn ưu tiên mua bảo hiểm, để dành hay dành tiền học thêm?",
+      "questionEn": "If we had some money left over, would you prioritize insurance, savings, or further learning?"
     },
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
-      "question": "Mình nên điều chỉnh điều gì ngay từ bây giờ?",
-      "questionEn": "What should I adjust now?"
+      "question": "Trong cuộc sống chung của hai đứa, có điều gì cậu muốn điều chỉnh ngay từ bây giờ?",
+      "questionEn": "Is there anything in our life together you would like to change starting now?"
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Mình nên chọn đi khám sức khỏe cùng nhau hay tự theo lịch cá nhân?",
       "questionEn": "Should I choose to go for a health check-up together or follow my own individual schedule?"
     },
@@ -5024,21 +5074,21 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Cậu muốn tìm trải nghiệm mới nào cho hai đứa?",
       "questionEn": "What new experiences do you want to find for the two of you?"
     },
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
-      "question": "Cậu muốn chia việc giặt đồ, rửa bát và dọn dẹp ra sao?",
-      "questionEn": "How do you want to divide the laundry, dishes, and cleaning?"
+      "question": "Nếu sống chung, cậu muốn chia việc giặt đồ, rửa bát và dọn dẹp ra sao?",
+      "questionEn": "If we lived together, how would you like to share laundry, washing dishes, and cleaning?"
     },
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
-      "question": "Cậu muốn chăm sóc sức khỏe tinh thần bằng cách nào?",
-      "questionEn": "How do you want to take care of your mental health?"
+      "question": "Cậu muốn chăm sóc sức khỏe tinh thần của mình bằng cách nào?",
+      "questionEn": "How would you like to look after your mental well-being?"
     },
     {
       "category": "tinh_cach",
@@ -5049,8 +5099,8 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
-      "question": "Cậu thấy cùng học nấu ăn hay mỗi người phụ trách món mạnh hợp với hai đứa hơn?",
-      "questionEn": "Do you think learning to cook together or each person being in charge of the dishes is more suitable for the two of you?"
+      "question": "Nếu nấu ăn cùng nhau, cậu thích thử món mới hay mỗi đứa nấu món mình làm ngon nhất?",
+      "questionEn": "If we cooked together, would you prefer trying a new dish or each making something we cook well?"
     },
     {
       "category": "tai_chinh",
@@ -5061,8 +5111,8 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "tinh_cach",
       "level": "sau_sac",
-      "question": "Sau nhiều năm, điều gì ở tớ vẫn làm cậu thích?",
-      "questionEn": "After many years, what is it about me that still makes you like it?"
+      "question": "Sau thời gian bên nhau, điều gì ở tớ vẫn khiến cậu thích?",
+      "questionEn": "After our time together, what do you still find appealing about me?"
     },
     {
       "category": "tinh_cach",
@@ -5072,9 +5122,9 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "hon_nhan",
-      "level": "nhe_nhang",
-      "question": "Mình nên làm gì nếu một người lười việc nhà hơn?",
-      "questionEn": "What should I do if one person is more lazy about housework?"
+      "level": "sau_sac",
+      "question": "Nếu sống chung mà một người làm ít việc nhà hơn, mình nên bàn lại thế nào?",
+      "questionEn": "If we lived together and one person did less housework, how should we discuss it?"
     },
     {
       "category": "tinh_cach",
@@ -5091,8 +5141,8 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "tai_chinh",
       "level": "sau_sac",
-      "question": "Nếu phải chọn, cậu muốn dành tiền cho trải nghiệm hay dành tiền cho an toàn?",
-      "questionEn": "If you had to choose, would you rather spend money on experience or money on safety?"
+      "question": "Nếu phải ưu tiên một khoản lúc này, cậu muốn dành tiền cho một trải nghiệm chung hay để phòng lúc cần?",
+      "questionEn": "If we had to prioritize right now, would you prefer spending on a shared experience or saving for an unexpected need?"
     },
     {
       "category": "tai_chinh",
@@ -5103,8 +5153,8 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
-      "question": "Cậu thấy cậu đã thay đổi thế nào từ khi yêu tớ?",
-      "questionEn": "Do you see how you have changed since you fell in love with me?"
+      "question": "Từ khi yêu tớ, cậu thấy mình thay đổi thế nào?",
+      "questionEn": "How do you feel you have changed since being with me?"
     },
     {
       "category": "tinh_cach",
@@ -5114,13 +5164,13 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
-      "question": "Cậu muốn có ngày tổng dọn nhà chung không?",
-      "questionEn": "Do you want to have a general house cleaning day?"
+      "level": "nhe_nhang",
+      "question": "Nếu sống chung, cậu có muốn có một ngày hai đứa cùng tổng dọn nhà không?",
+      "questionEn": "If we lived together, would you like a day when we both give the home a thorough clean?"
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Cậu muốn tớ nhắc nghỉ bằng câu nào để không khó chịu?",
       "questionEn": "What do you want me to say to remind you to rest so you don't get upset?"
     },
@@ -5133,14 +5183,15 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "tinh_cach",
       "level": "sau_sac",
-      "question": "Về lâu dài, cậu nghiêng về bàn việc lớn mỗi tháng hay bàn khi có vấn đề?",
-      "questionEn": "In the long run, are you more inclined to discuss big things every month or when there are problems?"
+      "question": "Cậu có muốn mỗi tháng dành một buổi bàn việc lớn hay muốn trao đổi khi có việc cần quyết?",
+      "questionEn": "Would you like a monthly conversation about big decisions or to talk whenever something needs deciding?"
     },
     {
       "category": "hon_nhan",
       "level": "sau_sac",
       "question": "Nếu sống chung, cậu sợ nhất điều gì?",
-      "questionEn": "If you live together, what are you most afraid of?"
+      "questionEn": "If you live together, what are you most afraid of?",
+      "duplicateOf": "yl_004"
     },
     {
       "category": "tinh_cach",
@@ -5150,15 +5201,15 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tuong_lai",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Một chuyến đi dài của hai đứa cần chuẩn bị gì?",
       "questionEn": "What do you need to prepare for a long trip?"
     },
     {
       "category": "tinh_cach",
       "level": "sau_sac",
-      "question": "Khi sống gần nhau, cậu sợ mất tự do ở điểm nào?",
-      "questionEn": "When living close together, at what point are you afraid of losing your freedom?"
+      "question": "Nếu sống gần nhau hơn, cậu muốn giữ khoảng riêng nào cho mình?",
+      "questionEn": "If we lived closer to each other, what personal space would you want to keep?"
     },
     {
       "category": "tinh_cach",
@@ -5174,21 +5225,22 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "nhe_nhang",
+      "level": "sau_sac",
       "question": "Mình nên chọn giữ mật khẩu riêng hay chia sẻ khi cần?",
       "questionEn": "Should I choose to keep my password private or share it when needed?"
     },
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
-      "question": "Khi ở chung, chuyện bếp núc nên chia thế nào?",
-      "questionEn": "When living together, how should cooking matters be divided?"
+      "question": "Nếu ở chung, mình nên chia những việc bếp núc như đi chợ, chuẩn bị và dọn bếp thế nào?",
+      "questionEn": "If we lived together, how should we share kitchen tasks such as shopping, preparation, and cleaning up?"
     },
     {
       "category": "qua_khu",
       "level": "sau_sac",
       "question": "Điều gì hai đứa từng vượt qua khiến cậu nhớ nhất?",
-      "questionEn": "What do you remember the most that the two of you went through?"
+      "questionEn": "What do you remember the most that the two of you went through?",
+      "duplicateOf": "yl_010"
     },
     {
       "category": "tinh_cach",
@@ -5200,13 +5252,15 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
       "category": "tinh_cach",
       "level": "nhe_nhang",
       "question": "Mình nên giữ thời gian riêng hằng tuần ra sao?",
-      "questionEn": "How should I keep personal time each week?"
+      "questionEn": "How should I keep personal time each week?",
+      "duplicateOf": "yv_115"
     },
     {
       "category": "giao_tiep",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Nếu tớ ốm, cậu muốn tớ nói rõ nhu cầu nào?",
-      "questionEn": "If I'm sick, what needs do you want me to clearly state?"
+      "questionEn": "If I'm sick, what needs do you want me to clearly state?",
+      "duplicateOf": "yv_286"
     },
     {
       "category": "tinh_cach",
@@ -5222,13 +5276,13 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
-      "question": "Cậu muốn nhà chung gọn đến mức nào?",
-      "questionEn": "How compact do you want your house to be?"
+      "level": "nhe_nhang",
+      "question": "Nếu có chỗ ở chung, cậu muốn nhà gọn gàng đến mức nào?",
+      "questionEn": "If we had a shared home, how tidy would you like it to be?"
     },
     {
       "category": "qua_khu",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Có hiểu lầm nào cũ mà giờ nghĩ lại thấy buồn cười không?",
       "questionEn": "Are there any old misunderstandings that you now think about and find funny?"
     },
@@ -5240,15 +5294,15 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
-      "question": "Cậu có muốn có phòng hoặc góc riêng không?",
-      "questionEn": "Do you want your own room or corner?"
+      "level": "nhe_nhang",
+      "question": "Nếu sống chung, cậu có muốn có phòng hoặc góc riêng không?",
+      "questionEn": "If we lived together, would you like a room or corner of your own?"
     },
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
-      "question": "Mình nên có hộp thuốc hoặc đồ dự phòng ở nhà không?",
-      "questionEn": "Should I have a medicine box or extra supplies at home?"
+      "question": "Nếu sống chung, cậu có muốn chuẩn bị hộp thuốc và vài món đồ dự phòng trong nhà không?",
+      "questionEn": "If we lived together, would you like us to keep a first-aid kit and some spare supplies at home?"
     },
     {
       "category": "tinh_cach",
@@ -5259,14 +5313,14 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "tinh_cach",
       "level": "sau_sac",
-      "question": "Nếu phải chọn, cậu muốn làm việc xa một thời gian hay chỉ chọn gần nhau?",
-      "questionEn": "If you had to choose, would you like to work far away for a while or just choose to be close together?"
+      "question": "Nếu có cơ hội làm việc xa nhà một thời gian, cậu muốn cân nhắc nó hay ưu tiên việc giúp hai đứa ở gần nhau?",
+      "questionEn": "If you had an opportunity to work away for a while, would you consider it or prioritize work that lets us stay close?"
     },
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
-      "question": "Mình nên chia việc nấu ăn ra sao?",
-      "questionEn": "How should I divide the cooking?"
+      "question": "Nếu sống chung, cậu muốn hai đứa chia việc nấu ăn ra sao?",
+      "questionEn": "If we lived together, how would you like us to share the cooking?"
     },
     {
       "category": "giao_tiep",
@@ -5276,7 +5330,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "giao_tiep",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Cậu muốn tớ hỏi điều gì thường xuyên hơn?",
       "questionEn": "What do you want me to ask more often?"
     },
@@ -5295,20 +5349,21 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "tuong_lai",
       "level": "sau_sac",
-      "question": "Cậu muốn tớ hiểu điều gì về áp lực tương lai của cậu?",
-      "questionEn": "What do you want me to understand about your future pressure?"
+      "question": "Khi nghĩ đến tương lai, có áp lực nào cậu đang mang mà cậu muốn tớ hiểu rõ hơn?",
+      "questionEn": "When you think about the future, is there a pressure you are carrying that you would like me to understand better?"
+    },
+    {
+      "category": "tinh_cach",
+      "level": "sau_sac",
+      "question": "Nếu cả hai muốn có con, cậu muốn chia việc chăm con theo lịch hay tùy sức mỗi người?",
+      "questionEn": "If we both wanted children, would you prefer a childcare schedule or sharing tasks according to each person's energy?"
     },
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
-      "question": "Về lâu dài, cậu nghiêng về chăm con theo lịch hay linh hoạt theo sức của mỗi người?",
-      "questionEn": "In the long run, do you prefer taking care of your children according to a schedule or being flexible according to each person's strengths?"
-    },
-    {
-      "category": "tinh_cach",
-      "level": "nhe_nhang",
-      "question": "Cậu có muốn mỗi người có một góc riêng trong nhà không?",
-      "questionEn": "Do you want each person to have their own corner in the house?"
+      "question": "Nếu sống chung, cậu có muốn mỗi người có một góc riêng trong nhà không?",
+      "questionEn": "If we lived together, would you like each of us to have a corner of our own?",
+      "duplicateOf": "yl_271"
     },
     {
       "category": "tinh_cach",
@@ -5325,12 +5380,12 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "niem_tin",
       "level": "nhe_nhang",
-      "question": "Cậu muốn tụi mình tin nhau bằng nguyên tắc nào?",
-      "questionEn": "What principles do you want us to trust each other with?"
+      "question": "Có việc nào cậu muốn cả hai cùng làm để dễ tin nhau hơn không?",
+      "questionEn": "Is there something you would like us both to do to help us trust each other?"
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Một thói quen xấu nào hai đứa nên giảm dần?",
       "questionEn": "What is a bad habit that the two of you should gradually reduce?"
     },
@@ -5343,26 +5398,26 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "gia_dinh",
       "level": "nhe_nhang",
-      "question": "Mình nên nói chuyện gia đình định kỳ hay nói tự nhiên khi ăn?",
-      "questionEn": "Should I talk to my family periodically or talk naturally while eating?"
+      "question": "Về những việc trong gia đình hai đứa, cậu muốn dành riêng một buổi để bàn hay nói lúc ăn cơm khi có chuyện cần?",
+      "questionEn": "Would you like to set aside a time to discuss household matters or talk over meals when something comes up?"
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Điều gì làm cậu thấy một nơi giống nhà?",
       "questionEn": "What makes a place feel like home to you?"
     },
     {
       "category": "giao_tiep",
       "level": "nhe_nhang",
-      "question": "Khi tranh luận, cậu muốn tớ dừng ở đâu?",
-      "questionEn": "When arguing, where do you want me to stop?"
+      "question": "Khi tranh luận, dấu hiệu nào cho cậu biết hai đứa nên tạm dừng?",
+      "questionEn": "During an argument, what signs tell you that we should pause?"
     },
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
-      "question": "Nếu một ngày tình cảm chùng xuống, mình nên bắt đầu lại thế nào?",
-      "questionEn": "If one day my feelings sag, how should I start again?"
+      "question": "Nếu có lúc hai đứa thấy xa cách, cậu muốn bắt đầu gần nhau lại bằng việc gì?",
+      "questionEn": "If we felt distant, what would you like us to do first to reconnect?"
     },
     {
       "category": "tinh_cach",
@@ -5380,11 +5435,12 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
       "category": "tinh_cach",
       "level": "nhe_nhang",
       "question": "Cậu muốn tụi mình bắt đầu lại từ điều gì khi thấy xa nhau?",
-      "questionEn": "What do you want us to start over when we feel far apart?"
+      "questionEn": "What do you want us to start over when we feel far apart?",
+      "duplicateOf": "yl_291"
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Cậu thấy chọn nơi sống yên tĩnh hay chọn nơi nhiều tiện ích hợp với hai đứa hơn?",
       "questionEn": "Do you think choosing a quiet place to live or choosing a place with many amenities is more suitable for the two of you?"
     },
@@ -5415,8 +5471,8 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
-      "question": "Mình nên giữ bữa ăn chung vì sức khỏe hay vì kết nối?",
-      "questionEn": "Should I keep meals together for health or connection?"
+      "question": "Nếu sống chung, bữa ăn cùng nhau có ý nghĩa thế nào với cậu?",
+      "questionEn": "If we lived together, what would sharing meals mean to you?"
     }
   ],
   "da_cuoi": [
@@ -5429,8 +5485,8 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "hon_nhan",
       "level": "nhe_nhang",
-      "question": "Việc giặt đồ nào nhà mình cứ để dồn?",
-      "questionEn": "Which laundry should we leave behind at home?"
+      "question": "Nhà mình thường để quần áo dồn đến lúc nào mới giặt?",
+      "questionEn": "How long do we tend to let laundry pile up before washing it?"
     },
     {
       "category": "hon_nhan",
@@ -5440,7 +5496,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Bữa sáng vội vàng nào vẫn làm cậu vui?",
       "questionEn": "Which quick breakfast still makes you happy?"
     },
@@ -5452,21 +5508,22 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tai_chinh",
-      "level": "nhe_nhang",
+      "level": "sau_sac",
       "question": "Nhà mình nên làm gì khi cả hai đều căng vì tiền?",
       "questionEn": "What should my family do when both of us are stressed about money?"
     },
     {
       "category": "gia_dinh",
-      "level": "sau_sac",
-      "question": "Có thói quen nào của nhà cậu mình nên học theo không?",
-      "questionEn": "Is there any family habit I should follow?"
+      "level": "nhe_nhang",
+      "question": "Gia đình cậu có thói quen nào mà cậu muốn hai vợ chồng mình học theo không?",
+      "questionEn": "Is there a habit from your family that you would like us to learn from?"
     },
     {
       "category": "hon_nhan",
       "level": "nhe_nhang",
-      "question": "Từ ngày cưới nhau, điều gì làm cậu biết ơn nhất?",
-      "questionEn": "Since the day you got married, what are you most grateful for?"
+      "question": "Từ ngày cưới nhau, điều gì làm cậu thấy biết ơn nhất?",
+      "questionEn": "What have you felt most grateful for since we got married?",
+      "duplicateOf": "yl_062"
     },
     {
       "category": "hon_nhan",
@@ -5476,7 +5533,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Có góc nào trong nhà cứ làm cậu khó chịu không?",
       "questionEn": "Is there a corner in the house that keeps making you uncomfortable?"
     },
@@ -5488,21 +5545,21 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "hon_nhan",
-      "level": "nhe_nhang",
+      "level": "sau_sac",
       "question": "Có việc nhà nào cậu thấy mình đang để cậu gánh nhiều quá không?",
       "questionEn": "Are there any household chores that you feel are letting you take on too much?"
     },
     {
       "category": "hon_nhan",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Bữa cơm nào gần đây làm cậu thấy nhà mình ấm hơn?",
       "questionEn": "Which meal recently made you feel warmer in your home?"
     },
     {
       "category": "hon_nhan",
-      "level": "nhe_nhang",
-      "question": "Nhà mình nên chia vai khi con ốm hoặc cần học bài ra sao?",
-      "questionEn": "How should our family divide roles when our child is sick or needs to study?"
+      "level": "sau_sac",
+      "question": "Nếu đã có con, khi con ốm hoặc cần kèm học, hai đứa nên chia nhau chăm con thế nào?",
+      "questionEn": "If we have children, how should we share their care when they are ill or need help with schoolwork?"
     },
     {
       "category": "hon_nhan",
@@ -5512,7 +5569,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tai_chinh",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Lúc đi chợ, mình thường quên mua gì?",
       "questionEn": "When I go to the market, I often forget what to buy?"
     },
@@ -5530,7 +5587,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Khi bạn bè rủ đi riêng, mình nên báo với nhau thế nào?",
       "questionEn": "When friends invite us to go out separately, how should we inform each other?"
     },
@@ -5566,9 +5623,9 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
-      "question": "Một tối cả hai cùng mệt nên được xử lý thế nào?",
-      "questionEn": "How should we handle it one night when both of us are tired?"
+      "level": "nhe_nhang",
+      "question": "Vào một tối cả hai đều mệt, mình nên làm gì để hai đứa được nghỉ?",
+      "questionEn": "On an evening when we are both tired, what could help us both get some rest?"
     },
     {
       "category": "hon_nhan",
@@ -5584,15 +5641,16 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Có lần nào hai đứa vụng về nhưng rất vui không?",
       "questionEn": "Have there ever been times when you two were clumsy but had fun?"
     },
     {
       "category": "hon_nhan",
       "level": "nhe_nhang",
-      "question": "Một kỷ niệm nào của hai vợ chồng cậu muốn làm lại?",
-      "questionEn": "What is a memory of the couple that you would like to recreate?"
+      "question": "Có việc nào hai vợ chồng từng làm cùng nhau mà cậu muốn làm lại không?",
+      "questionEn": "Is there something we have done together as a married couple that you would like to do again?",
+      "duplicateOf": "yl_199"
     },
     {
       "category": "hon_nhan",
@@ -5602,15 +5660,15 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "hon_nhan",
-      "level": "sau_sac",
-      "question": "Dạo này, giấc ngủ của vợ chồng mình cần chỉnh gì?",
-      "questionEn": "Lately, what do we need to adjust to our sleep?"
+      "level": "nhe_nhang",
+      "question": "Dạo này, có gì trong giờ ngủ hoặc thói quen trước khi ngủ mà cậu muốn hai đứa thay đổi?",
+      "questionEn": "Is there anything about our bedtime or sleep habits you would like us to change lately?"
     },
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
-      "question": "Dạo này, cậu muốn mình phụ việc nào chủ động hơn?",
-      "questionEn": "These days, what task do you want me to be more proactive about?"
+      "question": "Dạo này, cậu muốn tớ chủ động nhận phần việc nhà nào hơn?",
+      "questionEn": "Which household task would you like me to take more initiative with lately?"
     },
     {
       "category": "gia_dinh",
@@ -5638,9 +5696,9 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "hon_nhan",
-      "level": "sau_sac",
-      "question": "Bữa cơm nào làm cậu thấy nhà mình giống một đội?",
-      "questionEn": "What meal makes you feel like your family is like a team?"
+      "level": "nhe_nhang",
+      "question": "Có bữa cơm nào làm cậu thấy hai đứa phối hợp ăn ý, từ lúc chuẩn bị đến lúc dọn dẹp không?",
+      "questionEn": "Was there a meal when you felt we worked well together, from preparing it to cleaning up?"
     },
     {
       "category": "tinh_cach",
@@ -5669,8 +5727,8 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "hon_nhan",
       "level": "nhe_nhang",
-      "question": "Vợ chồng mình nên giữ không gian riêng thế nào?",
-      "questionEn": "How should my husband and I keep private space?"
+      "question": "Hai vợ chồng nên dành thời gian riêng cho mỗi người như thế nào?",
+      "questionEn": "How should we make time for each of us to have time alone?"
     },
     {
       "category": "tinh_cach",
@@ -5687,12 +5745,12 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "tai_chinh",
       "level": "nhe_nhang",
-      "question": "Một khoản mua nhỏ nào đang làm tiền tháng nặng hơn?",
-      "questionEn": "What small purchase is making your monthly bill heavier?"
+      "question": "Có khoản mua lặt vặt nào cộng lại đang làm mình tốn nhiều tiền mỗi tháng không?",
+      "questionEn": "Are there small purchases that add up to a lot each month?"
     },
     {
       "category": "giao_tiep",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Có lúc nào cậu muốn cả nhà im lặng một chút không?",
       "questionEn": "Are there times when you want the whole family to be quiet for a bit?"
     },
@@ -5700,7 +5758,8 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
       "category": "tinh_cach",
       "level": "nhe_nhang",
       "question": "Có nơi nào cậu muốn quay lại cùng tớ không?",
-      "questionEn": "Is there any place you want to go back to with me?"
+      "questionEn": "Is there any place you want to go back to with me?",
+      "duplicateOf": "yl_206"
     },
     {
       "category": "giao_tiep",
@@ -5724,7 +5783,8 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
       "category": "tinh_cach",
       "level": "nhe_nhang",
       "question": "Dạo này, việc gì làm cậu thấy mình có người đồng hành?",
-      "questionEn": "Lately, what makes you feel like you have a companion?"
+      "questionEn": "Lately, what makes you feel like you have a companion?",
+      "duplicateOf": "yv_181"
     },
     {
       "category": "gia_dinh",
@@ -5741,12 +5801,12 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
-      "question": "Dạo này, mình nên bớt nhận lời với ai?",
-      "questionEn": "These days, who should I accept less?"
+      "question": "Gần đây, có ai hay nhờ hoặc rủ rê khiến cậu muốn hai đứa bớt nhận lời không?",
+      "questionEn": "Has anyone been asking for favors or making invitations that you would like us to accept less often?"
     },
     {
       "category": "hon_nhan",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Có hoạt động nào làm cậu thấy hai vợ chồng trẻ lại không?",
       "questionEn": "Are there any activities that make you feel like you and your husband are young again?"
     },
@@ -5759,12 +5819,12 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "hon_nhan",
       "level": "nhe_nhang",
-      "question": "Nhà mình nên sắp xếp lại góc nào cho dễ sống hơn?",
-      "questionEn": "Which corner should I rearrange in my house to make it easier to live in?"
+      "question": "Góc nào trong nhà cậu muốn sắp xếp lại để sinh hoạt tiện hơn?",
+      "questionEn": "Which area of our home would you like to rearrange to make everyday life easier?"
     },
     {
       "category": "gia_dinh",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Khi có khách hoặc người thân tới, cậu cần mình hỗ trợ gì?",
       "questionEn": "When guests or relatives come, what support do you need from me?"
     },
@@ -5789,14 +5849,15 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "gia_dinh",
       "level": "nhe_nhang",
-      "question": "Một việc trong nhà cậu muốn mình học làm cho đúng?",
-      "questionEn": "What is one thing at home that you want me to learn to do correctly?"
+      "question": "Có việc nhà nào cậu muốn tớ học làm cho đúng cách không?",
+      "questionEn": "Is there a household task you would like me to learn to do properly?"
     },
     {
       "category": "hon_nhan",
-      "level": "sau_sac",
-      "question": "Nhà mình nên xử lý những ngày cả hai cùng mệt thế nào?",
-      "questionEn": "How should our family handle days when both are tired?"
+      "level": "nhe_nhang",
+      "question": "Những ngày cả hai đều mệt, mình nên làm gì để ai cũng được nghỉ?",
+      "questionEn": "On days when we are both tired, what could help each of us rest?",
+      "duplicateOf": "dc_025"
     },
     {
       "category": "gia_dinh",
@@ -5807,8 +5868,8 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
-      "question": "Một bữa ăn đơn giản nào làm cậu thấy đủ ấm?",
-      "questionEn": "What simple meal makes you feel warm enough?"
+      "question": "Món ăn đơn giản nào làm cậu thấy ấm lòng khi ăn ở nhà cùng tớ?",
+      "questionEn": "Which simple meal warms your heart when we eat together at home?"
     },
     {
       "category": "hon_nhan",
@@ -5819,14 +5880,15 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "tinh_cach",
       "level": "sau_sac",
-      "question": "Có ngày nào cậu thấy mình chỉ đang chạy việc không?",
-      "questionEn": "Are there days when you find yourself just running errands?"
+      "question": "Có hôm nào cậu thấy mình bận hết việc này đến việc kia mà chẳng được nghỉ không?",
+      "questionEn": "Are there days when you feel you are rushing from one task to another without getting a break?"
     },
     {
       "category": "hon_nhan",
       "level": "nhe_nhang",
       "question": "Có món ăn nào gắn với kỷ niệm của hai vợ chồng không?",
-      "questionEn": "Is there any dish associated with the couple's memories?"
+      "questionEn": "Is there any dish associated with the couple's memories?",
+      "duplicateOf": "yl_077"
     },
     {
       "category": "tinh_cach",
@@ -5836,7 +5898,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Khi cậu muốn yên tĩnh, tớ nên làm gì?",
       "questionEn": "When you want quiet, what should I do?"
     },
@@ -5848,9 +5910,9 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "gia_dinh",
-      "level": "nhe_nhang",
-      "question": "Có thói quen nào của nhà tớ làm cậu chưa quen không?",
-      "questionEn": "Is there any habit of my family that you are not used to?"
+      "level": "sau_sac",
+      "question": "Có thói quen nào của gia đình tớ mà đến giờ cậu vẫn chưa quen không?",
+      "questionEn": "Is there a habit in my family that you are still not used to?"
     },
     {
       "category": "giao_tiep",
@@ -5872,7 +5934,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "than_mat",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Cậu thích được ôm lúc về nhà không?",
       "questionEn": "Do you like to be hugged when you get home?"
     },
@@ -5903,14 +5965,14 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "giao_tiep",
       "level": "sau_sac",
-      "question": "Dạo này, mình có còn hỏi nhau ăn gì thật lòng không?",
-      "questionEn": "Lately, do we still honestly ask each other what to eat?"
+      "question": "Khi hỏi nhau muốn ăn gì, có lúc nào hai đứa hay nhường ý mà quên nói mình thật sự muốn ăn gì không?",
+      "questionEn": "When we ask what to eat, do we sometimes defer to each other instead of saying what we really want?"
     },
     {
       "category": "hon_nhan",
       "level": "sau_sac",
-      "question": "Cậu thấy tớ thay đổi tốt hơn ở điểm nào sau cưới?",
-      "questionEn": "What do you think I changed for the better after getting married?"
+      "question": "Từ khi cưới, có điều gì cậu thấy tớ làm tốt hơn trước không?",
+      "questionEn": "Since we got married, is there anything you think I do better than before?"
     },
     {
       "category": "hon_nhan",
@@ -5926,15 +5988,15 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Có việc gì cậu muốn thuê ngoài để đỡ mệt không?",
       "questionEn": "Is there anything you want to outsource to reduce fatigue?"
     },
     {
       "category": "than_mat",
-      "level": "nhe_nhang",
-      "question": "Có việc gì cậu thấy mình đang ôm quá nhiều không?",
-      "questionEn": "Is there anything you feel like you're hugging too much?"
+      "level": "sau_sac",
+      "question": "Dạo này, có việc nào cậu thấy mình đang phải gánh quá nhiều và muốn hai đứa san sẻ không?",
+      "questionEn": "Is there something you feel you have been carrying too much of lately that you would like us to share?"
     },
     {
       "category": "tinh_cach",
@@ -5944,7 +6006,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "hon_nhan",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Dạo này, điều gì làm cậu nhớ lại ngày mới cưới?",
       "questionEn": "Lately, what makes you remember your newlywed day?"
     },
@@ -5956,21 +6018,21 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tai_chinh",
-      "level": "nhe_nhang",
+      "level": "sau_sac",
       "question": "Khi một bên gia đình cần hỗ trợ tiền, mình nên bàn ra sao?",
       "questionEn": "When one side of the family needs financial support, how should we discuss it?"
     },
     {
       "category": "gia_dinh",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Khi có người thân ghé bất ngờ, cậu cần mình phụ gì?",
       "questionEn": "When a relative comes by unexpectedly, what do you need me to help you with?"
     },
     {
       "category": "giao_tiep",
       "level": "nhe_nhang",
-      "question": "Một câu nói nào từ mình làm cậu nhẹ lòng hơn?",
-      "questionEn": "Is there a word from me that makes you feel better?"
+      "question": "Có câu nào tớ từng nói làm cậu thấy nhẹ lòng không?",
+      "questionEn": "Is there something I once said that helped you feel relieved?"
     },
     {
       "category": "giao_tiep",
@@ -5998,57 +6060,57 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Có khoản nào cậu thấy nên cắt bớt không?",
       "questionEn": "Is there anything you think should be cut?"
     },
     {
       "category": "giao_tiep",
-      "level": "nhe_nhang",
+      "level": "sau_sac",
       "question": "Nếu chưa muốn có con, mình nên nói với người ngoài thế nào?",
       "questionEn": "If I don't want to have children, how should I tell outsiders?"
     },
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
-      "question": "Phòng ngủ của mình nên thay đổi gì để dễ nghỉ hơn?",
-      "questionEn": "What should I change in my bedroom to make it easier to rest?"
+      "question": "Có điều gì trong phòng ngủ cậu muốn đổi để ngủ ngon hơn không?",
+      "questionEn": "Is there something you would like to change in our bedroom to sleep better?"
     },
     {
       "category": "hon_nhan",
       "level": "sau_sac",
-      "question": "Dạo này, nhà mình thiếu tiếng cười ở đâu?",
-      "questionEn": "Lately, where is our family lacking laughter?"
+      "question": "Dạo này, có lúc nào cậu thấy hai vợ chồng ít cười đùa với nhau hơn trước không?",
+      "questionEn": "Have there been moments lately when you felt we laughed together less than before?"
     },
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
-      "question": "Khi về thăm nhà, cậu muốn tớ hỗ trợ việc gì?",
-      "questionEn": "When you come home to visit, what do you want me to help you with?"
+      "question": "Khi về thăm gia đình cậu, có việc gì cậu muốn tớ phụ không?",
+      "questionEn": "When we visit your family, is there anything you would like me to help with?"
     },
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
-      "question": "Một việc cùng làm nào giúp cậu thấy gần nhau hơn?",
-      "questionEn": "What's one thing you do together that helps you feel closer to each other?"
+      "question": "Có việc gì hai vợ chồng làm cùng nhau khiến cậu thấy gần tớ hơn không?",
+      "questionEn": "Is there something we do together that helps you feel closer to me?"
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Có hóa đơn nào mình nên theo dõi kỹ hơn không?",
       "questionEn": "Are there any bills I should monitor more closely?"
     },
     {
       "category": "hon_nhan",
       "level": "nhe_nhang",
-      "question": "Dạo này, vợ chồng mình nên cười với nhau nhiều hơn ở đâu?",
-      "questionEn": "These days, where should we laugh together more?"
+      "question": "Dạo này, cậu muốn hai vợ chồng làm gì cùng nhau để có thêm lúc vui vẻ?",
+      "questionEn": "What would you like us to do together to have more moments of fun lately?"
     },
     {
       "category": "hon_nhan",
       "level": "nhe_nhang",
-      "question": "Nhà mình nên có dấu hiệu nào để biết một người cần nghỉ?",
-      "questionEn": "What signs should my home have to know if someone needs a break?"
+      "question": "Khi một trong hai cần nghỉ một lát, mình có thể báo nhau bằng lời nào?",
+      "questionEn": "What could we say to let each other know that we need a short break?"
     },
     {
       "category": "tinh_cach",
@@ -6070,7 +6132,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "than_mat",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Có hôm nào cậu thấy mình thiếu một cái ôm không?",
       "questionEn": "Are there days when you feel like you're missing a hug?"
     },
@@ -6082,21 +6144,22 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "hon_nhan",
-      "level": "nhe_nhang",
+      "level": "sau_sac",
       "question": "Việc nhà nào cậu muốn chia lại cho công bằng hơn?",
       "questionEn": "Which housework do you want to divide more equally?"
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Dạo này, mình nên đi đâu chỉ để đổi gió?",
-      "questionEn": "These days, where should I go just for a change of scenery?"
+      "questionEn": "These days, where should I go just for a change of scenery?",
+      "duplicateOf": "yv_126"
     },
     {
       "category": "giao_tiep",
-      "level": "nhe_nhang",
-      "question": "Có việc nào trong nhà làm cậu thấy không được lắng nghe không?",
-      "questionEn": "Is there anything at home that makes you feel unheard?"
+      "level": "sau_sac",
+      "question": "Có chuyện trong nhà nào cậu từng góp ý mà thấy tớ chưa nghe kỹ không?",
+      "questionEn": "Is there a household matter you have raised that you feel I have not listened to carefully?"
     },
     {
       "category": "tinh_cach",
@@ -6107,8 +6170,8 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "tai_chinh",
       "level": "sau_sac",
-      "question": "Khi mua đồ cho nhà, mình nên hỏi nhau trước mức nào?",
-      "questionEn": "When buying things for the house, how much should we ask each other in advance?"
+      "question": "Khi mua đồ cho nhà, từ khoảng bao nhiêu tiền trở lên thì mình nên bàn với nhau trước?",
+      "questionEn": "When buying something for our home, above what amount should we discuss it first?"
     },
     {
       "category": "tinh_cach",
@@ -6124,7 +6187,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "hon_nhan",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Kỷ niệm nào sau cưới cậu vẫn muốn nhắc lại?",
       "questionEn": "What post-marriage memories do you still want to recall?"
     },
@@ -6143,14 +6206,14 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "giao_tiep",
       "level": "sau_sac",
-      "question": "Có điều gì về việc nuôi dạy con mình nên nói từ trải nghiệm thật không?",
-      "questionEn": "Is there anything about raising children that should be said from real experience?"
+      "question": "Nếu cả hai muốn có con, từ cách mình từng được nuôi dạy, cậu muốn giữ lại hay làm khác điều gì?",
+      "questionEn": "If we both wanted children, what would you keep or change from the way you were raised?"
     },
     {
       "category": "giao_tiep",
       "level": "nhe_nhang",
-      "question": "Khi cậu im lặng sau giờ làm, tớ nên hiểu thế nào?",
-      "questionEn": "When you're quiet after work, what should I understand?"
+      "question": "Khi im lặng sau giờ làm, cậu thường đang nghĩ gì hoặc cần gì?",
+      "questionEn": "When you are quiet after work, what are you usually thinking about or needing?"
     },
     {
       "category": "tinh_cach",
@@ -6173,14 +6236,15 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "tai_chinh",
       "level": "nhe_nhang",
-      "question": "Nhà mình nên giữ tiền dự phòng cho chuyện gì trước?",
-      "questionEn": "What should my family keep in reserve for first?"
+      "question": "Nhà mình muốn ưu tiên dùng khoản dự phòng cho những trường hợp nào?",
+      "questionEn": "What situations would we want to prioritize using our emergency savings for?"
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Nếu chưa có con, mình nên dùng thời gian này cho điều gì?",
-      "questionEn": "If I don't have children, what should I use this time for?"
+      "questionEn": "If I don't have children, what should I use this time for?",
+      "duplicateOf": "dc_050"
     },
     {
       "category": "hon_nhan",
@@ -6197,8 +6261,8 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "hon_nhan",
       "level": "sau_sac",
-      "question": "Khi con cái hoặc kế hoạch con cái gây áp lực, mình nên nói thế nào?",
-      "questionEn": "When children or child plans cause pressure, what should I say?"
+      "question": "Khi chuyện có con hoặc nuôi con làm một trong hai thấy áp lực, mình nên mở lời với nhau thế nào?",
+      "questionEn": "When having or raising children feels stressful to one of us, how should we start talking about it?"
     },
     {
       "category": "giao_tiep",
@@ -6208,13 +6272,13 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tai_chinh",
-      "level": "nhe_nhang",
+      "level": "sau_sac",
       "question": "Nhà mình nên giữ tiền riêng và tiền chung ra sao?",
       "questionEn": "How should my family keep separate and shared money?"
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Khi một người cần đi chơi riêng, người kia cần biết gì?",
       "questionEn": "When one person needs to go out alone, what does the other person need to know?"
     },
@@ -6227,8 +6291,8 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "hon_nhan",
       "level": "nhe_nhang",
-      "question": "Nhà mình có đang để công việc chiếm quá nhiều chỗ không?",
-      "questionEn": "Is my home letting work take up too much space?"
+      "question": "Dạo này, công việc có lấy mất quá nhiều thời gian hai vợ chồng dành cho nhau không?",
+      "questionEn": "Has work been taking too much time away from us lately?"
     },
     {
       "category": "gia_dinh",
@@ -6245,32 +6309,34 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "hon_nhan",
       "level": "nhe_nhang",
-      "question": "Dạo này, việc gì khiến cậu thấy nhà mình đáng yêu?",
-      "questionEn": "Lately, what makes you think your house is lovely?"
+      "question": "Gần đây, có việc nhỏ nào ở nhà làm cậu thấy vui vì hai đứa sống cùng nhau không?",
+      "questionEn": "Has a small moment at home lately made you feel happy that we live together?"
     },
     {
       "category": "qua_khu",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Một món ăn nhà làm nào cậu nhớ nhất?",
       "questionEn": "Which home-made dish do you miss the most?"
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Khi cả hai đều mệt, việc nào có thể để sau?",
       "questionEn": "When both of you are tired, what can be done later?"
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Khi cậu mệt, tớ nên chăm sóc bằng việc gì?",
-      "questionEn": "When you're tired, what should I do to take care of you?"
+      "questionEn": "When you're tired, what should I do to take care of you?",
+      "duplicateOf": "yv_264"
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Khi cậu cần yên tĩnh, mình nên nhận ra bằng cách nào?",
-      "questionEn": "When you need quiet, how should I recognize it?"
+      "questionEn": "When you need quiet, how should I recognize it?",
+      "duplicateOf": "yv_164"
     },
     {
       "category": "tai_chinh",
@@ -6299,7 +6365,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
-      "question": "Có lúc nào cậu muốn mình nghe mà đừng sửa lỗi không?",
+      "question": "Có lúc nào cậu muốn tớ lắng nghe mà đừng sửa lỗi không?",
       "questionEn": "Are there times when you want me to listen without correcting you?"
     },
     {
@@ -6334,19 +6400,20 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "nhe_nhang",
-      "question": "Có việc gì cậu thấy mình đang chịu thay cả hai không?",
-      "questionEn": "Is there anything you can see yourself doing for both of them?"
+      "level": "sau_sac",
+      "question": "Có việc nào lẽ ra hai đứa cùng lo mà dạo này cậu đang phải lo một mình không?",
+      "questionEn": "Is there something we should both be responsible for that you have been handling alone lately?",
+      "duplicateOf": "dc_012"
     },
     {
       "category": "tai_chinh",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Nhà mình nên bàn lại cách dùng tiền thưởng ra sao?",
       "questionEn": "Should our family discuss how to use the bonus?"
     },
     {
       "category": "tai_chinh",
-      "level": "nhe_nhang",
+      "level": "sau_sac",
       "question": "Ranh giới tài chính với hai bên nhà nên rõ ở điểm nào?",
       "questionEn": "At what point should the financial boundary between the two sides of the house be clear?"
     },
@@ -6360,7 +6427,8 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
       "category": "tinh_cach",
       "level": "sau_sac",
       "question": "Mình đã vượt qua chuyện nào đáng để ghi nhớ?",
-      "questionEn": "What have I overcome that is worth remembering?"
+      "questionEn": "What have I overcome that is worth remembering?",
+      "duplicateOf": "yl_010"
     },
     {
       "category": "hon_nhan",
@@ -6382,9 +6450,9 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "gia_dinh",
-      "level": "nhe_nhang",
-      "question": "Khi bố mẹ hai bên góp ý, mình cần bảo vệ nhau ở đâu?",
-      "questionEn": "When parents on both sides give feedback, where do we need to protect each other?"
+      "level": "sau_sac",
+      "question": "Khi bố mẹ hai bên góp ý làm một trong hai khó xử, người kia nên lên tiếng thế nào?",
+      "questionEn": "When advice from our parents makes one of us uncomfortable, how should the other speak up?"
     },
     {
       "category": "tinh_cach",
@@ -6394,7 +6462,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tai_chinh",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Có thói quen nào khiến nhà mình vui hơn mà không tốn tiền không?",
       "questionEn": "Is there any habit that makes your home happier without spending money?"
     },
@@ -6412,7 +6480,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Một điều nhỏ nào trong phòng ngủ cần thay đổi?",
       "questionEn": "What's one small thing in the bedroom that needs changing?"
     },
@@ -6424,33 +6492,34 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "nhe_nhang",
+      "level": "sau_sac",
       "question": "Khi mâu thuẫn kéo dài, mình nên nhờ ai hoặc làm gì?",
       "questionEn": "When conflicts persist, who should I ask or what should I do?"
     },
     {
       "category": "hon_nhan",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Món nào nên thành món quen của nhà mình?",
-      "questionEn": "Which dish should become a familiar dish in our house?"
+      "questionEn": "Which dish should become a familiar dish in our house?",
+      "duplicateOf": "yl_073"
     },
     {
       "category": "hon_nhan",
       "level": "nhe_nhang",
-      "question": "Nhà mình nên xử lý chuyện ăn ngoài quá nhiều thế nào?",
-      "questionEn": "How should my family handle eating out too much?"
+      "question": "Nếu muốn bớt ăn ngoài, hai đứa có thể bắt đầu bằng việc gì?",
+      "questionEn": "If we wanted to eat out less, what could we start with?"
     },
     {
       "category": "hon_nhan",
       "level": "nhe_nhang",
-      "question": "Vợ chồng mình nên giữ góc riêng của mỗi người thế nào?",
-      "questionEn": "How should my husband and I keep each other's privacy?"
+      "question": "Nếu mỗi người có một góc riêng trong nhà, mình nên tôn trọng khoảng riêng đó ra sao?",
+      "questionEn": "If each of us had a corner of our own at home, how should we respect that space?"
     },
     {
       "category": "hon_nhan",
-      "level": "sau_sac",
-      "question": "Có kỷ niệm sau cưới nào bị bỏ quên trong ảnh không?",
-      "questionEn": "Are there any post-wedding memories left out in the photos?"
+      "level": "nhe_nhang",
+      "question": "Có kỷ niệm sau cưới nào trong ảnh mà lâu rồi hai đứa chưa nhắc lại không?",
+      "questionEn": "Is there a memory in our photos since getting married that we have not talked about in a while?"
     },
     {
       "category": "than_mat",
@@ -6479,12 +6548,12 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
-      "question": "Dạo này, cậu mong mình chủ động chăm sóc bản thân hơn ở đâu?",
-      "questionEn": "These days, where do you hope to proactively take care of yourself?"
+      "question": "Dạo này, có thói quen chăm sóc bản thân nào cậu muốn tớ chú ý hơn không?",
+      "questionEn": "Is there a way you would like me to take better care of myself lately?"
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Có việc gì mình cần làm để nhà ít ồn hơn không?",
       "questionEn": "Is there anything I need to do to make the house less noisy?"
     },
@@ -6497,20 +6566,21 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "than_mat",
       "level": "nhe_nhang",
-      "question": "Dạo này, sự quan tâm nào trong hôn nhân bị thiếu đi?",
-      "questionEn": "What attention in marriage is lacking these days?"
+      "question": "Dạo này, cậu có muốn tớ hỏi han hoặc quan tâm đến chuyện gì nhiều hơn không?",
+      "questionEn": "Is there something you would like me to ask about or show more care for lately?"
     },
     {
       "category": "hon_nhan",
       "level": "sau_sac",
-      "question": "Nhà mình nên nói về tuổi già bằng câu chuyện nào nhẹ nhất?",
-      "questionEn": "Which story should my family talk about old age in the lightest way?"
+      "question": "Khi nghĩ đến lúc về già, cậu muốn hai vợ chồng nói với nhau về chuyện gì trước?",
+      "questionEn": "When you imagine us growing older, what would you like us to talk about first?",
+      "duplicateOf": "yl_210"
     },
     {
       "category": "tai_chinh",
       "level": "nhe_nhang",
-      "question": "Một chuyến đi ngắn nào hợp với sức và tiền của mình?",
-      "questionEn": "Which short trip is suitable for your energy and money?"
+      "question": "Với sức khỏe và số tiền mình định chi lúc này, cậu muốn hai đứa đi đâu vài hôm?",
+      "questionEn": "With our current energy and budget, where would you like us to go for a few days?"
     },
     {
       "category": "tinh_cach",
@@ -6522,7 +6592,8 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
       "category": "giao_tiep",
       "level": "sau_sac",
       "question": "Khi hai bên góp ý khác nhau, mình nên xử lý thế nào?",
-      "questionEn": "When two sides give different opinions, how should I handle it?"
+      "questionEn": "When two sides give different opinions, how should I handle it?",
+      "duplicateOf": "yl_039"
     },
     {
       "category": "tinh_cach",
@@ -6538,13 +6609,13 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "giao_tiep",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Có lúc nào cậu cần được hỏi: hôm nay ổn không?",
       "questionEn": "Are there times when you need to be asked: is today okay?"
     },
     {
       "category": "hon_nhan",
-      "level": "nhe_nhang",
+      "level": "sau_sac",
       "question": "Điều gì cậu làm cho nhà mình mà ít ai biết?",
       "questionEn": "What do you do for your family that few people know about?"
     },
@@ -6556,7 +6627,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Một món đồ nhỏ nào làm cậu thấy căn nhà có hồn hơn?",
       "questionEn": "What small item makes your house feel more soulful?"
     },
@@ -6574,15 +6645,15 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "hon_nhan",
-      "level": "sau_sac",
-      "question": "Khi nhìn lại ảnh cưới, cậu nhớ điều gì nhất?",
-      "questionEn": "When you look back at your wedding photos, what do you remember most?"
+      "level": "nhe_nhang",
+      "question": "Nếu có ảnh cưới, khi xem lại cậu nhớ điều gì nhất?",
+      "questionEn": "If we have wedding photos, what comes to mind most when you look at them?"
     },
     {
       "category": "giao_tiep",
-      "level": "nhe_nhang",
-      "question": "Kỷ niệm hẹn hò nào cậu muốn kể lại cho con cháu sau này?",
-      "questionEn": "What dating memories do you want to tell your children and grandchildren in the future?"
+      "level": "sau_sac",
+      "question": "Nếu sau này có con cháu, cậu muốn kể lại kỷ niệm hẹn hò nào cho các con nghe?",
+      "questionEn": "If we have children or grandchildren one day, which memory of our dating days would you like to tell them?"
     },
     {
       "category": "hon_nhan",
@@ -6593,26 +6664,28 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "giao_tiep",
       "level": "sau_sac",
-      "question": "Có việc gì cậu thấy mình cần nói thẳng nhưng nói mềm hơn?",
-      "questionEn": "Is there anything you feel you need to say straight but softer?"
+      "question": "Có chuyện gì cậu muốn mình nói thẳng với nhau bằng lời dễ nghe hơn không?",
+      "questionEn": "Is there something you would like us to talk about honestly but more gently?"
     },
     {
       "category": "hon_nhan",
       "level": "nhe_nhang",
-      "question": "Nhà mình có đang để khách khứa làm mình quá sức không?",
-      "questionEn": "Is your home letting guests overwhelm you?"
+      "question": "Dạo này, việc đón khách có làm hai đứa quá mệt không?",
+      "questionEn": "Has hosting visitors been leaving us too tired lately?"
     },
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
       "question": "Khoản chi nào trong nhà cần rõ ràng hơn?",
-      "questionEn": "Which household expenses need more clarity?"
+      "questionEn": "Which household expenses need more clarity?",
+      "duplicateOf": "dc_043"
     },
     {
       "category": "tinh_cach",
       "level": "sau_sac",
       "question": "Nếu có con, điều gì mình cần thống nhất trước?",
-      "questionEn": "If I have children, what do I need to agree on first?"
+      "questionEn": "If I have children, what do I need to agree on first?",
+      "duplicateOf": "yl_074"
     },
     {
       "category": "giao_tiep",
@@ -6623,30 +6696,31 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
-      "question": "Dạo này, việc gì làm cậu thấy mình vẫn quan trọng?",
-      "questionEn": "Lately, what makes you feel important?"
-    },
-    {
-      "category": "hon_nhan",
-      "level": "sau_sac",
-      "question": "Có việc nhà nào nên đổi vai trong một tháng không?",
-      "questionEn": "Are there any household chores that should be swapped for a month?"
+      "question": "Gần đây, việc gì khiến cậu thấy mình vẫn được coi trọng?",
+      "questionEn": "What has recently helped you feel that you still matter?",
+      "duplicateOf": "yv_043"
     },
     {
       "category": "hon_nhan",
       "level": "nhe_nhang",
-      "question": "Nhà mình nên giữ bữa cơm nào là quan trọng nhất?",
-      "questionEn": "Which meal should be the most important for my family?"
+      "question": "Cậu có muốn hai đứa đổi phần việc nhà nào cho nhau trong một tháng không?",
+      "questionEn": "Would you like us to swap any household responsibilities for a month?"
+    },
+    {
+      "category": "hon_nhan",
+      "level": "nhe_nhang",
+      "question": "Nếu chỉ thu xếp được một bữa ăn chung trong ngày, cậu muốn giữ bữa nào?",
+      "questionEn": "If we could arrange only one shared meal each day, which would you choose?"
     },
     {
       "category": "gia_dinh",
       "level": "nhe_nhang",
-      "question": "Một món ăn nào gắn với cảm giác gia đình của cậu?",
-      "questionEn": "What is a dish associated with your sense of family?"
+      "question": "Món ăn nào vừa nhắc tới đã làm cậu nhớ đến những bữa cơm nhà?",
+      "questionEn": "Which food immediately brings family meals to mind?"
     },
     {
       "category": "hon_nhan",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Nhà mình nên có một ngày nghỉ thật sự không?",
       "questionEn": "Should our family have a real day off?"
     },
@@ -6659,20 +6733,21 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "hon_nhan",
       "level": "nhe_nhang",
-      "question": "Khi ai đó góp ý về nhà mình, cậu muốn mình phản ứng thế nào?",
-      "questionEn": "When someone makes comments about your house, how do you want me to react?"
+      "question": "Khi người khác góp ý về nếp sống vợ chồng, cậu muốn tớ phản ứng thế nào?",
+      "questionEn": "When someone comments on how we live as a married couple, how would you like me to respond?"
     },
     {
       "category": "tai_chinh",
       "level": "sau_sac",
       "question": "Nếu phải thắt chặt chi tiêu, cậu muốn bắt đầu từ đâu?",
-      "questionEn": "If you have to tighten spending, where do you want to start?"
+      "questionEn": "If you have to tighten spending, where do you want to start?",
+      "duplicateOf": "dc_191"
     },
     {
       "category": "hon_nhan",
       "level": "nhe_nhang",
-      "question": "Vợ chồng mình nên làm gì để cuối ngày bớt lạnh nhạt?",
-      "questionEn": "What should my husband and I do to feel less cold at the end of the day?"
+      "question": "Cuối một ngày bận, mình có thể làm gì để thấy gần nhau hơn?",
+      "questionEn": "At the end of a busy day, what could help us feel closer?"
     },
     {
       "category": "gia_dinh",
@@ -6682,7 +6757,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Cuối ngày, một câu nào giúp mình bớt xa nhau?",
       "questionEn": "At the end of the day, what one sentence helps us feel less apart?"
     },
@@ -6695,14 +6770,14 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "tuong_lai",
       "level": "nhe_nhang",
-      "question": "Cuối tuần nào mình nên tắt bớt việc để nghỉ?",
-      "questionEn": "Which weekend should I turn off work to rest?"
+      "question": "Cuối tuần tới, việc nào mình có thể tạm gác để được nghỉ?",
+      "questionEn": "What could we set aside next weekend so we can rest?"
     },
     {
       "category": "giao_tiep",
-      "level": "sau_sac",
-      "question": "Cậu muốn tớ nghe cậu đến đâu khi cậu kể chuyện mệt?",
-      "questionEn": "Where do you want me to listen to you when you're tired of telling stories?"
+      "level": "nhe_nhang",
+      "question": "Khi cậu kể chuyện làm cậu mệt, cậu muốn tớ lắng nghe hay góp ý nếu cậu cần?",
+      "questionEn": "When you tell me about something tiring, would you like me to listen or offer advice if you want it?"
     },
     {
       "category": "tinh_cach",
@@ -6712,13 +6787,13 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tai_chinh",
-      "level": "nhe_nhang",
-      "question": "Cậu muốn nhà mình dạy con về tiền bằng cách nào?",
-      "questionEn": "How do you want your family to teach your children about money?"
+      "level": "sau_sac",
+      "question": "Nếu có con, cậu muốn dạy con về tiền bằng cách nào?",
+      "questionEn": "If we have children, how would you like to teach them about money?"
     },
     {
       "category": "tuong_lai",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Cậu muốn có một chuyến đi riêng một mình không?",
       "questionEn": "Do you want to take a private trip alone?"
     },
@@ -6731,14 +6806,14 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "qua_khu",
       "level": "nhe_nhang",
-      "question": "Thời gian tới, mình nên ưu tiên xem lại ảnh cũ hay ra ngoài tạo ảnh mới?",
-      "questionEn": "Next time, should I prioritize reviewing old photos or go out and create new ones?"
+      "question": "Cuối tuần tới, cậu thích ngồi xem lại ảnh cũ với tớ hay đi đâu đó và chụp vài tấm mới?",
+      "questionEn": "Next weekend, would you prefer looking at old photos together or going somewhere and taking new ones?"
     },
     {
       "category": "gia_dinh",
       "level": "sau_sac",
-      "question": "Cậu muốn tớ đứng cạnh cậu thế nào khi nói chuyện với gia đình?",
-      "questionEn": "How would you like me to stand next to you when talking to your family?"
+      "question": "Khi nói chuyện với gia đình mà cậu thấy khó xử, cậu muốn tớ giúp thế nào?",
+      "questionEn": "When talking to family feels uncomfortable, how would you like me to help?"
     },
     {
       "category": "tinh_cach",
@@ -6761,20 +6836,20 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
-      "question": "Cậu muốn tớ hẹn hò với cậu như hồi mới yêu ở điểm nào?",
-      "questionEn": "What do you want me to date you like when we first fell in love?"
+      "question": "Hồi mới yêu, cậu thích điều gì trong những buổi hẹn mà bây giờ muốn hai đứa làm lại?",
+      "questionEn": "What did you enjoy about our early dates that you would like us to do again?"
     },
     {
       "category": "tai_chinh",
-      "level": "nhe_nhang",
+      "level": "sau_sac",
       "question": "Nhà mình nên chọn tiết kiệm dài hạn hay ưu tiên trải nghiệm hiện tại?",
       "questionEn": "Should my family choose long-term savings or prioritize current experiences?"
     },
     {
       "category": "hon_nhan",
-      "level": "sau_sac",
-      "question": "Vợ chồng mình hợp với giữ nhà tối giản hay giữ đồ kỷ niệm hơn?",
-      "questionEn": "Is it better for my husband and I to keep a minimalist home or keep souvenirs?"
+      "level": "nhe_nhang",
+      "question": "Cậu thích nhà thật ít đồ hay vẫn muốn giữ nhiều đồ kỷ niệm?",
+      "questionEn": "Would you prefer a home with very few possessions or one with more keepsakes?"
     },
     {
       "category": "tai_chinh",
@@ -6784,13 +6859,13 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "hon_nhan",
-      "level": "nhe_nhang",
-      "question": "Nhà mình nên chia trách nhiệm chăm con theo cách nào?",
-      "questionEn": "How should my family divide child care responsibilities?"
+      "level": "sau_sac",
+      "question": "Nếu có con, cậu muốn hai đứa chia trách nhiệm chăm con thế nào?",
+      "questionEn": "If we have children, how would you like us to share childcare responsibilities?"
     },
     {
       "category": "tai_chinh",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Cậu muốn mua món đồ nhỏ nào cho nhà mình?",
       "questionEn": "What small item do you want to buy for your home?"
     },
@@ -6808,9 +6883,9 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tuong_lai",
-      "level": "sau_sac",
-      "question": "Mình nên bắt đầu một kỷ niệm mới từ cuối tuần này không?",
-      "questionEn": "Should I start a new memory from this weekend?"
+      "level": "nhe_nhang",
+      "question": "Cuối tuần này, cậu muốn hai đứa làm gì để sau này còn có chuyện vui mà nhớ?",
+      "questionEn": "What would you like us to do this weekend that could become a happy memory?"
     },
     {
       "category": "hon_nhan",
@@ -6826,7 +6901,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Cậu muốn cùng tớ đi khám định kỳ không?",
       "questionEn": "Do you want to go with me for a regular checkup?"
     },
@@ -6834,13 +6909,14 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
       "category": "than_mat",
       "level": "sau_sac",
       "question": "Mình nên giữ khoảng riêng trong hôn nhân thế nào?",
-      "questionEn": "How should I keep private space in marriage?"
+      "questionEn": "How should I keep private space in marriage?",
+      "duplicateOf": "dc_042"
     },
     {
       "category": "tai_chinh",
       "level": "nhe_nhang",
-      "question": "Cậu muốn có một quỹ bất ngờ cho niềm vui nhỏ không?",
-      "questionEn": "Do you want a surprise fund for a little joy?"
+      "question": "Cậu có muốn hai đứa để dành một khoản nhỏ cho những dịp muốn làm nhau bất ngờ không?",
+      "questionEn": "Would you like us to set aside a little money for surprises that make each other happy?"
     },
     {
       "category": "tinh_cach",
@@ -6851,14 +6927,14 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
-      "question": "Điều gì khiến cậu muốn tiếp tục xây nhà này mỗi ngày?",
-      "questionEn": "What makes you want to continue building this house every day?"
+      "question": "Điều gì làm cậu muốn tiếp tục chăm lo cho cuộc sống chung của hai đứa mỗi ngày?",
+      "questionEn": "What makes you want to keep caring for our life together each day?"
     },
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
-      "question": "Một việc giúp nhau nào cậu muốn duy trì mỗi ngày?",
-      "questionEn": "What is one thing you want to help each other do every day?"
+      "question": "Có việc nhỏ nào hai đứa vẫn làm để đỡ đần nhau mà cậu muốn giữ mỗi ngày không?",
+      "questionEn": "Is there a small way we help each other that you would like us to keep doing every day?"
     },
     {
       "category": "tinh_cach",
@@ -6880,25 +6956,25 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tai_chinh",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Mình nên mua đồ cho nhà theo nhu cầu hay cảm hứng?",
       "questionEn": "Should I buy things for my home based on need or inspiration?"
     },
     {
       "category": "hon_nhan",
-      "level": "nhe_nhang",
-      "question": "Cậu có muốn giữ vài quyết định nuôi con chỉ trong nhà mình không?",
-      "questionEn": "Do you want to keep some child-rearing decisions just in your home?"
+      "level": "sau_sac",
+      "question": "Nếu có con, có quyết định nuôi dạy nào cậu muốn chỉ hai vợ chồng cùng quyết không?",
+      "questionEn": "If we have children, are there parenting decisions you would like just the two of us to make?"
     },
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
-      "question": "Mình nên cân bằng tự do và trách nhiệm ra sao?",
-      "questionEn": "How should we balance freedom and responsibility?"
+      "question": "Khi một người muốn có thời gian riêng, nhà mình nên thu xếp việc chung thế nào?",
+      "questionEn": "When one of us wants personal time, how should we arrange our shared responsibilities?"
     },
     {
       "category": "qua_khu",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Thời gian tới, mình nên ưu tiên đi du lịch kỷ niệm hay ở nhà làm bữa tối đặc biệt?",
       "questionEn": "Next time, should I prioritize going on an anniversary trip or staying home to make a special dinner?"
     },
@@ -6918,7 +6994,8 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
       "category": "tinh_cach",
       "level": "sau_sac",
       "question": "Cậu muốn giữ tình bạn riêng của mỗi người ra sao?",
-      "questionEn": "How do you want to keep your friendship private?"
+      "questionEn": "How do you want to keep your friendship private?",
+      "duplicateOf": "yl_165"
     },
     {
       "category": "tinh_cach",
@@ -6929,8 +7006,8 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "than_mat",
       "level": "nhe_nhang",
-      "question": "Cậu muốn được ôm trong bao lâu khi về nhà?",
-      "questionEn": "How long do you want to be hugged when you get home?"
+      "question": "Lúc về nhà, nếu muốn được ôm, cậu muốn cái ôm kéo dài bao lâu?",
+      "questionEn": "When you get home and would like a hug, how long would you like it to last?"
     },
     {
       "category": "giao_tiep",
@@ -6940,15 +7017,15 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "hon_nhan",
-      "level": "sau_sac",
-      "question": "Vợ chồng mình hợp với ngủ sớm cùng nhau hay tôn trọng giờ ngủ riêng hơn?",
-      "questionEn": "Is it better for my husband and I to sleep early together or respect separate bedtimes?"
+      "level": "nhe_nhang",
+      "question": "Cậu muốn hai đứa cố đi ngủ cùng giờ hay tùy theo lịch mỗi người?",
+      "questionEn": "Would you like us to try going to bed at the same time or follow our own schedules?"
     },
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
-      "question": "Thời gian tới, mình nên ưu tiên đi khám chung hay tự theo dõi sức khỏe?",
-      "questionEn": "Next time, should I prioritize going to the doctor or monitoring my own health?"
+      "question": "Thời gian tới, cậu muốn ưu tiên sắp xếp một buổi đi khám cùng nhau hay chú ý hơn đến việc tự theo dõi sức khỏe mỗi ngày?",
+      "questionEn": "For the near future, would you prioritize arranging a checkup together or paying more attention to monitoring your health day to day?"
     },
     {
       "category": "tai_chinh",
@@ -6970,7 +7047,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tuong_lai",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Một chuyến đi nào của hai đứa làm cậu nhớ lâu nhất?",
       "questionEn": "Which trip between the two of you makes you remember the longest?"
     },
@@ -6978,7 +7055,8 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
       "category": "tinh_cach",
       "level": "nhe_nhang",
       "question": "Mình nên lên danh sách trải nghiệm muốn thử trong năm không?",
-      "questionEn": "Should I make a list of experiences I want to try this year?"
+      "questionEn": "Should I make a list of experiences I want to try this year?",
+      "duplicateOf": "yl_245"
     },
     {
       "category": "hon_nhan",
@@ -6988,9 +7066,9 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "hon_nhan",
-      "level": "sau_sac",
-      "question": "Vợ chồng mình hợp với thử lớp học chung hay mỗi người học riêng hơn?",
-      "questionEn": "Is it better for my husband and I to take classes together or to study separately?"
+      "level": "nhe_nhang",
+      "question": "Cậu thích hai đứa đăng ký học một lớp cùng nhau hay mỗi người tự chọn thứ mình thích?",
+      "questionEn": "Would you like us to take a class together or each choose something we enjoy?"
     },
     {
       "category": "tinh_cach",
@@ -7001,26 +7079,27 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "hon_nhan",
       "level": "nhe_nhang",
-      "question": "Cậu muốn nhà mình nói về con cái nhẹ nhàng ra sao?",
-      "questionEn": "How gently do you want your family to talk about their children?"
+      "question": "Nếu chuyện có con hoặc nuôi con dễ làm hai đứa căng thẳng, cậu muốn mình mở lời thế nào?",
+      "questionEn": "If talking about having or raising children makes us tense, how would you like us to begin?",
+      "duplicateOf": "dc_130"
     },
     {
       "category": "giao_tiep",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Cậu muốn bữa tối không nói chuyện công việc không?",
       "questionEn": "Do you want to have dinner without talking about work?"
     },
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
-      "question": "Mình nên đặt giờ tắt việc để ở bên nhau không?",
-      "questionEn": "Should we set a time off from work to be together?"
+      "question": "Mỗi tối, cậu có muốn hai đứa chốt một giờ dừng làm việc để dành thời gian cho nhau không?",
+      "questionEn": "Would you like us to agree on a time each evening to stop working and spend time together?"
     },
     {
       "category": "tai_chinh",
       "level": "nhe_nhang",
-      "question": "Mình nên đi quà hai bên thế nào cho vừa sức?",
-      "questionEn": "How should I give gifts to both sides so that I can afford them?"
+      "question": "Đến dịp lễ Tết, hai đứa chọn quà cho gia đình hai bên thế nào để vừa túi tiền?",
+      "questionEn": "For holidays, how could we choose gifts for both our families that fit our budget?"
     },
     {
       "category": "hon_nhan",
@@ -7031,8 +7110,8 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "hon_nhan",
       "level": "nhe_nhang",
-      "question": "Nhà mình nên chọn giữ nghi thức gia đình hay tạo cách riêng của hai vợ chồng?",
-      "questionEn": "Should my family choose to keep family rituals or create our own way as a couple?"
+      "question": "Có nếp nào từ gia đình hai bên cậu muốn giữ, và có điều gì cậu muốn hai đứa làm theo cách riêng?",
+      "questionEn": "Which traditions from our families would you like to keep, and what would you like us to do our own way?"
     },
     {
       "category": "tinh_cach",
@@ -7049,14 +7128,15 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
-      "question": "Cậu có điều gì muốn tớ nhìn nhận công bằng hơn không?",
-      "questionEn": "Is there anything you want me to see more fairly?"
+      "question": "Có chuyện nào cậu muốn tớ nghe thêm góc nhìn của cậu trước khi nhận xét không?",
+      "questionEn": "Is there something you would like me to hear your perspective on before making a judgment?"
     },
     {
       "category": "tai_chinh",
-      "level": "nhe_nhang",
+      "level": "sau_sac",
       "question": "Mình nên nói với nhau ra sao khi một người lo tiền?",
-      "questionEn": "What should we say to each other when one person is worried about money?"
+      "questionEn": "What should we say to each other when one person is worried about money?",
+      "duplicateOf": "yl_226"
     },
     {
       "category": "giao_tiep",
@@ -7068,13 +7148,14 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
       "category": "tinh_cach",
       "level": "nhe_nhang",
       "question": "Cậu muốn tớ cùng gánh việc nào thay vì để cậu tự lo?",
-      "questionEn": "What do you want me to do together instead of letting you take care of it yourself?"
+      "questionEn": "What do you want me to do together instead of letting you take care of it yourself?",
+      "duplicateOf": "dc_012"
     },
     {
       "category": "tai_chinh",
       "level": "nhe_nhang",
-      "question": "Cậu muốn nhà mình mua nhà trước hay giữ tài chính linh hoạt?",
-      "questionEn": "Do you want to buy a house first or keep your finances flexible?"
+      "question": "Cậu muốn dành tiền mua nhà sớm hay chờ thêm để có khoản dự phòng thoải mái hơn?",
+      "questionEn": "Would you like to save for a home sooner or wait until we have a more comfortable financial cushion?"
     },
     {
       "category": "hon_nhan",
@@ -7096,27 +7177,27 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "hon_nhan",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Mình nên có bảng việc nhà hay chỉ nói miệng?",
       "questionEn": "Should I have a chore chart or just say it verbally?"
     },
     {
       "category": "gia_dinh",
-      "level": "nhe_nhang",
-      "question": "Cậu muốn con thấy ba mẹ yêu nhau qua việc gì?",
-      "questionEn": "What do you want your child to see their parents love each other through?"
+      "level": "sau_sac",
+      "question": "Nếu có con, cậu muốn con thấy ba mẹ yêu thương nhau qua việc gì?",
+      "questionEn": "If we have children, what would you want them to see us do to show our love for each other?"
     },
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
-      "question": "Nếu một người cần đi chơi riêng, mình nên sắp xếp thế nào?",
-      "questionEn": "If one person needs to go out alone, how should I arrange it?"
+      "question": "Nếu một người có hẹn riêng với bạn bè, mình muốn báo nhau và sắp xếp việc nhà thế nào?",
+      "questionEn": "If one of us has plans with friends, how should we let each other know and arrange the housework?"
     },
     {
       "category": "tai_chinh",
-      "level": "sau_sac",
-      "question": "Thời gian tới, mình nên ưu tiên mua đồ dùng tốt hay mua vừa đủ dùng?",
-      "questionEn": "Next time, should I prioritize buying good appliances or buying just enough?"
+      "level": "nhe_nhang",
+      "question": "Khi mua đồ cho nhà, cậu thích chi thêm cho loại bền hơn hay chọn loại vừa đáp ứng nhu cầu?",
+      "questionEn": "When buying household items, would you rather pay more for something durable or choose something that meets your basic needs?"
     },
     {
       "category": "hon_nhan",
@@ -7132,9 +7213,9 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tuong_lai",
-      "level": "sau_sac",
-      "question": "Mình nên làm gì để cuối tuần không trôi qua vô nghĩa?",
-      "questionEn": "What should I do so that the weekend doesn't pass meaninglessly?"
+      "level": "nhe_nhang",
+      "question": "Cuối tuần thế nào thì cậu thấy vừa được nghỉ, vừa có thời gian cho nhau?",
+      "questionEn": "What would a weekend look like where you feel rested and we have time together?"
     },
     {
       "category": "hon_nhan",
@@ -7145,38 +7226,41 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "giao_tiep",
       "level": "sau_sac",
-      "question": "Mình nên nói thật hơn về mệt mỏi hằng ngày ra sao?",
-      "questionEn": "Should I talk more honestly about daily fatigue?"
+      "question": "Khi một trong hai mệt, mình muốn nói với nhau thế nào để người kia dễ hiểu?",
+      "questionEn": "When one of us is tired, how could we say it so the other understands?"
     },
     {
       "category": "giao_tiep",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Có lời nhắn nào cậu muốn nhận trong ngày không?",
       "questionEn": "Is there a message you would like to receive during the day?"
     },
     {
       "category": "hon_nhan",
       "level": "nhe_nhang",
-      "question": "Vợ chồng mình hợp với giữ ngày hẹn vợ chồng hay hẹn khi thấy cần gần nhau hơn?",
-      "questionEn": "Is it appropriate for my husband and I to keep dates as husband and wife or make dates when we feel we need to be closer together?"
+      "question": "Cậu muốn hai đứa có một ngày hẹn cố định hay hẹn khi cả hai sắp xếp được?",
+      "questionEn": "Would you like a regular date day or dates whenever we can both make time?",
+      "duplicateOf": "yv_206"
     },
     {
       "category": "tinh_cach",
       "level": "nhe_nhang",
       "question": "Thời gian tới, mình nên ưu tiên làm việc chung một phòng hay mỗi người một góc?",
-      "questionEn": "Next time, should I prioritize working in the same room or each person in a corner?"
+      "questionEn": "Next time, should I prioritize working in the same room or each person in a corner?",
+      "duplicateOf": "yl_204"
     },
     {
       "category": "tai_chinh",
       "level": "sau_sac",
-      "question": "Khi một người mua món lớn, người kia nên được báo trước thế nào?",
-      "questionEn": "When one person makes a large purchase, how should the other person be informed in advance?"
+      "question": "Nếu một người định mua món đồ giá cao, nên báo với người kia lúc nào và nói rõ những gì?",
+      "questionEn": "If one of us plans an expensive purchase, when should we tell the other and what should we explain?",
+      "duplicateOf": "yl_198"
     },
     {
       "category": "gia_dinh",
-      "level": "nhe_nhang",
-      "question": "Cậu muốn con lớn lên trong không khí gia đình thế nào?",
-      "questionEn": "What kind of family atmosphere do you want your child to grow up in?"
+      "level": "sau_sac",
+      "question": "Nếu có con, cậu muốn con lớn lên trong không khí gia đình thế nào?",
+      "questionEn": "If we have children, what kind of atmosphere would you want them to grow up in at home?"
     },
     {
       "category": "qua_khu",
@@ -7186,33 +7270,34 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Có bộ phim nào mình nên xem lại cùng nhau không?",
       "questionEn": "Are there any movies we should watch again together?"
     },
     {
       "category": "hon_nhan",
       "level": "nhe_nhang",
-      "question": "Một truyền thống nhỏ của nhà mình nên bắt đầu từ đâu?",
-      "questionEn": "Where should I start a small family tradition?"
+      "question": "Có việc nhỏ nào cậu muốn nhà mình làm đều đặn để thành nếp riêng không?",
+      "questionEn": "Is there something small you would like us to do regularly until it becomes our own tradition?"
     },
     {
       "category": "hon_nhan",
       "level": "nhe_nhang",
       "question": "Nhà mình nên giữ một ngày nghỉ thật sự mỗi tháng không?",
-      "questionEn": "Should our family keep a real day off every month?"
+      "questionEn": "Should our family keep a real day off every month?",
+      "duplicateOf": "dc_205"
     },
     {
       "category": "hon_nhan",
-      "level": "sau_sac",
+      "level": "nhe_nhang",
       "question": "Vợ chồng mình muốn kỷ niệm năm nay theo cách nào?",
       "questionEn": "How do you and your husband want to celebrate this year?"
     },
     {
       "category": "hon_nhan",
       "level": "nhe_nhang",
-      "question": "Dạo này, điều gì làm cậu thấy nhà mình cần chậm lại?",
-      "questionEn": "Lately, what makes you feel like your family needs to slow down?"
+      "question": "Dạo này, có việc gì hai vợ chồng muốn bớt đi để ở nhà được nghỉ nhiều hơn?",
+      "questionEn": "Is there anything you would like us to do less of lately so we can rest more at home?"
     },
     {
       "category": "than_mat",
@@ -7224,7 +7309,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
   "cau_hoi_sau": [
     {
       "category": "giao_tiep",
-      "level": "nhe_nhang",
+      "level": "sau_sac",
       "question": "Có chuyện nào cậu từng muốn nói nhưng lại thôi không?",
       "questionEn": "Is there anything you wanted to say but didn't?"
     },
@@ -7243,8 +7328,8 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "giao_tiep",
       "level": "sau_sac",
-      "question": "Lần nào cậu thấy xấu hổ nhưng không nói với ai?",
-      "questionEn": "Have you ever felt embarrassed but didn't tell anyone?"
+      "question": "Có lần nào cậu thấy xấu hổ và chưa kể với ai, nhưng giờ cậu muốn chia sẻ không?",
+      "questionEn": "Is there a time you felt ashamed and never told anyone about, but would like to share now?"
     },
     {
       "category": "niem_tin",
@@ -7254,7 +7339,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "nhe_nhang",
+      "level": "sau_sac",
       "question": "Có lời nào cậu cần nghe từ chính mình không?",
       "questionEn": "Are there any words you need to hear from yourself?"
     },
@@ -7273,8 +7358,8 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "tinh_cach",
       "level": "sau_sac",
-      "question": "Ký ức nào làm cậu sợ mình không đủ tốt?",
-      "questionEn": "What memory makes you afraid you're not good enough?"
+      "question": "Nếu cậu muốn kể, có ký ức nào từng khiến cậu thấy mình chưa đủ tốt không?",
+      "questionEn": "If you would like to share, is there a memory that once made you feel you were not good enough?"
     },
     {
       "category": "tinh_cach",
@@ -7285,8 +7370,8 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "tinh_cach",
       "level": "sau_sac",
-      "question": "Cậu có nỗi sợ nào liên quan đến việc bị thay thế không?",
-      "questionEn": "Do you have any fears related to being replaced?"
+      "question": "Trong tình yêu, đã có lúc nào cậu sợ người kia sẽ chọn một người khác không?",
+      "questionEn": "Have you ever worried that someone you loved might choose someone else?"
     },
     {
       "category": "niem_tin",
@@ -7303,18 +7388,18 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "giao_tiep",
       "level": "sau_sac",
-      "question": "Khi thất vọng, cậu thường im lặng vì điều gì?",
-      "questionEn": "When you are disappointed, why do you often stay silent?"
+      "question": "Có lúc nào cậu thất vọng mà chọn im lặng không? Lúc đó, điều gì khiến cậu chưa muốn nói?",
+      "questionEn": "Have you ever chosen to stay quiet when disappointed? What made you hesitate to speak then?"
     },
     {
       "category": "tinh_cach",
       "level": "sau_sac",
-      "question": "Có thói quen cảm xúc nào cậu muốn thay đổi không?",
-      "questionEn": "Are there any emotional habits you want to change?"
+      "question": "Có cách phản ứng hay bộc lộ cảm xúc nào cậu muốn thay đổi không?",
+      "questionEn": "Is there a way you react or express your feelings that you would like to change?"
     },
     {
       "category": "tinh_cach",
-      "level": "nhe_nhang",
+      "level": "sau_sac",
       "question": "Khi tức giận, điều cậu thật sự cần là gì?",
       "questionEn": "When you're angry, what do you really need?"
     },
@@ -7327,8 +7412,8 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "than_mat",
       "level": "sau_sac",
-      "question": "Điều gì làm cậu thấy lòng tự trọng bị chạm vào?",
-      "questionEn": "What makes you feel your self-esteem is being affected?"
+      "question": "Có lời nói hay cách cư xử nào làm cậu thấy mình bị coi thường không?",
+      "questionEn": "Are there words or behaviors that make you feel looked down on?"
     },
     {
       "category": "giao_tiep",
@@ -7369,26 +7454,26 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "than_mat",
       "level": "sau_sac",
-      "question": "Khi cần dựa vào ai đó, điều gì khiến cậu ngại?",
-      "questionEn": "When you need to rely on someone, what makes you shy?"
+      "question": "Khi cần dựa vào một người lâu dài, điều gì khiến cậu ngại?",
+      "questionEn": "What makes you hesitant to rely on someone over the long term?"
     },
     {
       "category": "qua_khu",
-      "level": "nhe_nhang",
+      "level": "sau_sac",
       "question": "Có điều gì cậu từng làm chỉ để được công nhận không?",
       "questionEn": "Is there anything you've ever done just to get recognition?"
     },
     {
       "category": "tinh_cach",
       "level": "sau_sac",
-      "question": "Khi một người thay đổi, cậu sợ điều gì sẽ mất?",
-      "questionEn": "When a person changes, what are you afraid of losing?"
+      "question": "Khi người cậu yêu thay đổi theo thời gian, cậu sợ hai đứa sẽ đánh mất điều gì?",
+      "questionEn": "As someone you love changes over time, what are you afraid the two of you might lose?"
     },
     {
       "category": "qua_khu",
       "level": "sau_sac",
-      "question": "Bài học nào từ một mối quan hệ cũ còn ở lại với cậu?",
-      "questionEn": "What lessons from a past relationship have stayed with you?"
+      "question": "Có bài học nào từ một mối quan hệ cũ mà đến giờ cậu vẫn nhớ không?",
+      "questionEn": "Is there a lesson from a past relationship that you still remember?"
     },
     {
       "category": "giao_tiep",
@@ -7404,7 +7489,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "nhe_nhang",
+      "level": "sau_sac",
       "question": "Điều gì khiến cậu thấy mình đang thay đổi thật sự?",
       "questionEn": "What makes you feel like you're really changing?"
     },
@@ -7418,13 +7503,14 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
       "category": "tinh_cach",
       "level": "sau_sac",
       "question": "Khi bị hiểu lầm, cậu thường cần điều gì trước tiên?",
-      "questionEn": "When misunderstood, what do you usually need first?"
+      "questionEn": "When misunderstood, what do you usually need first?",
+      "duplicateOf": "cs_002"
     },
     {
       "category": "tinh_cach",
       "level": "sau_sac",
-      "question": "Có phần nào của cậu sợ bị người khác nhìn thấy không?",
-      "questionEn": "Is there any part of you that is afraid of being seen by others?"
+      "question": "Có điều gì về bản thân mà cậu ngại để người khác biết không?",
+      "questionEn": "Is there something about yourself you feel uneasy about letting others know?"
     },
     {
       "category": "tinh_cach",
@@ -7441,8 +7527,8 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "tinh_cach",
       "level": "sau_sac",
-      "question": "Khi phải lựa chọn, cậu sợ làm ai thất vọng nhất?",
-      "questionEn": "When you have to choose, who are you most afraid of disappointing?"
+      "question": "Khi phải chọn giữa điều cậu muốn và điều mọi người mong đợi, cậu sợ làm ai thất vọng nhất?",
+      "questionEn": "When choosing between what you want and what others expect, who are you most afraid of disappointing?"
     },
     {
       "category": "tinh_cach",
@@ -7464,9 +7550,9 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "gia_dinh",
-      "level": "nhe_nhang",
-      "question": "Có câu nói nào từ gia đình làm cậu mang theo đến giờ không?",
-      "questionEn": "Is there a saying from your family that you carry with you to this day?"
+      "level": "sau_sac",
+      "question": "Có câu nào người nhà từng nói mà đến giờ cậu vẫn nhớ không?",
+      "questionEn": "Is there something a family member once said that you still remember?"
     },
     {
       "category": "giao_tiep",
@@ -7477,26 +7563,27 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "niem_tin",
       "level": "sau_sac",
-      "question": "Khi ghen, bên dưới cảm xúc đó thường là nỗi sợ gì?",
-      "questionEn": "When jealous, what fear is usually underneath that emotion?"
+      "question": "Lúc thấy ghen, cậu có nhận ra mình đang lo điều gì không?",
+      "questionEn": "When you feel jealous, can you recognize what you are worried about?"
     },
     {
       "category": "giao_tiep",
       "level": "sau_sac",
-      "question": "Khi cậu im lặng lâu, điều gì thường đang xảy ra bên trong?",
-      "questionEn": "When you're silent for a long time, what's usually going on inside?"
+      "question": "Những lúc im lặng lâu, cậu thường đang nghĩ gì hoặc cảm thấy thế nào?",
+      "questionEn": "When you stay quiet for a long time, what are you usually thinking or feeling?"
     },
     {
       "category": "giao_tiep",
       "level": "sau_sac",
-      "question": "Một lời nói nào từng ở lại với cậu rất lâu?",
-      "questionEn": "What one word has stayed with you for a long time?"
+      "question": "Có câu nói nào người khác từng nói mà cậu nhớ mãi không?",
+      "questionEn": "Is there something someone said that you have never forgotten?"
     },
     {
       "category": "giao_tiep",
       "level": "sau_sac",
       "question": "Có lời xin lỗi nào cậu vẫn còn chờ không?",
-      "questionEn": "Is there an apology you're still waiting for?"
+      "questionEn": "Is there an apology you're still waiting for?",
+      "duplicateOf": "cs_021"
     },
     {
       "category": "tinh_cach",
@@ -7513,8 +7600,8 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "tinh_cach",
       "level": "sau_sac",
-      "question": "Có phần nào của cậu ít được ai nhìn thấy không?",
-      "questionEn": "Is there a part of you that no one sees?"
+      "question": "Có điều gì về cậu mà ít người biết không?",
+      "questionEn": "Is there something about you that few people know?"
     },
     {
       "category": "tinh_cach",
@@ -7537,8 +7624,8 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "niem_tin",
       "level": "sau_sac",
-      "question": "Điều gì làm cậu khó tin rằng mình xứng đáng được yêu?",
-      "questionEn": "What makes it difficult for you to believe that you are worthy of love?"
+      "question": "Có điều gì khiến cậu khó tin rằng mình xứng đáng được yêu thương không?",
+      "questionEn": "Is there anything that makes it hard for you to believe you deserve to be loved?"
     },
     {
       "category": "qua_khu",
@@ -7554,9 +7641,10 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "qua_khu",
-      "level": "nhe_nhang",
-      "question": "Có lời nào ngày xưa vẫn khiến cậu nhớ không?",
-      "questionEn": "Are there any words from the past that still make you remember?"
+      "level": "sau_sac",
+      "question": "Có lời nào người khác nói từ lâu mà đến giờ cậu vẫn nhớ không?",
+      "questionEn": "Is there something someone said long ago that you still remember?",
+      "duplicateOf": "cs_045"
     },
     {
       "category": "tinh_cach",
@@ -7579,20 +7667,22 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "niem_tin",
       "level": "sau_sac",
-      "question": "Khi thấy ghen, điều cậu sợ nhất thật ra là gì?",
-      "questionEn": "When you feel jealous, what is the thing you fear the most?"
+      "question": "Khi ghen, điều gì thường làm cậu lo nhất?",
+      "questionEn": "When you feel jealous, what usually worries you most?",
+      "duplicateOf": "cs_043"
     },
     {
       "category": "tinh_cach",
       "level": "sau_sac",
-      "question": "Khi cậu tổn thương, điều gì làm cậu đóng lòng lại?",
-      "questionEn": "When you are hurt, what makes you close your heart?"
+      "question": "Khi bị tổn thương, có điều gì khiến cậu ngại tâm sự với người khác không?",
+      "questionEn": "When you have been hurt, is there something that makes you hesitant to confide in others?"
     },
     {
       "category": "niem_tin",
       "level": "sau_sac",
       "question": "Khi người khác quan tâm, cậu dễ đón nhận hay nghi ngờ?",
-      "questionEn": "When others care, are you receptive or suspicious?"
+      "questionEn": "When others care, are you receptive or suspicious?",
+      "duplicateOf": "cs_005"
     },
     {
       "category": "tinh_cach",
@@ -7627,8 +7717,8 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "niem_tin",
       "level": "sau_sac",
-      "question": "Một điều cậu cần được tôn trọng tuyệt đối là gì?",
-      "questionEn": "What is one thing you need to absolutely respect?"
+      "question": "Có giới hạn nào của cậu mà cậu cần người yêu luôn tôn trọng không?",
+      "questionEn": "Is there a boundary you need your partner to always respect?"
     },
     {
       "category": "tinh_cach",
@@ -7639,8 +7729,8 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "tinh_cach",
       "level": "sau_sac",
-      "question": "Có cảm xúc nào cậu thường giấu vì thấy nó không hợp lý không?",
-      "questionEn": "Are there any emotions you often hide because you find them inappropriate?"
+      "question": "Có cảm xúc nào cậu thường giấu vì chính cậu thấy nó không hợp lý không?",
+      "questionEn": "Is there a feeling you often hide because it does not seem reasonable to you?"
     },
     {
       "category": "tinh_cach",
@@ -7651,14 +7741,14 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "tinh_cach",
       "level": "sau_sac",
-      "question": "Có chuyện nào cậu muốn tha thứ cho mình trước không?",
-      "questionEn": "Is there anything you want to forgive me first?"
+      "question": "Có việc nào cậu từng làm mà đến giờ vẫn muốn học cách tha thứ cho bản thân không?",
+      "questionEn": "Is there something you did that you are still learning to forgive yourself for?"
     },
     {
       "category": "tinh_cach",
       "level": "sau_sac",
-      "question": "Khi bị từ chối, cậu thường tự kết luận điều gì?",
-      "questionEn": "When you are rejected, what do you usually conclude?"
+      "question": "Khi bị từ chối, cậu thường nghĩ gì về bản thân?",
+      "questionEn": "When you are rejected, what do you tend to think about yourself?"
     },
     {
       "category": "tinh_cach",
@@ -7674,15 +7764,15 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "nhe_nhang",
+      "level": "sau_sac",
       "question": "Có câu nào cậu muốn nghe trong những ngày rất tệ không?",
       "questionEn": "Is there a sentence you want to hear on very bad days?"
     },
     {
       "category": "giao_tiep",
       "level": "sau_sac",
-      "question": "Khi phải nói lời khó, cậu cần người kia làm gì?",
-      "questionEn": "When you have to say difficult words, what do you need the other person to do?"
+      "question": "Khi cần nói một chuyện khó mở lời, cậu mong người nghe làm gì?",
+      "questionEn": "When something is hard to say, what would you like the listener to do?"
     },
     {
       "category": "niem_tin",
@@ -7699,20 +7789,20 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "giao_tiep",
       "level": "sau_sac",
-      "question": "Khi cậu nói “không sao”, thường có thật không?",
-      "questionEn": "When you say “it's okay”, is it true?"
+      "question": "Có lúc nào cậu nói “không sao” dù vẫn đang buồn không? Lúc đó, cậu muốn tớ làm gì?",
+      "questionEn": "Do you sometimes say you are fine when you are still sad? What would you like me to do then?"
     },
     {
       "category": "giao_tiep",
       "level": "sau_sac",
-      "question": "Khi nói thật, cậu cần cảm giác an toàn từ đâu?",
-      "questionEn": "When telling the truth, where do you need to feel safe from?"
+      "question": "Điều gì giúp cậu thấy yên tâm để nói thật lòng?",
+      "questionEn": "What helps you feel safe enough to speak honestly?"
     },
     {
       "category": "gia_dinh",
       "level": "sau_sac",
-      "question": "Một điều trong gia đình cũ còn ảnh hưởng đến cậu là gì?",
-      "questionEn": "What is one thing about your old family that still affects you?"
+      "question": "Có điều gì từ gia đình nơi cậu lớn lên mà đến giờ vẫn ảnh hưởng đến cậu không?",
+      "questionEn": "Is there something from the family you grew up in that still affects you?"
     },
     {
       "category": "tinh_cach",
@@ -7723,26 +7813,26 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "tinh_cach",
       "level": "sau_sac",
-      "question": "Có nỗi lo nào cậu thường cười cho qua không?",
-      "questionEn": "Is there any worry that you often laugh off?"
+      "question": "Có nỗi lo nào cậu hay cười trừ khi người khác hỏi tới không?",
+      "questionEn": "Is there a worry you tend to laugh off when others ask about it?"
     },
     {
       "category": "qua_khu",
       "level": "sau_sac",
-      "question": "Có ai từng cho cậu cảm giác được hiểu rất sâu không?",
-      "questionEn": "Has anyone ever made you feel deeply understood?"
-    },
-    {
-      "category": "tinh_cach",
-      "level": "nhe_nhang",
-      "question": "Có lúc nào cậu muốn được ai đó chăm sóc mà không phải xin không?",
-      "questionEn": "Have you ever wanted someone to take care of you without having to ask?"
+      "question": "Có ai từng hiểu cậu đến mức cậu thấy không cần giải thích nhiều không?",
+      "questionEn": "Has anyone understood you so well that you felt you did not have to explain much?"
     },
     {
       "category": "tinh_cach",
       "level": "sau_sac",
-      "question": "Khi yêu lâu, điều gì làm cậu sợ bị xem nhẹ?",
-      "questionEn": "When you love for a long time, what makes you afraid of being overlooked?"
+      "question": "Có lúc nào cậu muốn được ai đó chủ động chăm sóc mà chưa cần mở lời không?",
+      "questionEn": "Are there times when you want someone to care for you without needing to ask first?"
+    },
+    {
+      "category": "tinh_cach",
+      "level": "sau_sac",
+      "question": "Nếu yêu một người lâu dài, điều gì có thể khiến cậu lo mình bị xem nhẹ?",
+      "questionEn": "If you were with someone for a long time, what might make you worry about being taken for granted?"
     },
     {
       "category": "niem_tin",
@@ -7764,7 +7854,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "nhe_nhang",
+      "level": "sau_sac",
       "question": "Có khoảnh khắc nào làm cậu thấy mình lớn lên rất nhanh không?",
       "questionEn": "Was there any moment that made you feel like you grew up very quickly?"
     },
@@ -7789,8 +7879,8 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "gia_dinh",
       "level": "sau_sac",
-      "question": "Gia đình dạy cậu điều gì về cách giữ khoảng cách?",
-      "questionEn": "What did your family teach you about keeping distance?"
+      "question": "Gia đình ảnh hưởng thế nào đến cách cậu giữ khoảng riêng khi ở gần người khác?",
+      "questionEn": "How has your family influenced the way you keep personal space around others?"
     },
     {
       "category": "tinh_cach",
@@ -7801,8 +7891,8 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "giao_tiep",
       "level": "sau_sac",
-      "question": "Khi muốn rời khỏi một cuộc nói chuyện, cậu thường im lặng vì sao?",
-      "questionEn": "When you want to leave a conversation, why do you often stay silent?"
+      "question": "Khi muốn dừng một cuộc nói chuyện, cậu thường nói ra hay im lặng? Vì sao?",
+      "questionEn": "When you want to end a conversation, do you usually say so or stay quiet? Why?"
     },
     {
       "category": "qua_khu",
@@ -7819,14 +7909,15 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "tinh_cach",
       "level": "sau_sac",
-      "question": "Một phần nào của cậu ít người được thấy nhất?",
-      "questionEn": "Which part of you is the least seen by people?"
+      "question": "Có điều gì về cậu mà chỉ rất ít người biết không?",
+      "questionEn": "Is there something about you that only very few people know?",
+      "duplicateOf": "cs_049"
     },
     {
       "category": "tinh_cach",
       "level": "sau_sac",
-      "question": "Một nỗi sợ nào của cậu trông rất nhỏ với người khác?",
-      "questionEn": "What is one of your fears that seems small to others?"
+      "question": "Có nỗi sợ nào người khác cho là chuyện nhỏ nhưng với cậu lại rất thật không?",
+      "questionEn": "Is there a fear others consider small that feels very real to you?"
     },
     {
       "category": "qua_khu",
@@ -7843,8 +7934,8 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "niem_tin",
       "level": "sau_sac",
-      "question": "Khi cảm thấy không được chọn, cậu thường bảo vệ mình ra sao?",
-      "questionEn": "When you feel like you're not chosen, how do you usually protect yourself?"
+      "question": "Khi thấy mình bị người quan trọng với cậu gạt sang một bên, cậu thường làm gì để tự ổn lại?",
+      "questionEn": "When someone important to you sets you aside, what do you usually do to feel steady again?"
     },
     {
       "category": "tinh_cach",
@@ -7867,14 +7958,14 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "niem_tin",
       "level": "sau_sac",
-      "question": "Cậu cần bao nhiêu thời gian để tin lại sau khi bị tổn thương?",
-      "questionEn": "How long does it take you to trust again after being hurt?"
+      "question": "Sau khi bị tổn thương, cậu thường cần bao lâu mới có thể tin lại?",
+      "questionEn": "After being hurt, how long do you usually need before you can trust again?"
     },
     {
       "category": "tinh_cach",
       "level": "sau_sac",
-      "question": "Khi yêu, cậu sợ đánh mất phiên bản nào của mình?",
-      "questionEn": "When you love, which version of yourself are you afraid of losing?"
+      "question": "Khi yêu, có điều gì ở bản thân cậu sợ mình sẽ đánh mất không?",
+      "questionEn": "When you love someone, is there something about yourself you are afraid of losing?"
     },
     {
       "category": "tinh_cach",
@@ -7891,14 +7982,14 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "niem_tin",
       "level": "sau_sac",
-      "question": "Một điều cậu muốn được tin tưởng mà không phải chứng minh là gì?",
-      "questionEn": "What is one thing you want to believe without having to prove it?"
+      "question": "Có điều gì về cậu mà cậu mong người khác tin tưởng mà không cần cậu phải chứng minh không?",
+      "questionEn": "Is there something about you that you wish others would trust without asking you to prove it?"
     },
     {
       "category": "tinh_cach",
       "level": "sau_sac",
-      "question": "Khi phải làm người hiểu chuyện, cậu mệt ở đâu?",
-      "questionEn": "When you have to be an understanding person, where do you get tired?"
+      "question": "Khi cứ phải nhường nhịn để mọi chuyện êm, điều gì làm cậu mệt nhất?",
+      "questionEn": "When you keep giving way to keep the peace, what wears you out most?"
     },
     {
       "category": "tinh_cach",
@@ -7914,27 +8005,29 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "than_mat",
-      "level": "nhe_nhang",
+      "level": "sau_sac",
       "question": "Có lúc nào cậu muốn được ôm nhưng không dám nói không?",
       "questionEn": "Have you ever wanted to be hugged but didn't dare say it?"
     },
     {
       "category": "tinh_cach",
       "level": "sau_sac",
-      "question": "Cậu cần khoảng riêng như thế nào khi tâm trạng xuống?",
-      "questionEn": "How much privacy do you need when you're feeling down?"
+      "question": "Khi tâm trạng đi xuống, cậu muốn có thời gian riêng thế nào?",
+      "questionEn": "When your mood is low, what kind of personal space do you need?"
     },
     {
       "category": "niem_tin",
       "level": "sau_sac",
       "question": "Có chuyện nào làm cậu mất niềm tin vào lời hứa không?",
-      "questionEn": "Is there anything that makes you lose faith in your promise?"
+      "questionEn": "Is there anything that makes you lose faith in your promise?",
+      "duplicateOf": "cs_078"
     },
     {
       "category": "giao_tiep",
       "level": "sau_sac",
-      "question": "Khi tâm trạng rối, câu hỏi nào giúp cậu dễ trả lời nhất?",
-      "questionEn": "When you're in a confused mood, what question is easiest for you to answer?"
+      "question": "Những lúc thấy rối bời, cậu muốn tớ mở lời hỏi han thế nào?",
+      "questionEn": "When you feel overwhelmed, how would you like me to start checking in with you?",
+      "duplicateOf": "cs_029"
     },
     {
       "category": "niem_tin",
@@ -7963,20 +8056,20 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "tinh_cach",
       "level": "sau_sac",
-      "question": "Khi chia sẻ chuyện riêng, cậu cần người nghe giữ điều gì?",
-      "questionEn": "When sharing personal stories, what do you need the listener to keep?"
+      "question": "Khi kể chuyện riêng, cậu mong người nghe tôn trọng điều gì?",
+      "questionEn": "When you share something personal, what would you like the listener to respect?"
     },
     {
       "category": "tinh_cach",
       "level": "sau_sac",
-      "question": "Có ký ức nào khiến cậu khó nhận sự chăm sóc không?",
-      "questionEn": "Are there any memories that make it difficult for you to receive care?"
+      "question": "Có chuyện cũ nào khiến cậu khó để người khác chăm sóc mình không?",
+      "questionEn": "Is there something from the past that makes it hard for you to let others care for you?"
     },
     {
       "category": "giao_tiep",
-      "level": "nhe_nhang",
-      "question": "Điều gì làm cậu thấy mình không được lắng nghe từ nhỏ?",
-      "questionEn": "What made you feel like you weren't listened to since childhood?"
+      "level": "sau_sac",
+      "question": "Nếu cậu muốn kể, hồi nhỏ có điều gì khiến cậu cảm thấy chưa được lắng nghe không?",
+      "questionEn": "If you would like to share, was there anything in childhood that made you feel unheard?"
     },
     {
       "category": "giao_tiep",
@@ -7987,8 +8080,8 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "giao_tiep",
       "level": "sau_sac",
-      "question": "Có ước mơ nào cậu sợ nói ra vì sợ bị cười không?",
-      "questionEn": "Is there a dream you're afraid to say because you're afraid of being laughed at?"
+      "question": "Có ước mơ nào cậu ngại kể vì lo người khác sẽ cười không?",
+      "questionEn": "Is there a dream you hesitate to share because you worry others will laugh?"
     },
     {
       "category": "tinh_cach",
@@ -8005,8 +8098,8 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "giao_tiep",
       "level": "sau_sac",
-      "question": "Trong chuyện sâu hơn, cậu cần nói về quá khứ hay tập trung hiện tại trước?",
-      "questionEn": "In deeper matters, do you need to talk about the past or focus on the present first?"
+      "question": "Khi kể một chuyện riêng sâu hơn với tớ, cậu muốn kể từ những gì đang xảy ra hay kể từ chuyện trước đây?",
+      "questionEn": "When sharing something personal with me, would you prefer starting with what is happening now or with the past?"
     },
     {
       "category": "niem_tin",
@@ -8034,15 +8127,16 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "giao_tiep",
-      "level": "nhe_nhang",
-      "question": "Nếu được nói thật hoàn toàn, cậu muốn bắt đầu từ đâu?",
-      "questionEn": "If you were to be completely honest, where would you like to start?"
+      "level": "sau_sac",
+      "question": "Nếu có thể tâm sự mà không sợ bị phán xét, cậu muốn kể cho tớ nghe chuyện gì trước?",
+      "questionEn": "If you could talk without worrying about being judged, what would you like to tell me first?"
     },
     {
       "category": "niem_tin",
       "level": "sau_sac",
       "question": "Ký ức nào làm cậu tin mình đã mạnh mẽ hơn?",
-      "questionEn": "What memory makes you believe you are stronger?"
+      "questionEn": "What memory makes you believe you are stronger?",
+      "duplicateOf": "cs_047"
     },
     {
       "category": "tinh_cach",
@@ -8072,13 +8166,15 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
       "category": "tinh_cach",
       "level": "sau_sac",
       "question": "Cậu thấy cần thời gian hay cần một câu trả lời khó hơn với mình?",
-      "questionEn": "Do you think you need time or do you need an answer that is more difficult for you?"
+      "questionEn": "Do you think you need time or do you need an answer that is more difficult for you?",
+      "drawDisabled": true
     },
     {
       "category": "giao_tiep",
       "level": "sau_sac",
       "question": "Cậu cần điều gì để cảm thấy an toàn khi nói chuyện khó?",
-      "questionEn": "What do you need to feel safe when having difficult conversations?"
+      "questionEn": "What do you need to feel safe when having difficult conversations?",
+      "duplicateOf": "cs_081"
     },
     {
       "category": "tinh_cach",
@@ -8089,20 +8185,20 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "tinh_cach",
       "level": "sau_sac",
-      "question": "Khi nghe một sự thật khó, cậu cần điều gì trước?",
-      "questionEn": "When you hear a difficult truth, what do you need first?"
+      "question": "Khi nghe một sự thật khó chấp nhận, cậu cần điều gì trước tiên?",
+      "questionEn": "When you hear a truth that is hard to accept, what do you need first?"
     },
     {
       "category": "tinh_cach",
-      "level": "nhe_nhang",
-      "question": "Có lúc nào cậu thấy mình không biết phải cần gì không?",
-      "questionEn": "Do you ever find yourself not knowing what you need?"
+      "level": "sau_sac",
+      "question": "Có lúc nào cậu chưa biết mình thật sự cần gì không?",
+      "questionEn": "Are there times when you do not yet know what you really need?"
     },
     {
       "category": "than_mat",
       "level": "sau_sac",
-      "question": "Trong chuyện sâu hơn, cậu cần được ôm hay cần được lắng nghe trước?",
-      "questionEn": "In the deeper story, do you need to be hugged or need to be listened to first?"
+      "question": "Khi đang kể một chuyện khó nói, cậu muốn được ôm một lát hay muốn tớ nghe cậu kể hết trước?",
+      "questionEn": "When sharing something hard to say, would you prefer a hug first or for me to hear you out?"
     },
     {
       "category": "giao_tiep",
@@ -8124,21 +8220,21 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "giao_tiep",
-      "level": "nhe_nhang",
+      "level": "sau_sac",
       "question": "Có chuyện nào cậu kể ra rồi hối hận không?",
       "questionEn": "Is there anything you've told and regretted?"
     },
     {
       "category": "tinh_cach",
       "level": "sau_sac",
-      "question": "Khi nhìn lại một năm khó khăn, cậu tự hào điều gì?",
-      "questionEn": "When you look back on a difficult year, what are you proud of?"
+      "question": "Nhìn lại một năm khó khăn, cậu tự hào nhất về điều gì mình đã làm?",
+      "questionEn": "Looking back on a difficult year, what are you most proud of having done?"
     },
     {
       "category": "giao_tiep",
       "level": "sau_sac",
-      "question": "Một điều cậu từng sợ nói ra nhưng rất cần được nói là gì?",
-      "questionEn": "What is one thing you were afraid to say but really needed to say?"
+      "question": "Có chuyện gì cậu từng rất muốn nói nhưng lại sợ mở lời không?",
+      "questionEn": "Is there something you really wanted to say but were afraid to bring up?"
     },
     {
       "category": "tinh_cach",
@@ -8149,8 +8245,8 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "niem_tin",
       "level": "sau_sac",
-      "question": "Điều gì làm cậu thấy cuộc sống đáng tin hơn?",
-      "questionEn": "What makes you find life more trustworthy?"
+      "question": "Điều gì khiến cậu thấy cuộc sống của mình ổn định và yên tâm hơn?",
+      "questionEn": "What helps your life feel more stable and reassuring?"
     },
     {
       "category": "tinh_cach",
@@ -8167,14 +8263,15 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "tinh_cach",
       "level": "sau_sac",
-      "question": "Cậu thấy đối diện nỗi sợ hay đi chậm hơn khó hơn với mình?",
-      "questionEn": "Do you find it more difficult for you to face your fears or go slower?"
+      "question": "Khi thấy sợ, cậu thấy việc đối diện với nỗi sợ hay cho mình thời gian để đi từng bước khó hơn?",
+      "questionEn": "When you are afraid, which is harder for you: facing your fear or giving yourself time to take small steps?"
     },
     {
       "category": "giao_tiep",
       "level": "sau_sac",
-      "question": "Khi cậu im lặng, trong lòng cậu thường xảy ra điều gì?",
-      "questionEn": "When you are silent, what often happens in your heart?"
+      "question": "Khi im lặng, cậu thường nghĩ gì hoặc cảm thấy thế nào?",
+      "questionEn": "When you are quiet, what do you usually think or feel?",
+      "duplicateOf": "cs_044"
     },
     {
       "category": "gia_dinh",
@@ -8185,8 +8282,8 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "tinh_cach",
       "level": "sau_sac",
-      "question": "Cậu có hay tự đoán điều xấu trước để đỡ đau không?",
-      "questionEn": "Do you often predict bad things in advance to avoid pain?"
+      "question": "Có khi nào cậu nghĩ trước đến kết quả xấu để nếu nó xảy ra, mình đỡ hụt hẫng không?",
+      "questionEn": "Do you sometimes imagine a bad outcome in advance so it will hurt less if it happens?"
     },
     {
       "category": "giao_tiep",
@@ -8203,8 +8300,9 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "tinh_cach",
       "level": "sau_sac",
-      "question": "Có điều gì cậu muốn tớ kiên nhẫn hơn không?",
-      "questionEn": "Is there anything you want me to be more patient with?"
+      "question": "Có chuyện gì cậu muốn tớ kiên nhẫn với cậu hơn không?",
+      "questionEn": "Is there something you would like me to be more patient with you about?",
+      "duplicateOf": "yv_227"
     },
     {
       "category": "niem_tin",
@@ -8228,43 +8326,45 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
       "category": "tinh_cach",
       "level": "sau_sac",
       "question": "Cậu muốn người kia kéo cậu lại hay đứng chờ?",
-      "questionEn": "Do you want the other person to pull you back or wait?"
+      "questionEn": "Do you want the other person to pull you back or wait?",
+      "drawDisabled": true
     },
     {
       "category": "qua_khu",
       "level": "sau_sac",
-      "question": "Một bài học cũ nào cậu không muốn học lại nữa?",
-      "questionEn": "What's an old lesson you don't want to learn again?"
+      "question": "Có trải nghiệm nào từng dạy cậu một bài học mà cậu không muốn lặp lại không?",
+      "questionEn": "Has an experience taught you a lesson you do not want to have to learn again?"
     },
     {
       "category": "tinh_cach",
       "level": "sau_sac",
-      "question": "Điều gì làm cậu dễ phòng thủ trong tình yêu?",
-      "questionEn": "What makes you so defensive in love?"
+      "question": "Trong tình yêu, lời nói hoặc cách cư xử nào làm cậu thấy mình phải vội tự bảo vệ?",
+      "questionEn": "In a relationship, what words or behaviors make you feel you have to defend yourself quickly?"
     },
     {
       "category": "niem_tin",
       "level": "sau_sac",
-      "question": "Điều gì giúp cậu thấy an toàn hơn?",
-      "questionEn": "What makes you feel safer?"
+      "question": "Trong cuộc sống hay khi ở bên người khác, điều gì giúp cậu cảm thấy an toàn hơn?",
+      "questionEn": "In everyday life or when you are with others, what helps you feel safer?"
     },
     {
       "category": "tinh_cach",
       "level": "sau_sac",
-      "question": "Cậu muốn tình yêu này giúp cậu bình yên ở điểm nào?",
-      "questionEn": "At what point do you want this love to help you feel at peace?"
+      "question": "Có chuyện nào cậu mong ở bên tớ sẽ giúp cậu thấy yên lòng hơn không?",
+      "questionEn": "Is there something you hope being with me could help you feel more at peace about?"
     },
     {
       "category": "giao_tiep",
       "level": "sau_sac",
       "question": "Cậu muốn được rủ đi cùng hay được hỏi trước?",
-      "questionEn": "Do you want to be invited along or asked first?"
+      "questionEn": "Do you want to be invited along or asked first?",
+      "drawDisabled": true
     },
     {
       "category": "niem_tin",
       "level": "sau_sac",
-      "question": "Cậu thấy sợ bị bỏ rơi hay sợ bị hiểu sai khó hơn với mình?",
-      "questionEn": "Do you find the fear of being abandoned or the fear of being misunderstood more difficult for you?"
+      "question": "Cậu thấy điều nào khó chịu đựng hơn, cảm giác bị bỏ rơi hay cảm giác bị hiểu sai?",
+      "questionEn": "Which feels harder to bear, being abandoned or being misunderstood?"
     },
     {
       "category": "tinh_cach",
@@ -8281,8 +8381,8 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "tinh_cach",
       "level": "sau_sac",
-      "question": "Có phần nào trong con người cậu cần được yêu dịu hơn không?",
-      "questionEn": "Is there any part of you that needs to be loved more tenderly?"
+      "question": "Có điều gì về cậu mà cậu muốn tớ đón nhận nhẹ nhàng hơn không?",
+      "questionEn": "Is there something about you that you would like me to accept more gently?"
     },
     {
       "category": "tinh_cach",
@@ -8294,19 +8394,21 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
       "category": "giao_tiep",
       "level": "sau_sac",
       "question": "Câu chuyện nào cậu muốn được tha thứ hơn là bị giải thích?",
-      "questionEn": "What story would you rather be forgiven than explained?"
+      "questionEn": "What story would you rather be forgiven than explained?",
+      "drawDisabled": true
     },
     {
       "category": "tinh_cach",
       "level": "sau_sac",
-      "question": "Khi không ổn, cậu nghiêng về nghe sự thật hay nghe lời an ủi trước?",
-      "questionEn": "When you're not feeling well, do you lean towards hearing the truth or comforting words first?"
+      "question": "Khi không ổn, cậu muốn nghe một lời an ủi trước hay muốn người kia nói thẳng điều họ nghĩ?",
+      "questionEn": "When you are not okay, would you prefer reassurance first or for the other person to say directly what they think?"
     },
     {
       "category": "tinh_cach",
       "level": "sau_sac",
       "question": "Có nỗi buồn nào cậu chỉ hiểu rõ khi ở một mình không?",
-      "questionEn": "Is there any sadness you only understand clearly when you are alone?"
+      "questionEn": "Is there any sadness you only understand clearly when you are alone?",
+      "duplicateOf": "cs_063"
     },
     {
       "category": "tinh_cach",
@@ -8334,7 +8436,7 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "giao_tiep",
-      "level": "nhe_nhang",
+      "level": "sau_sac",
       "question": "Có điều gì cậu cần thời gian mới kể được không?",
       "questionEn": "Is there anything you need time to tell?"
     },
@@ -8347,8 +8449,8 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "tinh_cach",
       "level": "sau_sac",
-      "question": "Cậu muốn được nhắc nhớ điều gì khi bắt đầu suy nghĩ quá nhiều?",
-      "questionEn": "What do you want to be reminded of when you start thinking too much?"
+      "question": "Khi bắt đầu nghĩ quá nhiều, cậu muốn tớ nhắc cậu điều gì?",
+      "questionEn": "When you start overthinking, what would you like me to remind you of?"
     },
     {
       "category": "tinh_cach",
@@ -8364,15 +8466,16 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     },
     {
       "category": "tinh_cach",
-      "level": "nhe_nhang",
+      "level": "sau_sac",
       "question": "Có câu nào cậu viết ra rồi lại xóa đi không?",
       "questionEn": "Are there any sentences you wrote and then deleted?"
     },
     {
       "category": "tinh_cach",
       "level": "sau_sac",
-      "question": "Khi yêu sâu, cậu sợ mất điều gì ở bản thân?",
-      "questionEn": "When you love deeply, what are you afraid of losing about yourself?"
+      "question": "Khi gắn bó sâu với một người, cậu sợ mình sẽ đánh mất điều gì ở bản thân?",
+      "questionEn": "When you become deeply attached to someone, what are you afraid of losing about yourself?",
+      "duplicateOf": "cs_109"
     },
     {
       "category": "than_mat",
@@ -8383,14 +8486,14 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "tinh_cach",
       "level": "sau_sac",
-      "question": "Cậu muốn một người ở lại bằng cách nào?",
-      "questionEn": "How do you want someone to stay?"
+      "question": "Điều gì giúp cậu cảm nhận một người thật lòng muốn gắn bó với mình?",
+      "questionEn": "What helps you feel that someone truly wants to stay committed to you?"
     },
     {
       "category": "tinh_cach",
       "level": "sau_sac",
-      "question": "Khi cậu cư xử lạnh đi, bên trong thường là gì?",
-      "questionEn": "When you act cold, what's usually inside?"
+      "question": "Nếu có lúc cậu cư xử xa cách hơn thường ngày, cậu thường đang thấy thế nào?",
+      "questionEn": "If you seem more distant than usual, how are you usually feeling?"
     },
     {
       "category": "tinh_cach",
@@ -8407,8 +8510,8 @@ export const QUESTION_BANK: Record<StageId, QuestionBankItem[]> = {
     {
       "category": "tinh_cach",
       "level": "sau_sac",
-      "question": "Cậu muốn người yêu ở cạnh hay giúp tìm giải pháp trước?",
-      "questionEn": "Do you want your lover to stay by your side or help you find a solution first?"
+      "question": "Khi cậu gặp chuyện khó, cậu muốn tớ ngồi bên lắng nghe trước hay cùng cậu tìm cách giải quyết ngay?",
+      "questionEn": "When something is difficult, would you like me to sit beside you and listen first or help find a solution straight away?"
     },
     {
       "category": "tinh_cach",

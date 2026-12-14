@@ -44,9 +44,6 @@ try {
   assert.equal((await act(1, 'calendar.watch', { spaceId }))[0].allowed, true);
   assert.equal((await act(2, 'calendar.watch', { spaceId }))[0].allowed, false);
   assert.equal((await act(1, 'calendar.spaces'))[0].member_names.length, 2);
-  await act(1, 'calendar.profile', { displayName: 'Partner edited' });
-  assert.equal((await act(0, 'calendar.members', { spaceId }))[1].display_name, 'Partner edited');
-
   const event = { title: 'Trip', note: '', date: '2026-12-10', end_date: '2026-12-10', start_time: '09:00',
     end_time: '10:00', all_day: false, kind: 'busy', color: '#f43f5e', is_important: true,
     recurrence: 'custom', recurrence_until: '2026-12-31', recurrence_weekdays: [1, 4] };
@@ -140,6 +137,17 @@ try {
   assert.equal((await act(0, 'snapshot.mutate', mutation))[0].revision, 1);
   assert.equal((await act(1, 'snapshot.read')).length, 0);
   assert.equal((await act(0, 'snapshot.read'))[0].settings.language, 'vi');
+
+  const membersBefore = await act(0, 'calendar.members', { spaceId });
+  assert.deepEqual(await act(1, 'calendar.profile', { displayName: 'Unconfirmed name' }), []);
+  assert.deepEqual(await act(0, 'calendar.members', { spaceId }), membersBefore);
+  const profileMutation = { id: 'partner-profile', type: 'replace_profile', createdAt: stamp,
+    payload: { profile: { name: 'Partner edited' }, profileUpdatedAt: stamp } };
+  const [savedProfile] = await act(1, 'snapshot.mutate', profileMutation);
+  await act(1, 'calendar.profile', { displayName: 'Old name from another window' });
+  assert.deepEqual(await act(0, 'calendar.members', { spaceId }), membersBefore.map(member =>
+    member.user_id === partner.id ? { ...member, display_name: 'Partner edited' } : member));
+  assert.deepEqual(await act(1, 'snapshot.read'), [savedProfile]);
   console.log('PostgreSQL integration: calendar date keys on read/create/edit, recurrence bounds, linked IDs, permissions, soft deletion, and snapshot deduplication passed.');
 } finally {
   await db.close();

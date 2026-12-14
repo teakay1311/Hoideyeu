@@ -22,16 +22,50 @@ export interface CloudMutation {
 }
 
 const QUEUE_PREFIX = 'hoideyeu:cloud_mutations:';
+const CALENDAR_SYNC_PREFIX = 'hoideyeu:calendar_sync:';
+
+export interface CalendarSync {
+  id: string;
+  attemptId?: string;
+  status: 'pending' | 'error';
+  message?: string;
+}
 
 function getQueueKey(userId: string) {
   return `${QUEUE_PREFIX}${userId}`;
 }
 
-function createMutationId() {
+export function createMutationId() {
   if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) {
     return crypto.randomUUID();
   }
   return `mutation_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+}
+
+// Only synchronous storage changes belong inside this lock. Network requests can outlive a tab.
+export function withCloudStorageLock<T>(userId: string, edit: () => T): Promise<T> {
+  return navigator.locks.request(getQueueKey(userId), edit);
+}
+
+export function isCloudStorageChange(userId: string, key: string | null) {
+  return key === null || key === getQueueKey(userId) || key === CALENDAR_SYNC_PREFIX + userId;
+}
+
+export function loadCalendarSync(userId: string): CalendarSync | null {
+  const raw = localStorage.getItem(CALENDAR_SYNC_PREFIX + userId);
+  if (!raw) return null;
+  try {
+    const value = JSON.parse(raw) as CalendarSync | null;
+    return typeof value?.id === 'string' && (value.status === 'pending' || value.status === 'error') ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveCalendarSync(userId: string, value: CalendarSync | null) {
+  const key = CALENDAR_SYNC_PREFIX + userId;
+  if (value) localStorage.setItem(key, JSON.stringify(value));
+  else localStorage.removeItem(key);
 }
 
 export function createCloudMutation(
@@ -58,14 +92,10 @@ export function loadCloudMutationQueue(userId: string): CloudMutation[] {
 }
 
 export function saveCloudMutationQueue(userId: string, mutations: CloudMutation[]) {
-  try {
-    if (mutations.length === 0) {
-      localStorage.removeItem(getQueueKey(userId));
-    } else {
-      localStorage.setItem(getQueueKey(userId), JSON.stringify(mutations));
-    }
-  } catch (error) {
-    console.error('Failed to save cloud mutation queue:', error);
+  if (mutations.length === 0) {
+    localStorage.removeItem(getQueueKey(userId));
+  } else {
+    localStorage.setItem(getQueueKey(userId), JSON.stringify(mutations));
   }
 }
 

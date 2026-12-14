@@ -15,6 +15,7 @@ import {
   normalizeUserStats,
   removeHistoryEvents,
   saveUserDataSnapshot,
+  saveConfirmedLocalProfile,
 } from './storage';
 
 const BASE_TIME = new Date('2026-06-19T00:00:00.000Z').getTime();
@@ -166,4 +167,43 @@ test('snapshot storage preserves independent section timestamps', () => {
   assert.equal(loaded.profileUpdatedAt, snapshot.profileUpdatedAt);
   assert.equal(loaded.statsUpdatedAt, snapshot.statsUpdatedAt);
   assert.equal(loaded.loveCounterUpdatedAt, snapshot.loveCounterUpdatedAt);
+});
+
+test('saving settings from a stale tab preserves the newer local profile and its timestamp', () => {
+  Object.defineProperty(globalThis, 'localStorage', { value: new MemoryStorage(), configurable: true });
+  const userId = 'user-tabs';
+  const stale = loadUserDataSnapshot(userId);
+  const profileUpdatedAt = '2026-12-04T10:00:01.000Z';
+  const settingsUpdatedAt = '2026-12-04T10:00:02.000Z';
+  saveUserDataSnapshot(userId, { ...stale, profile: { ...stale.profile, name: 'Tên mới' },
+    profileUpdatedAt, updatedAt: profileUpdatedAt }, ['profile']);
+  saveUserDataSnapshot(userId, { ...stale, settings: { ...stale.settings, theme: 'dark' },
+    settingsUpdatedAt, updatedAt: settingsUpdatedAt }, ['settings']);
+
+  const saved = loadUserDataSnapshot(userId);
+  assert.equal(saved.profile.name, 'Tên mới');
+  assert.equal(saved.profileUpdatedAt, profileUpdatedAt);
+  assert.equal(saved.settings.theme, 'dark');
+  assert.equal(saved.settingsUpdatedAt, settingsUpdatedAt);
+  assert.deepEqual(saved.stats, stale.stats);
+  assert.deepEqual(saved.loveCounter, stale.loveCounter);
+});
+
+test('confirmed profile writes report a partial storage failure and can replay the same timestamp', () => {
+  const storage = new MemoryStorage();
+  Object.defineProperty(globalThis, 'localStorage', { value: storage, configurable: true });
+  const profile = createDefaultProfile('user-partial');
+  profile.name = 'Tên đã bấm lưu';
+  const stamp = '2026-12-05T00:00:01.000Z';
+  const original = storage.setItem.bind(storage);
+  storage.setItem = (key, value) => {
+    if (key.endsWith(':profile_updated_at')) throw new Error('write failed');
+    original(key, value);
+  };
+  assert.throws(() => saveConfirmedLocalProfile('user-partial', profile, stamp), /write failed/);
+  storage.setItem = original;
+  saveConfirmedLocalProfile('user-partial', profile, stamp);
+  const saved = loadUserDataSnapshot('user-partial');
+  assert.equal(saved.profile.name, profile.name);
+  assert.equal(saved.profileUpdatedAt, stamp);
 });

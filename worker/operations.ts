@@ -1,5 +1,5 @@
 export type Payload = Record<string, unknown>;
-export type Statement = { text: string; values: unknown[]; one?: boolean; scalar?: boolean; notify?: boolean };
+export type Statement = { text: string; values: unknown[]; one?: boolean; scalar?: boolean; notify?: boolean; lockProfile?: boolean };
 
 const snapshotColumns = `settings, profile, stats, love_counter, settings_updated_at,
   profile_updated_at, stats_updated_at, love_counter_updated_at, revision, updated_at`;
@@ -16,7 +16,7 @@ const eventColumns = `e.id, e.space_id, e.owner_user_id, e.title, e.note,
   e.created_at, e.updated_at, e.deleted_at`;
 const json = (x: unknown) => JSON.stringify(x ?? null);
 
-export function operation(name: string, p: Payload): Statement | undefined {
+export function operation(name: string, p: Payload, defaultProfileName = 'Người Thương'): Statement | undefined {
   switch (name) {
     case 'account':
       return { text: 'select app_private.user_id() as id, app_private.email() as email', values: [], one: true };
@@ -27,7 +27,7 @@ export function operation(name: string, p: Payload): Statement | undefined {
         settings_updated_at, profile_updated_at, stats_updated_at, love_counter_updated_at, updated_at)
         values (app_private.user_id(), $1, $2, $3, $4, $5, $6, $7, $8, $9) on conflict do nothing`,
         values: [json(p.settings), json(p.profile), json(p.stats), json(p.love_counter),
-          p.settings_updated_at, p.profile_updated_at, p.stats_updated_at, p.love_counter_updated_at, p.updated_at] };
+          p.settings_updated_at, p.profile_updated_at, p.stats_updated_at, p.love_counter_updated_at, p.updated_at], lockProfile: true };
     case 'snapshot.mutate':
       return { text: 'select * from apply_user_app_mutation($1, $2, $3, $4)',
         values: [p.id, p.type, json(p.payload), p.createdAt], one: true };
@@ -53,8 +53,15 @@ export function operation(name: string, p: Payload): Statement | undefined {
     case 'calendar.accept':
       return { text: 'select accept_calendar_invite($1, $2) as space_id', values: [p.inviteId, p.displayName], scalar: true, notify: true };
     case 'calendar.profile':
-      return { text: 'update calendar_members set email = app_private.email(), display_name = $1 where user_id = app_private.user_id() returning space_id',
-        values: [p.displayName], notify: true };
+      return { text: `update calendar_members as member
+        set email = app_private.email(), display_name = case
+          when jsonb_typeof(data.profile -> 'name') = 'string' and btrim(data.profile ->> 'name') <> ''
+            then data.profile ->> 'name'
+          else $1
+        end
+        from user_app_data as data
+        where data.user_id = app_private.user_id() and member.user_id = data.user_id
+        returning member.space_id`, values: [defaultProfileName], notify: true, lockProfile: true };
     case 'calendar.colors':
       return { text: 'select update_calendar_member_colors($1::uuid, $2::jsonb), $1::uuid as space_id', values: [p.spaceId, json(p.colors)], notify: true };
     case 'calendar.events':

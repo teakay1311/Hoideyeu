@@ -25,12 +25,14 @@ import {
   copyLegacyDataToUser,
   createDefaultProfile,
   hasUserScopedData,
+  isProfileStorageChange,
   loadUserDataSnapshot,
   markLegacyMigrationDecision,
   migrateLegacyDataToGuestIfNeeded,
   normalizeUserStats as normalizeImportedStats,
   removeHistoryEvents,
   saveUserDataSnapshot,
+  saveConfirmedLocalProfile,
   shouldOfferLegacyMigration,
   UserDataSnapshot
 } from './utils/storage';
@@ -45,6 +47,7 @@ import { audioSynth } from './utils/audio';
 import { TRANSLATIONS } from './utils/language';
 import { restoreAccount, signOut } from './lib/backend';
 import { readLocalTransfer } from './utils/localTransfer';
+import { isDailyReminderTime } from './utils/reminderTime';
 import {
   applyCloudMutation,
   initializeCloudSnapshot,
@@ -54,10 +57,16 @@ import {
 import {
   appendCloudMutation,
   createCloudMutation,
+  createMutationId,
+  isCloudStorageChange,
+  loadCalendarSync,
   loadCloudMutationQueue,
   removeCloudMutation,
   replaceCloudMutationQueue,
+  saveCalendarSync,
+  withCloudStorageLock,
   type CloudMutationType,
+  type CloudMutation,
 } from './utils/cloudMutations';
 
 // Screens
@@ -74,11 +83,12 @@ const LegacyMigrationModal = lazy(() => import('./components/LegacyMigrationModa
 
 type ScreenId = 'home' | 'calendar' | 'game' | 'favorites' | 'history' | 'settings' | 'love_counter';
 type AuthenticatedIdentity = Extract<AuthIdentity, { kind: 'authenticated' }>;
+type ProfileRetry = { identity: AuthIdentity; changes: Partial<Pick<UserProfile, 'name' | 'avatar'>>; mutation: CloudMutation };
+type CloudSyncMode = 'upload' | 'restore' | 'import' | 'manual';
 type SyncState = {
   status: 'local_only' | 'syncing' | 'synced' | 'error';
   message?: string;
 };
-
 const INITIAL_SYNC_STATE: SyncState = { status: 'local_only' };
 const EPOCH_ISO = new Date(0).toISOString();
 
@@ -91,6 +101,11 @@ export default function App() {
   const [isLegacyMigrationWorking, setIsLegacyMigrationWorking] = useState(false);
   const isAuthScreenRequestedRef = useRef(false);
   const cloudMutationQueueRef = useRef<Promise<void>>(Promise.resolve());
+  const profileWritesRef = useRef(new Set<Promise<void>>());
+  const profileRetryRef = useRef<ProfileRetry | null>(null);
+  const manualSyncRef = useRef<AuthenticatedIdentity | null>(null);
+  const signingOutRef = useRef(false);
+  const cloudSyncActivityRef = useRef<SyncState | null>(null);
   const mainScrollRef = useRef<HTMLElement>(null);
   const authIdentityRef = useRef<AuthIdentity | null>(null);
   
@@ -109,20 +124,38 @@ export default function App() {
   statsRef.current = stats;
 
   // Active playing stage configurations parameters
-  const [activeGameParams, setActiveGameParams] = useState<{ stageId: StageId | 'all' | 'date_night'; level: LevelId | 'all'; initialQuestionId?: string }>({
+  const [activeGameParams, setActiveGameParams] = useState<{ stageId: StageId | 'all' | 'date_night'; level: LevelId | 'all'; initialQuestionId?: string; contextStage?: StageId | 'all' }>({
     stageId: 'moi_yeu',
     level: 'all'
   });
 
   // Modal open trigger
-  const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
+  const [profileOpening, setProfileOpening] = useState<{ identity: AuthIdentity; screen: ScreenId; retry: ProfileRetry | null } | null>(null);
+  const isProfileModalOpen = Boolean(profileOpening && profileOpening.identity === authIdentity
+    && profileOpening.screen === currentScreen && authIdentityRef.current === authIdentity);
+
+  useEffect(() => {
+    setProfileOpening(opening => opening && (opening.identity !== authIdentity || opening.screen !== currentScreen) ? null : opening);
+  }, [authIdentity, currentScreen]);
 
   const lang = settings.language;
   const t = (key: keyof typeof TRANSLATIONS['vi']) => {
     return TRANSLATIONS[lang][key] || TRANSLATIONS['vi'][key];
   };
   const storageUserId = authIdentity?.storageUserId;
-  authIdentityRef.current = authIdentity;
+  const changeAuthIdentity = (identity: AuthIdentity | null) => {
+    // Each sign-in creates a fresh identity even when returning to the same account.
+    authIdentityRef.current = identity;
+    setProfileOpening(null);
+    profileRetryRef.current = null;
+    manualSyncRef.current = null;
+    cloudMutationQueueRef.current = Promise.resolve();
+    const authenticated = identity?.kind === 'authenticated';
+    cloudSyncActivityRef.current = authenticated ? { status: 'syncing' } : null;
+    setCloudSyncState(authenticated ? { status: 'syncing' } : INITIAL_SYNC_STATE);
+    setAuthIdentity(identity);
+    setIsLegacyMigrationWorking(false);
+  };
 
   const applyDataSnapshot = (snapshot: UserDataSnapshot) => {
     setProfile(snapshot.profile);
@@ -172,23 +205,6 @@ export default function App() {
     return Number.isFinite(timestamp) ? timestamp : 0;
   };
 
-  const syncCalendarProfile = (
-    identity: AuthenticatedIdentity,
-    nextProfile: UserProfile,
-    warningContext: string
-  ) => {
-    void import('./utils/calendarSync')
-      .then(({ syncCalendarMemberProfile }) => syncCalendarMemberProfile(identity, nextProfile))
-      .then((result) => {
-        if (result.ok === false) {
-          console.warn(`${warningContext}:`, result.message);
-        }
-      })
-      .catch((error) => {
-        console.warn(`${warningContext}:`, error);
-      });
-  };
-
   const enqueueCloudOperation = <T,>(operation: () => Promise<T>): Promise<T> => {
     const result = cloudMutationQueueRef.current.then(operation, operation);
     cloudMutationQueueRef.current = result.then(
@@ -198,74 +214,245 @@ export default function App() {
     return result;
   };
 
+  const editCloudStorage = <T,>(identity: AuthenticatedIdentity, edit: () => T) =>
+    withCloudStorageLock(identity.storageUserId, () => authIdentityRef.current === identity ? edit() : undefined);
+
+  const reconcileProfileWrite = (identity: AuthIdentity, confirmed?: UserDataSnapshot, retry = profileRetryRef.current) => {
+    if (!retry || profileRetryRef.current !== retry || retry.identity !== identity || authIdentityRef.current !== identity) return;
+    const local = loadUserDataSnapshot(identity.storageUserId,
+      identity.kind === 'authenticated' ? identity.email : undefined,
+      identity.kind === 'authenticated' ? identity.displayName : undefined);
+    const matches = (profile: UserProfile, stamp: string) =>
+      getSnapshotTime(stamp) >= getSnapshotTime(String(retry.mutation.payload.profileUpdatedAt))
+      && getSnapshotTime(stamp) === getSnapshotTime(local.profileUpdatedAt)
+      && profile.name === local.profile.name && profile.avatar === local.profile.avatar;
+    const queued = loadCloudMutationQueue(identity.storageUserId).some(mutation =>
+      mutation.type === 'replace_profile' && matches(mutation.payload.profile as UserProfile, String(mutation.payload.profileUpdatedAt)));
+    if (queued || (confirmed && matches(confirmed.profile, confirmed.profileUpdatedAt))) {
+      profileRetryRef.current = null;
+      setProfileOpening(opening => opening?.identity === identity && opening.retry === retry ? { ...opening, retry: null } : opening);
+    }
+  };
+
+  const resolveProfileRetry = async (identity: AuthIdentity) => {
+    const retry = profileRetryRef.current;
+    if (!retry || retry.identity !== identity) return;
+    if (identity.kind === 'guest') {
+      reconcileProfileWrite(identity, undefined, retry);
+      return;
+    }
+    await editCloudStorage(identity, () => reconcileProfileWrite(identity, undefined, retry));
+    if (profileRetryRef.current === retry && authIdentityRef.current === identity) {
+      const confirmed = await loadCloudSnapshot(identity);
+      if (confirmed.ok && confirmed.data) {
+        await editCloudStorage(identity, () => reconcileProfileWrite(identity, confirmed.data.snapshot, retry));
+      }
+    }
+  };
+
+  const openProfile = () => {
+    const identity = authIdentityRef.current;
+    if (!identity || signingOutRef.current) return;
+    const retry = profileRetryRef.current?.identity === identity ? profileRetryRef.current : null;
+    setProfileOpening({ identity, screen: currentScreen, retry });
+    // Opening a local draft must never wait for cloud reconciliation.
+    if (retry) {
+      void resolveProfileRetry(identity).catch(error => {
+        if (identity.kind === 'authenticated' && authIdentityRef.current === identity && profileRetryRef.current === retry) {
+          reportCloudSyncError(identity, error instanceof Error ? error.message : undefined);
+        }
+      });
+    }
+  };
+
+  const refreshCloudSyncStatus = (identity: AuthenticatedIdentity) => {
+    if (authIdentityRef.current !== identity) return;
+    const pending = loadCloudMutationQueue(identity.storageUserId);
+    const calendar = loadCalendarSync(identity.storageUserId);
+    const activity = cloudSyncActivityRef.current;
+    if (activity?.status === 'error') setCloudSyncState(activity);
+    else if (calendar?.status === 'error') setCloudSyncState({ status: 'error', message: calendar.message });
+    else setCloudSyncState({ status: activity || calendar || pending.length ? 'syncing' : 'synced' });
+  };
+
+  const reportCloudSyncError = (identity: AuthenticatedIdentity, message?: string) => {
+    if (authIdentityRef.current !== identity) return;
+    const error: SyncState = { status: 'error', message };
+    cloudSyncActivityRef.current = error;
+    setCloudSyncState(error);
+  };
+
   const flushPendingCloudMutations = async (
     identity: AuthenticatedIdentity,
-    applyRemoteSnapshot: boolean
+    mode: CloudSyncMode,
   ): Promise<VersionedCloudSnapshot | null> => {
+    const userId = identity.storageUserId;
+    const isCurrentSession = () => authIdentityRef.current === identity;
     return enqueueCloudOperation(async () => {
-      setCloudSyncState({ status: 'syncing' });
+      if (!isCurrentSession()) return null;
+      const retryAtStart = profileRetryRef.current;
+      cloudSyncActivityRef.current = { status: 'syncing' };
+      refreshCloudSyncStatus(identity);
       let latest: VersionedCloudSnapshot | null = null;
-      const pending = loadCloudMutationQueue(identity.storageUserId);
 
-      for (const mutation of pending) {
-        const result = await applyCloudMutation(identity, mutation);
-        if (result.ok === false) {
-          setCloudSyncState({ status: 'error', message: result.message });
-          return null;
+      if (mode === 'manual') {
+        let loaded = await loadCloudSnapshot(identity);
+        if (!isCurrentSession()) return null;
+        if (loaded.ok && !loaded.data) {
+          const local = loadUserDataSnapshot(identity.storageUserId, identity.email, identity.displayName);
+          loaded = await initializeCloudSnapshot(identity, local);
+          if (!isCurrentSession()) return null;
         }
-        latest = result.data;
-        removeCloudMutation(identity.storageUserId, mutation.id);
-      }
-
-      if (!latest && applyRemoteSnapshot) {
-        const loaded = await loadCloudSnapshot(identity);
         if (loaded.ok === false) {
-          setCloudSyncState({ status: 'error', message: loaded.message });
+          reportCloudSyncError(identity, loaded.message);
           return null;
         }
         latest = loaded.data;
       }
 
-      const isStillActive = authIdentityRef.current?.storageUserId === identity.storageUserId;
-      if (applyRemoteSnapshot && latest && isStillActive) {
-        saveUserDataSnapshot(identity.storageUserId, latest.snapshot);
-        applyDataSnapshot(latest.snapshot);
+      const pending = await editCloudStorage(identity, () => loadCloudMutationQueue(userId));
+      if (!pending || !isCurrentSession()) return null;
+
+      for (const mutation of pending) {
+        const stillPending = await editCloudStorage(identity, () => {
+          if (!loadCloudMutationQueue(userId).some(item => item.id === mutation.id)) return false;
+          if (mutation.type === 'replace_profile') {
+            const stamp = String(mutation.payload.profileUpdatedAt);
+            const local = loadUserDataSnapshot(userId, identity.email, identity.displayName);
+            if (getSnapshotTime(stamp) >= getSnapshotTime(local.profileUpdatedAt)) {
+              saveConfirmedLocalProfile(userId, mutation.payload.profile as UserProfile, stamp);
+            }
+          }
+          return true;
+        });
+        if (!isCurrentSession()) return null;
+        if (!stillPending) continue;
+        const retryAtRequest = profileRetryRef.current;
+        const result = await applyCloudMutation(identity, mutation);
+        if (!isCurrentSession()) return null;
+        if (result.ok === false) {
+          const unconfirmed = await editCloudStorage(identity, () => loadCloudMutationQueue(userId).some(item => item.id === mutation.id));
+          if (!isCurrentSession()) return null;
+          if (unconfirmed) {
+            reportCloudSyncError(identity, result.message);
+            return null;
+          }
+          continue;
+        }
+        latest = result.data;
+        await editCloudStorage(identity, () => {
+          reconcileProfileWrite(identity, result.data.snapshot, retryAtRequest);
+          if (!loadCloudMutationQueue(userId).some(item => item.id === mutation.id)) return;
+          if (mutation.type === 'replace_profile' || mutation.type === 'reset_all') {
+            saveCalendarSync(userId, { id: mutation.id, status: 'pending' });
+          }
+          removeCloudMutation(userId, mutation.id);
+        });
+        if (!isCurrentSession()) return null;
       }
-      if (isStillActive) {
-        setCloudSyncState({ status: 'synced' });
+
+      const shared = loadCalendarSync(userId);
+      if (!latest && (mode !== 'upload' || (shared?.status === 'pending' && !shared.attemptId))) {
+        const loaded = await loadCloudSnapshot(identity);
+        if (!isCurrentSession()) return null;
+        if (loaded.ok === false) {
+          reportCloudSyncError(identity, loaded.message);
+          return null;
+        }
+        latest = loaded.data;
       }
-      return latest;
+
+      const snapshot = latest?.snapshot;
+      const attempt = await editCloudStorage(identity, () => {
+        const pending = loadCloudMutationQueue(userId);
+        if (mode !== 'upload' && snapshot && pending.length === 0) {
+          const local = loadUserDataSnapshot(userId, identity.email, identity.displayName);
+          const merged = { ...snapshot };
+          for (const section of ['settings', 'profile', 'stats', 'loveCounter'] as const) {
+            const key = `${section}UpdatedAt` as const;
+            if (getSnapshotTime(local[key]) > getSnapshotTime(snapshot[key])) {
+              Object.assign(merged, { [section]: local[section], [key]: local[key] });
+            }
+          }
+          saveUserDataSnapshot(userId, merged);
+          applyDataSnapshot(merged);
+          reconcileProfileWrite(identity, snapshot, retryAtStart);
+        }
+        const calendar = loadCalendarSync(userId);
+        if (mode === 'upload' && (calendar?.status !== 'pending' || calendar.attemptId)) return;
+        const next = { id: calendar?.id ?? createMutationId(), attemptId: createMutationId(), status: 'pending' } as const;
+        saveCalendarSync(userId, next);
+        return next;
+      });
+      if (!isCurrentSession()) return null;
+      cloudSyncActivityRef.current = null;
+      refreshCloudSyncStatus(identity);
+
+      if (attempt) {
+        let failure: { message?: string } | undefined;
+        try {
+          if (!snapshot) throw new Error('Không thể đọc Hồ sơ cloud.');
+          const { syncCalendarMemberProfile } = await import('./utils/calendarSync');
+          if (!isCurrentSession()) return null;
+          const result = await syncCalendarMemberProfile(identity, snapshot.profile);
+          if (result.ok === false) failure = { message: result.message };
+        } catch (error) {
+          failure = { message: error instanceof Error ? error.message : undefined };
+        }
+        await editCloudStorage(identity, () => {
+          const current = loadCalendarSync(userId);
+          if (current?.id === attempt.id && current.attemptId === attempt.attemptId) {
+            saveCalendarSync(userId, failure ? { id: attempt.id, status: 'error', message: failure.message } : null);
+          }
+        });
+      }
+
+      if (!isCurrentSession()) return null;
+      refreshCloudSyncStatus(identity);
+      return loadCloudMutationQueue(userId).length || loadCalendarSync(userId) ? null : latest;
+    }).catch(error => {
+      reportCloudSyncError(identity, error instanceof Error ? error.message : undefined);
+      return null;
     });
   };
 
-  const queueCloudChange = (
-    identity: AuthIdentity | null,
-    type: CloudMutationType,
-    payload: Record<string, unknown>
+  const persistSnapshot = async (
+    snapshot: UserDataSnapshot,
+    mutationType: Exclude<CloudMutationType, 'reset_all'>,
+    mutationPayload: Record<string, unknown>,
   ) => {
-    if (identity?.kind !== 'authenticated') {
+    const identity = authIdentityRef.current;
+    if (!identity) return;
+    const userId = identity.storageUserId;
+    const section = mutationType === 'replace_settings' ? 'settings'
+      : mutationType === 'replace_profile' ? 'profile'
+      : mutationType === 'replace_love_counter' ? 'loveCounter' : 'stats';
+    const write = () => {
+      const key = `${section}UpdatedAt` as const;
+      const local = loadUserDataSnapshot(userId, identity.email, identity.displayName);
+      const updatedAt = new Date(Math.max(getSnapshotTime(snapshot[key]), getSnapshotTime(local[key]) + 1)).toISOString();
+      sectionUpdatedAtRef.current[section] = updatedAt;
+      saveUserDataSnapshot(userId, { ...snapshot, [key]: updatedAt, updatedAt }, [section]);
+      if (section === 'profile') setProfile(snapshot.profile);
+      if (identity.kind === 'authenticated') {
+        const payload = section === 'stats' ? mutationPayload : { ...mutationPayload, [key]: updatedAt };
+        appendCloudMutation(userId, createCloudMutation(mutationType, payload));
+      }
+      return true;
+    };
+    if (identity.kind === 'guest') {
+      write();
       setCloudSyncState({ status: 'local_only' });
       return;
     }
-    appendCloudMutation(identity.storageUserId, createCloudMutation(type, payload));
-    void flushPendingCloudMutations(identity, false);
-  };
-
-  const persistSnapshot = (
-    snapshot: UserDataSnapshot,
-    mutationType: CloudMutationType,
-    mutationPayload: Record<string, unknown>,
-    identity = authIdentity
-  ) => {
-    if (!storageUserId) return;
-    sectionUpdatedAtRef.current = {
-      settings: snapshot.settingsUpdatedAt,
-      profile: snapshot.profileUpdatedAt,
-      stats: snapshot.statsUpdatedAt,
-      loveCounter: snapshot.loveCounterUpdatedAt,
-    };
-    saveUserDataSnapshot(storageUserId, snapshot);
-    queueCloudChange(identity, mutationType, mutationPayload);
+    try {
+      cloudSyncActivityRef.current = { status: 'syncing' };
+      refreshCloudSyncStatus(identity);
+      const saved = await editCloudStorage(identity, write);
+      if (saved) void flushPendingCloudMutations(identity, 'upload');
+    } catch (error) {
+      reportCloudSyncError(identity, error instanceof Error ? error.message : undefined);
+    }
   };
 
   const queueSnapshotSections = (
@@ -302,10 +489,10 @@ export default function App() {
       if (cancelled) return;
       if (account) {
         clearRememberedAuthMode();
-        setAuthIdentity(createAuthenticatedIdentity(account));
+        changeAuthIdentity(createAuthenticatedIdentity(account));
       } else {
         rememberGuestMode();
-        setAuthIdentity(createGuestIdentity());
+        changeAuthIdentity(createGuestIdentity());
       }
       setIsAuthLoading(false);
     });
@@ -317,12 +504,30 @@ export default function App() {
     if (!authIdentity) return;
 
     let cancelled = false;
+    const isCurrentSession = () => !cancelled && authIdentityRef.current === authIdentity;
+    const onStorageChange = (event: StorageEvent) => {
+      if (authIdentity.kind !== 'authenticated' || !isCurrentSession()) return;
+      const userId = authIdentity.storageUserId;
+      const profileChanged = isProfileStorageChange(userId, event.key);
+      if (!profileChanged && !isCloudStorageChange(userId, event.key)) return;
+      void editCloudStorage(authIdentity, () => {
+        if (profileChanged) {
+          const snapshot = loadUserDataSnapshot(userId, authIdentity.email, authIdentity.displayName);
+          sectionUpdatedAtRef.current.profile = snapshot.profileUpdatedAt;
+          setProfile(snapshot.profile);
+        }
+        refreshCloudSyncStatus(authIdentity);
+      }).catch(error => reportCloudSyncError(authIdentity, error instanceof Error ? error.message : undefined));
+    };
+    window.addEventListener('storage', onStorageChange);
 
     const loadActiveUserData = async () => {
+      setCurrentScreen('home');
+      setProfileOpening(null);
       if (authIdentity.kind === 'guest') {
         migrateLegacyDataToGuestIfNeeded(authIdentity.storageUserId);
         const localSnapshot = loadUserDataSnapshot(authIdentity.storageUserId);
-        if (cancelled) return;
+        if (!isCurrentSession()) return;
         applyDataSnapshot(localSnapshot);
         setCloudSyncState({ status: 'local_only' });
       } else {
@@ -331,7 +536,6 @@ export default function App() {
           authIdentity.email,
           authIdentity.displayName
         );
-        const localHasData = hasUserScopedData(authIdentity.storageUserId);
         const shouldPromptLegacyMigration = shouldOfferLegacyMigration(authIdentity.storageUserId);
 
         if (shouldPromptLegacyMigration) {
@@ -341,84 +545,57 @@ export default function App() {
         }
 
         applyDataSnapshot(localSnapshot);
-        setCloudSyncState({ status: 'syncing' });
+        refreshCloudSyncStatus(authIdentity);
 
         const cloudResult = await loadCloudSnapshot(authIdentity);
-        if (cancelled) return;
+        if (!isCurrentSession()) return;
 
         if (cloudResult.ok === false) {
-          setCloudSyncState({ status: 'error', message: cloudResult.message });
-          syncCalendarProfile(authIdentity, localSnapshot.profile, 'Failed to sync local calendar member profile');
+          reportCloudSyncError(authIdentity, cloudResult.message);
           return;
         }
 
         const cloudRecord = cloudResult.data;
         if (cloudRecord) {
-          const pendingMutations = loadCloudMutationQueue(authIdentity.storageUserId);
-          const cloudSnapshot = cloudRecord.snapshot;
-          const localSettingsIsNewer =
-            getSnapshotTime(localSnapshot.settingsUpdatedAt) >
-            getSnapshotTime(cloudSnapshot.settingsUpdatedAt);
-          const localProfileIsNewer =
-            getSnapshotTime(localSnapshot.profileUpdatedAt) >
-            getSnapshotTime(cloudSnapshot.profileUpdatedAt);
-          const localStatsIsNewer =
-            getSnapshotTime(localSnapshot.statsUpdatedAt) >
-            getSnapshotTime(cloudSnapshot.statsUpdatedAt);
-          const localCounterIsNewer =
-            getSnapshotTime(localSnapshot.loveCounterUpdatedAt) >
-            getSnapshotTime(cloudSnapshot.loveCounterUpdatedAt);
-          const hasNewerLocalSection =
-            localHasData &&
-            (
-              localSettingsIsNewer
-              || localProfileIsNewer
-              || localStatsIsNewer
-              || localCounterIsNewer
-            );
-
-          if (pendingMutations.length === 0 && hasNewerLocalSection) {
-            queueSnapshotSections(authIdentity, localSnapshot, localStatsIsNewer);
-          }
-
-          if (loadCloudMutationQueue(authIdentity.storageUserId).length > 0) {
-            const synced = await flushPendingCloudMutations(authIdentity, true);
-            if (cancelled || !synced) return;
-            syncCalendarProfile(authIdentity, synced.snapshot.profile, 'Failed to sync cloud calendar member profile');
-          } else {
-            saveUserDataSnapshot(authIdentity.storageUserId, cloudSnapshot);
-            applyDataSnapshot(cloudSnapshot);
-            syncCalendarProfile(authIdentity, cloudSnapshot.profile, 'Failed to sync cloud calendar member profile');
-            setCloudSyncState({ status: 'synced' });
-          }
-        } else {
-          const snapshotToUpload = localSnapshot.updatedAt === EPOCH_ISO
-            ? { ...localSnapshot, updatedAt: new Date().toISOString() }
-            : localSnapshot;
-          saveUserDataSnapshot(authIdentity.storageUserId, snapshotToUpload);
-          syncCalendarProfile(authIdentity, snapshotToUpload.profile, 'Failed to sync calendar member profile');
-          const saveResult = await initializeCloudSnapshot(authIdentity, snapshotToUpload);
-          if (cancelled) return;
-          if (saveResult.ok === false) {
-            setCloudSyncState({ status: 'error', message: saveResult.message });
-          } else {
-            const synced = await flushPendingCloudMutations(authIdentity, true);
-            if (!cancelled && synced) {
-              setCloudSyncState({ status: 'synced' });
+          await editCloudStorage(authIdentity, () => {
+            const userId = authIdentity.storageUserId;
+            if (!hasUserScopedData(userId) || loadCloudMutationQueue(userId).length) return;
+            const local = loadUserDataSnapshot(userId, authIdentity.email, authIdentity.displayName);
+            const newer = (section: 'settings' | 'profile' | 'stats' | 'loveCounter') => {
+              const key = `${section}UpdatedAt` as const;
+              return getSnapshotTime(local[key]) > getSnapshotTime(cloudRecord.snapshot[key]);
+            };
+            if (newer('settings') || newer('profile') || newer('stats') || newer('loveCounter')) {
+              queueSnapshotSections(authIdentity, local, newer('stats'));
             }
+          });
+          if (!isCurrentSession()) return;
+
+          await flushPendingCloudMutations(authIdentity, 'restore');
+        } else {
+          const current = loadUserDataSnapshot(authIdentity.storageUserId, authIdentity.email, authIdentity.displayName);
+          const snapshotToUpload = current.updatedAt === EPOCH_ISO
+            ? { ...current, updatedAt: new Date().toISOString() }
+            : current;
+          const saveResult = await initializeCloudSnapshot(authIdentity, snapshotToUpload);
+          if (!isCurrentSession()) return;
+          if (saveResult.ok === false) {
+            reportCloudSyncError(authIdentity, saveResult.message);
+          } else {
+            await flushPendingCloudMutations(authIdentity, 'restore');
           }
         }
       }
-
-      setCurrentScreen('home');
-      setIsProfileModalOpen(false);
     };
 
-    loadActiveUserData();
+    void loadActiveUserData().catch(error => {
+      if (authIdentity.kind === 'authenticated') reportCloudSyncError(authIdentity, error instanceof Error ? error.message : undefined);
+    });
     return () => {
       cancelled = true;
+      window.removeEventListener('storage', onStorageChange);
     };
-  }, [authIdentity?.storageUserId]);
+  }, [authIdentity]);
 
   // 2. Dark Mode HTML class attachment
   useEffect(() => {
@@ -455,17 +632,8 @@ export default function App() {
     if (typeof window === 'undefined' || !('Notification' in window)) return;
     if (Notification.permission !== 'granted') return;
 
+    if (!isDailyReminderTime(settings.dailyReminderTime)) return;
     const [hourValue, minuteValue] = settings.dailyReminderTime.split(':').map(Number);
-    if (
-      !Number.isInteger(hourValue) ||
-      !Number.isInteger(minuteValue) ||
-      hourValue < 0 ||
-      hourValue > 23 ||
-      minuteValue < 0 ||
-      minuteValue > 59
-    ) {
-      return;
-    }
 
     let timerId: number | undefined;
     const scheduleNextReminder = () => {
@@ -562,13 +730,12 @@ export default function App() {
     persistSnapshot(buildSnapshot({ stats: cleared }), 'clear_history', {});
   };
 
-  const handleResetAllData = () => {
-    if (!authIdentity || !storageUserId) return;
-    resetAllData(storageUserId);
+  const handleResetAllData = async () => {
+    const identity = authIdentityRef.current;
+    if (!identity) return;
+    const userId = identity.storageUserId;
     const resetProfile = createDefaultProfile(
-      storageUserId,
-      authIdentity.kind === 'authenticated' ? authIdentity.email : undefined,
-      authIdentity.kind === 'authenticated' ? authIdentity.displayName : undefined
+      userId, identity.email, identity.displayName
     );
     const resetAt = new Date().toISOString();
     const resetSnapshot: UserDataSnapshot = {
@@ -582,44 +749,69 @@ export default function App() {
       loveCounterUpdatedAt: resetAt,
       updatedAt: resetAt,
     };
-    if (authIdentity.kind === 'authenticated') {
-      const resetMutation = createCloudMutation('reset_all', { snapshot: resetSnapshot });
-      replaceCloudMutationQueue(authIdentity.storageUserId, [resetMutation]);
-      void flushPendingCloudMutations(authIdentity, false);
+    const write = () => {
+      resetAllData(userId);
+      saveUserDataSnapshot(userId, resetSnapshot);
+      if (identity.kind === 'authenticated') {
+        const resetMutation = createCloudMutation('reset_all', { snapshot: resetSnapshot });
+        replaceCloudMutationQueue(userId, [resetMutation]);
+      }
+      applyDataSnapshot(resetSnapshot);
+      setCurrentScreen('home');
+      return true;
+    };
+    if (identity.kind === 'authenticated') {
+      try {
+        if (await editCloudStorage(identity, write)) void flushPendingCloudMutations(identity, 'upload');
+      } catch (error) {
+        reportCloudSyncError(identity, error instanceof Error ? error.message : undefined);
+      }
     } else {
+      write();
       setCloudSyncState({ status: 'local_only' });
     }
-    setProfile(resetProfile);
-    setSettings(DEFAULT_SETTINGS);
-    statsRef.current = DEFAULT_STATS;
-    setStats(DEFAULT_STATS);
-    setLoveCounter(DEFAULT_LOVE_COUNTER);
-    sectionUpdatedAtRef.current = {
-      settings: resetSnapshot.settingsUpdatedAt,
-      profile: resetSnapshot.profileUpdatedAt,
-      stats: resetSnapshot.statsUpdatedAt,
-      loveCounter: resetSnapshot.loveCounterUpdatedAt,
-    };
-    saveUserDataSnapshot(storageUserId, resetSnapshot);
-    if (authIdentity.kind === 'authenticated') {
-      syncCalendarProfile(authIdentity, resetProfile, 'Failed to reset calendar member profile');
-    }
-    audioSynth.setMute(false);
-    setCurrentScreen('home');
   };
 
-  const handleSaveProfile = (newProfile: UserProfile) => {
-    if (!storageUserId) return;
-    const profileToSave = { ...newProfile, userId: storageUserId };
-    const nextSnapshot = buildSnapshot({ profile: profileToSave });
-    setProfile(profileToSave);
-    persistSnapshot(nextSnapshot, 'replace_profile', {
-      profile: profileToSave,
-      profileUpdatedAt: nextSnapshot.profileUpdatedAt,
+  const handleSaveProfile = (changes: Partial<Pick<UserProfile, 'name' | 'avatar'>>): Promise<void> => {
+    const identity = authIdentityRef.current;
+    if (!identity || signingOutRef.current) return Promise.reject(new Error('Phiên đăng nhập đã thay đổi.'));
+    const write = () => {
+      const userId = identity.storageUserId;
+      const local = loadUserDataSnapshot(userId, identity.email, identity.displayName);
+      const retry = profileRetryRef.current;
+      const sameRetry = retry?.identity === identity && JSON.stringify(retry.changes) === JSON.stringify(changes);
+      const stamp = new Date(Math.max(Date.now(), getSnapshotTime(local.profileUpdatedAt) + 1)).toISOString();
+      const mutation = sameRetry ? retry.mutation : createCloudMutation('replace_profile', {
+        profile: { ...local.profile, ...changes, userId }, profileUpdatedAt: stamp,
+      });
+      profileRetryRef.current = { identity, changes, mutation };
+      if (identity.kind === 'authenticated') {
+        appendCloudMutation(userId, mutation);
+      }
+      const updatedAt = String(mutation.payload.profileUpdatedAt);
+      if (getSnapshotTime(updatedAt) >= getSnapshotTime(local.profileUpdatedAt)) {
+        saveConfirmedLocalProfile(userId, mutation.payload.profile as UserProfile, updatedAt);
+      }
+      if (authIdentityRef.current === identity) {
+        const saved = loadUserDataSnapshot(userId, identity.email, identity.displayName);
+        sectionUpdatedAtRef.current.profile = saved.profileUpdatedAt;
+        setProfile(saved.profile);
+      }
+      profileRetryRef.current = null;
+    };
+    const result = (identity.kind === 'authenticated'
+      ? withCloudStorageLock(identity.storageUserId, write)
+      : Promise.resolve().then(write)).then(() => {
+      if (identity.kind === 'authenticated' && authIdentityRef.current === identity) {
+        void flushPendingCloudMutations(identity, 'upload');
+      }
+    }).catch(error => {
+      if (identity.kind === 'authenticated') reportCloudSyncError(identity, 'Chưa lưu được Hồ sơ. Vui lòng thử lại.');
+      throw error;
     });
-    if (authIdentity?.kind === 'authenticated') {
-      syncCalendarProfile(authIdentity, profileToSave, 'Failed to sync calendar member profile');
-    }
+    profileWritesRef.current.add(result);
+    void result.finally(() => profileWritesRef.current.delete(result)).catch(() => {});
+    return result;
   };
 
   const handleSaveSettings = (newSettings: UserSettings) => {
@@ -645,119 +837,118 @@ export default function App() {
   const handleAuthenticated = (identity: AuthIdentity) => {
     isAuthScreenRequestedRef.current = false;
     clearRememberedAuthMode();
-    setAuthIdentity(identity);
+    changeAuthIdentity(identity);
     setIsAuthLoading(false);
   };
 
   const handleContinueGuest = () => {
     isAuthScreenRequestedRef.current = false;
     rememberGuestMode();
-    setAuthIdentity(createGuestIdentity());
+    changeAuthIdentity(createGuestIdentity());
     setIsAuthLoading(false);
   };
 
+  const finishProfileWrites = async () => {
+    if (signingOutRef.current) return false;
+    signingOutRef.current = true;
+    try {
+      await Promise.allSettled([...profileWritesRef.current]);
+      const identity = authIdentityRef.current;
+      if (!identity) return true;
+      await resolveProfileRetry(identity);
+      return authIdentityRef.current === identity && !profileRetryRef.current;
+    } catch (error) {
+      const identity = authIdentityRef.current;
+      if (identity?.kind === 'authenticated') reportCloudSyncError(identity, error instanceof Error ? error.message : undefined);
+      return false;
+    } finally {
+      signingOutRef.current = false;
+    }
+  };
+
   const handleShowAuth = async () => {
+    if (!await finishProfileWrites()) return;
+    authIdentityRef.current = null;
     isAuthScreenRequestedRef.current = true;
     clearRememberedAuthMode();
     await signOut();
-    setAuthIdentity(null);
+    changeAuthIdentity(null);
     setCurrentScreen('home');
   };
 
   const handleSignOut = async () => {
+    if (!await finishProfileWrites()) return;
+    authIdentityRef.current = null;
     isAuthScreenRequestedRef.current = false;
     rememberGuestMode();
     await signOut();
-    setAuthIdentity(createGuestIdentity());
+    changeAuthIdentity(createGuestIdentity());
     setCurrentScreen('home');
   };
 
   const handleManualCloudSync = () => {
-    if (!storageUserId || authIdentity?.kind !== 'authenticated') return;
-    const identity = authIdentity;
-    const isStillActive = () => authIdentityRef.current?.storageUserId === identity.storageUserId;
+    const identity = authIdentityRef.current;
+    if (identity?.kind !== 'authenticated' || manualSyncRef.current === identity) return;
+    manualSyncRef.current = identity;
     setCloudSyncState({ status: 'syncing' });
-
-    void (async () => {
-      const localSnapshot = loadUserDataSnapshot(
-        identity.storageUserId,
-        identity.email,
-        identity.displayName
-      );
-      const cloudResult = await loadCloudSnapshot(identity);
-      if (!isStillActive()) return;
-
-      if (cloudResult.ok === false) {
-        setCloudSyncState({ status: 'error', message: cloudResult.message });
-        return;
-      }
-
-      if (!cloudResult.data) {
-        const saveResult = await initializeCloudSnapshot(identity, localSnapshot);
-        if (!isStillActive()) return;
-        if (saveResult.ok === false) {
-          setCloudSyncState({ status: 'error', message: saveResult.message });
-          return;
-        }
-      }
-
-      const synced = await flushPendingCloudMutations(identity, true);
-      if (!isStillActive() || !synced) return;
-      syncCalendarProfile(identity, synced.snapshot.profile, 'Failed to sync manual calendar member profile');
-      setCloudSyncState({ status: 'synced' });
-    })();
+    void flushPendingCloudMutations(identity, 'manual').finally(() => {
+      if (manualSyncRef.current === identity) manualSyncRef.current = null;
+    });
   };
 
   const importDeviceData = async (file: File) => {
     const identity = authIdentityRef.current;
-    if (!identity) return;
+    if (!identity) return false;
     const transfer = await readLocalTransfer(file, identity.storageUserId);
-    if (authIdentityRef.current?.storageUserId !== identity.storageUserId) throw new Error('Phiên đăng nhập đã thay đổi.');
-    const local = loadUserDataSnapshot(identity.storageUserId, identity.email, identity.displayName);
-    const imported = transfer.snapshot;
-    const merged = { ...local };
-    for (const section of ['settings', 'profile', 'stats', 'loveCounter'] as const) {
-      const key = `${section}UpdatedAt` as const;
-      if (getSnapshotTime(imported[key]) <= getSnapshotTime(local[key])) continue;
-      Object.assign(merged, { [section]: imported[section], [key]: imported[key] });
-    }
-    merged.profile = { ...merged.profile, userId: identity.storageUserId, email: identity.email };
-    merged.stats = normalizeImportedStats(merged.stats);
-    merged.updatedAt = getSnapshotTime(imported.updatedAt) > getSnapshotTime(local.updatedAt) ? imported.updatedAt : local.updatedAt;
-    saveUserDataSnapshot(identity.storageUserId, merged);
-    if (identity.kind === 'authenticated') {
-      if (transfer.mutations.length) {
-        for (const mutation of transfer.mutations) appendCloudMutation(identity.storageUserId, mutation);
-      } else {
-        queueSnapshotSections(identity, merged, getSnapshotTime(imported.statsUpdatedAt) > getSnapshotTime(local.statsUpdatedAt));
+    if (authIdentityRef.current !== identity) return false;
+    const write = () => {
+      const local = loadUserDataSnapshot(identity.storageUserId, identity.email, identity.displayName);
+      const imported = transfer.snapshot;
+      const merged = { ...local };
+      for (const section of ['settings', 'profile', 'stats', 'loveCounter'] as const) {
+        const key = `${section}UpdatedAt` as const;
+        if (getSnapshotTime(imported[key]) <= getSnapshotTime(local[key])) continue;
+        Object.assign(merged, { [section]: imported[section], [key]: imported[key] });
       }
-    }
-    applyDataSnapshot(loadUserDataSnapshot(identity.storageUserId, identity.email, identity.displayName));
+      merged.profile = { ...merged.profile, userId: identity.storageUserId, email: identity.email };
+      merged.stats = normalizeImportedStats(merged.stats);
+      merged.updatedAt = getSnapshotTime(imported.updatedAt) > getSnapshotTime(local.updatedAt) ? imported.updatedAt : local.updatedAt;
+      saveUserDataSnapshot(identity.storageUserId, merged);
+      if (identity.kind === 'authenticated') {
+        if (transfer.mutations.length) {
+          for (const mutation of transfer.mutations) appendCloudMutation(identity.storageUserId, mutation);
+        } else {
+          queueSnapshotSections(identity, merged, getSnapshotTime(imported.statsUpdatedAt) > getSnapshotTime(local.statsUpdatedAt));
+        }
+      }
+      applyDataSnapshot(loadUserDataSnapshot(identity.storageUserId, identity.email, identity.displayName));
+      return true;
+    };
     if (identity.kind === 'authenticated') {
-      await flushPendingCloudMutations(identity, true);
+      if (!await editCloudStorage(identity, write)) return false;
+      return Boolean(await flushPendingCloudMutations(identity, 'import'));
     }
+    return write();
   };
 
   const handleImportLegacyData = async () => {
-    if (!pendingLegacyMigration) return;
+    const identity = pendingLegacyMigration;
+    if (!identity) return;
 
     setIsLegacyMigrationWorking(true);
-    copyLegacyDataToUser(pendingLegacyMigration.storageUserId, pendingLegacyMigration.email);
-    const importedSnapshot = loadUserDataSnapshot(
-      pendingLegacyMigration.storageUserId,
-      pendingLegacyMigration.email,
-      pendingLegacyMigration.displayName
-    );
-    applyDataSnapshot(importedSnapshot);
-    setCloudSyncState({ status: 'syncing' });
-
-    queueSnapshotSections(pendingLegacyMigration, importedSnapshot, true);
-    await flushPendingCloudMutations(pendingLegacyMigration, true);
-    syncCalendarProfile(
-      pendingLegacyMigration,
-      importedSnapshot.profile,
-      'Failed to sync imported calendar member profile'
-    );
+    try {
+      const saved = await editCloudStorage(identity, () => {
+        copyLegacyDataToUser(identity.storageUserId, identity.email);
+        const importedSnapshot = loadUserDataSnapshot(identity.storageUserId, identity.email, identity.displayName);
+        applyDataSnapshot(importedSnapshot);
+        queueSnapshotSections(identity, importedSnapshot, true);
+        return true;
+      });
+      if (saved) await flushPendingCloudMutations(identity, 'restore');
+    } catch (error) {
+      reportCloudSyncError(identity, error instanceof Error ? error.message : undefined);
+    }
+    if (authIdentityRef.current !== identity) return;
     setIsLegacyMigrationWorking(false);
     setPendingLegacyMigration(null);
     audioSynth.playSuccess();
@@ -803,6 +994,7 @@ export default function App() {
             stageId={activeGameParams.stageId}
             levelFilter={activeGameParams.level}
             initialQuestionId={activeGameParams.initialQuestionId}
+            contextStage={activeGameParams.contextStage}
             stats={stats}
             settings={settings}
             onUpdateStats={handleUpdateStats}
@@ -860,9 +1052,10 @@ export default function App() {
             settings={settings}
             profile={profile}
             authIdentity={authIdentity!}
+            isCurrentSession={() => authIdentityRef.current === authIdentity}
             syncState={cloudSyncState}
             onUpdateSettings={handleSaveSettings}
-            onEditProfile={() => setIsProfileModalOpen(true)}
+            onEditProfile={openProfile}
             onShowAuth={handleShowAuth}
             onSignOut={handleSignOut}
             onSyncNow={handleManualCloudSync}
@@ -877,12 +1070,12 @@ export default function App() {
             profile={profile}
             stats={stats}
             settings={settings}
-            onSelectStage={(stageId, level) => {
-              setActiveGameParams({ stageId, level, initialQuestionId: undefined });
+            onSelectStage={(stageId, level, contextStage) => {
+              setActiveGameParams({ stageId, level, contextStage, initialQuestionId: undefined });
               setCurrentScreen('game');
             }}
             onNavigate={(screen) => setCurrentScreen(screen)}
-            onEditProfile={() => setIsProfileModalOpen(true)}
+            onEditProfile={openProfile}
           />
         );
     }
@@ -1086,8 +1279,9 @@ export default function App() {
           <Suspense fallback={null}>
             <ProfileModal
               isOpen={isProfileModalOpen}
-              onClose={() => setIsProfileModalOpen(false)}
+              onClose={() => setProfileOpening(null)}
               currentProfile={profile}
+              initialChanges={profileOpening?.retry?.changes}
               settings={settings}
               onSave={handleSaveProfile}
             />

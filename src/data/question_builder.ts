@@ -25,6 +25,8 @@ export function buildStageQuestions(stage: StageId, ids: string[]): Question[] {
     category: bank[index].category,
     level: bank[index].level,
     question: bank[index].question,
-    questionEn: bank[index].questionEn
+    questionEn: bank[index].questionEn,
+    duplicateOf: bank[index].duplicateOf,
+    drawDisabled: bank[index].drawDisabled
   }));
 }

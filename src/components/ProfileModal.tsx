@@ -16,13 +16,18 @@ interface ProfileModalProps {
   onClose: () => void;
   currentProfile: UserProfile;
   settings: UserSettings;
-  onSave: (profile: UserProfile) => void;
+  initialChanges?: Partial<Pick<UserProfile, 'name' | 'avatar'>>;
+  onSave: (changes: Partial<Pick<UserProfile, 'name' | 'avatar'>>) => Promise<void>;
 }
 
-export default function ProfileModal({ isOpen, onClose, currentProfile, settings, onSave }: ProfileModalProps) {
-  const [name, setName] = useState(currentProfile.name);
-  const [selectedAvatar, setSelectedAvatar] = useState(currentProfile.avatar);
+export default function ProfileModal({ isOpen, onClose, currentProfile, settings, initialChanges, onSave }: ProfileModalProps) {
+  const [name, setName] = useState(initialChanges?.name ?? currentProfile.name);
+  const [selectedAvatar, setSelectedAvatar] = useState(initialChanges?.avatar ?? currentProfile.avatar);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const edited = useRef({ name: false, avatar: false });
+  const opening = useRef<object | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState('');
 
   const lang = settings.language;
   const t = (key: keyof typeof TRANSLATIONS['vi']) => {
@@ -31,26 +36,46 @@ export default function ProfileModal({ isOpen, onClose, currentProfile, settings
 
   // Sync state if profile changes
   useEffect(() => {
-    setName(currentProfile.name);
-    setSelectedAvatar(currentProfile.avatar);
-  }, [currentProfile, isOpen]);
+    if (!edited.current.name) setName(initialChanges?.name ?? currentProfile.name);
+    if (!edited.current.avatar) setSelectedAvatar(initialChanges?.avatar ?? currentProfile.avatar);
+  }, [currentProfile, initialChanges, isOpen]);
 
   useEffect(() => {
     if (!isOpen) return;
+    opening.current = {};
     closeButtonRef.current?.focus();
+    return () => { opening.current = null; };
   }, [isOpen]);
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!name.trim()) return;
-
-    audioSynth.playSuccess();
-    onSave({
-      ...currentProfile,
-      name: name.trim(),
-      avatar: selectedAvatar,
-    });
+  const close = () => {
+    opening.current = null;
     onClose();
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!name.trim() || saving) return;
+    // Confirming a restored draft makes these fields part of this save attempt.
+    edited.current.name ||= initialChanges?.name !== undefined;
+    edited.current.avatar ||= initialChanges?.avatar !== undefined;
+    setSaving(true);
+    setSaveError('');
+    const instance = opening.current;
+    try {
+      await onSave({
+        ...(edited.current.name ? { name: name.trim() } : {}),
+        ...(edited.current.avatar ? { avatar: selectedAvatar } : {}),
+      });
+      if (!instance || opening.current !== instance) return;
+      audioSynth.playSuccess();
+      close();
+    } catch {
+      if (instance && opening.current === instance) {
+        setSaveError(lang === 'en' ? 'Could not save. Please retry.' : 'Chưa lưu được. Vui lòng thử lại.');
+      }
+    } finally {
+      if (instance && opening.current === instance) setSaving(false);
+    }
   };
 
   if (!isOpen) return null;
@@ -79,7 +104,7 @@ export default function ProfileModal({ isOpen, onClose, currentProfile, settings
             type="button"
             onClick={() => {
               audioSynth.playPop();
-              onClose();
+              close();
             }}
             className="p-2 rounded-full text-zinc-400 hover:text-zinc-600 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
             aria-label={lang === 'en' ? 'Close profile dialog' : 'Đóng bảng hồ sơ'}
@@ -103,8 +128,10 @@ export default function ProfileModal({ isOpen, onClose, currentProfile, settings
                 <button
                   key={emoji}
                   type="button"
+                  disabled={saving}
                   onClick={() => {
                     audioSynth.playPop();
+                    edited.current.avatar = true;
                     setSelectedAvatar(emoji);
                   }}
                   className={`aspect-square min-w-0 rounded-xl border flex items-center justify-center text-lg sm:text-xl transition-all overflow-hidden ${
@@ -131,11 +158,12 @@ export default function ProfileModal({ isOpen, onClose, currentProfile, settings
                   <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400" />
                   <input
                     id="profile-name-input"
+                    disabled={saving}
                     type="text"
                     required
                     maxLength={30}
                     value={name}
-                    onChange={(e) => setName(e.target.value)}
+                    onChange={(e) => { edited.current.name = true; setName(e.target.value); }}
                     placeholder={lang === 'en' ? "Honey, Soulmate, Sweetheart..." : "Ví dụ: Anh xã, Bé hạt tiêu,..."}
                     className="w-full pl-10 pr-4 py-3 bg-zinc-50 dark:bg-zinc-950/50 border border-zinc-200 dark:border-zinc-800 rounded-2xl text-base font-medium text-zinc-800 dark:text-zinc-100 focus:outline-none focus:border-rose-400 focus:ring-1 focus:ring-rose-400"
                   />
@@ -144,8 +172,10 @@ export default function ProfileModal({ isOpen, onClose, currentProfile, settings
             </div>
 
             {/* Footer buttons */}
+            <p role="status">{saveError}</p>
             <button
               type="submit"
+              disabled={saving}
               className="w-full py-4 bg-gradient-to-r from-rose-500 to-pink-500 hover:from-rose-600 hover:to-pink-600 focus:ring-2 focus:ring-rose-300 text-white text-base font-semibold rounded-2xl shadow-lg transition-all transform active:scale-[0.98] flex items-center justify-center gap-2"
             >
               {lang === 'en' ? "Save Changes" : "Lưu thay đổi"}

@@ -19,12 +19,14 @@ import {
 import { StageId, LevelId, Question, UserStats, UserSettings } from '../types';
 import { QUESTIONS, STAGES, CATEGORIES } from '../data/questions';
 import { audioSynth } from '../utils/audio';
+import { buildQuestionQueue, filterQuestionPool } from '../utils/questionPool';
 import { TRANSLATIONS, getQuestionText, TRANSLATE_CATEGORY, TRANSLATE_STAGE } from '../utils/language';
 
 interface QuestionScreenProps {
   stageId: StageId | 'all' | 'date_night';
   levelFilter: LevelId | 'all';
   initialQuestionId?: string;
+  contextStage?: StageId | 'all';
   stats: UserStats;
   settings: UserSettings;
   onUpdateStats: (questionId: string, type: 'answered' | 'skipped' | 'favorite_added' | 'favorite_removed' | 'viewed') => void;
@@ -36,6 +38,7 @@ export default function QuestionScreen({
   stageId,
   levelFilter,
   initialQuestionId,
+  contextStage = 'all',
   stats,
   settings,
   onUpdateStats,
@@ -68,52 +71,30 @@ export default function QuestionScreen({
     return TRANSLATIONS[lang][key] || TRANSLATIONS['vi'][key];
   };
 
-  // Initialize questions list
-  const baseQuestions = useMemo(() => {
-    let pool = [...QUESTIONS];
+  const baseQuestions = useMemo(
+    () => filterQuestionPool(QUESTIONS, stageId, levelFilter, contextStage),
+    [stageId, levelFilter, contextStage],
+  );
+  const openingRequestRef = useRef({
+    id: initialQuestionId,
+    pool: baseQuestions,
+    mode: filterMode,
+    reset: resetTrigger,
+    consumed: false,
+  });
 
-    // Stage filter
-    if (stageId !== 'all' && stageId !== 'date_night') {
-      pool = pool.filter(q => q.stage === stageId);
-    } else if (stageId === 'date_night') {
-      // Date Night: prioritize high closeness topics like standard than_mat, giao_tiep, tuong_lai, tinh_cach
-      const dateNightCategories = ['than_mat', 'giao_tiep', 'tuong_lai', 'tinh_cach'];
-      pool = pool.filter(q => dateNightCategories.includes(q.category));
-    }
-
-    // Difficulty level filter
-    if (levelFilter !== 'all') {
-      pool = pool.filter(q => q.level === levelFilter);
-    }
-
-    return pool;
-  }, [stageId, levelFilter]);
-
-  // Handle building/rebuilding session queue based on filterMode
   useEffect(() => {
-    let list = [...baseQuestions];
-
-    if (filterMode === 'only_skipped') {
-      list = list.filter(q => stats.skippedIds.includes(q.id));
-    } else if (filterMode === 'only_favorites') {
-      list = list.filter(q => stats.favoriteIds.includes(q.id));
-    } else {
-      // Normal logic: Prevent repetition! Unanswered questions come first.
-      const unanswered = list.filter(q => !stats.answeredIds.includes(q.id));
-      const answered = list.filter(q => stats.answeredIds.includes(q.id));
-      
-      // Shuffle unanswered to ensure high dynamic feel but no repetitions
-      const shuffledUnanswered = unanswered.sort(() => Math.random() - 0.5);
-      list = [...shuffledUnanswered, ...answered];
+    if (openingRequestRef.current.id !== initialQuestionId) {
+      openingRequestRef.current = {
+        id: initialQuestionId, pool: baseQuestions, mode: filterMode, reset: resetTrigger, consumed: false,
+      };
     }
-
-    if (initialQuestionId) {
-      const initialIndex = list.findIndex(q => q.id === initialQuestionId);
-      if (initialIndex > 0) {
-        const [initialQuestion] = list.splice(initialIndex, 1);
-        list.unshift(initialQuestion);
-      }
+    const opening = openingRequestRef.current;
+    if (opening.pool !== baseQuestions || opening.mode !== filterMode || opening.reset !== resetTrigger) {
+      opening.consumed = true;
     }
+    const requestedId = opening.consumed ? undefined : initialQuestionId;
+    const list = buildQuestionQueue(baseQuestions, stats, filterMode, requestedId, QUESTIONS);
 
     setSessionQuestions(list);
     setCurrIndex(0);
@@ -228,7 +209,10 @@ export default function QuestionScreen({
 
   // Completion commands
   const handleResetProgress = () => {
-    if (!confirm(t('reset_history_modal'))) return;
+    const confirmation = lang === 'en'
+      ? `Reset answered and skipped progress for all ${baseQuestions.length} questions matching this stage and depth, including duplicate and paused questions? Favorites will be kept.`
+      : `Đặt lại trạng thái đã trả lời và bỏ qua của toàn bộ ${baseQuestions.length} câu thuộc bộ và mức đang chọn, gồm cả câu trùng và câu tạm ngừng rút? Các câu đã lưu vẫn được giữ.`;
+    if (!confirm(confirmation)) return;
     audioSynth.playSuccess();
     // Reset answers/skips on ALL base questions within this stage
     const idsToReset = baseQuestions.map(q => q.id);
@@ -356,15 +340,17 @@ export default function QuestionScreen({
   // Render info
   const activeStageDetails = useMemo(() => {
     if (stageId === 'all') {
-      return { title: TRANSLATE_STAGE[lang].all.title, color: 'from-amber-400 to-rose-500' };
+      const title = TRANSLATE_STAGE[lang][contextStage].title;
+      return { title, color: 'from-amber-400 to-rose-500' };
     }
     if (stageId === 'date_night') {
-      return { title: `${TRANSLATE_STAGE[lang].date_night.title} 🥂`, color: 'from-purple-500 to-pink-500' };
+      const contextTitle = contextStage === 'all' ? '' : ` · ${TRANSLATE_STAGE[lang][contextStage].title}`;
+      return { title: `${TRANSLATE_STAGE[lang].date_night.title}${contextTitle} 🥂`, color: 'from-purple-500 to-pink-500' };
     }
     const matching = STAGES.find(s => s.id === stageId);
     const titleText = matching ? (TRANSLATE_STAGE[lang][matching.id]?.title || matching.title) : 'Questions';
     return { title: titleText, color: 'from-rose-400 to-rose-500' };
-  }, [stageId, lang]);
+  }, [stageId, contextStage, lang]);
 
   const activeCategoryDetails = useMemo(() => {
     if (!currentQuestion) return null;
@@ -391,6 +377,13 @@ export default function QuestionScreen({
         </span>
       </div>
 
+      {currentQuestion?.stage === 'cau_hoi_sau' && (
+        <p className="text-sm text-zinc-500 dark:text-zinc-400">
+          {lang === 'en'
+            ? 'Share only what you feel ready to share. You can skip any question.'
+            : 'Chỉ chia sẻ điều bạn thấy sẵn sàng. Bạn có thể bỏ qua bất kỳ câu nào.'}
+        </p>
+      )}
       <div className="hidden lg:flex flex-wrap items-center justify-end gap-2 -mt-1 text-xs font-bold text-zinc-400 dark:text-zinc-500">
         <span className="px-2 py-1 rounded-lg border border-zinc-100 dark:border-zinc-800 bg-white/70 dark:bg-zinc-900/70">← {lang === 'en' ? 'Skip' : 'Bỏ qua'}</span>
         <span className="px-2 py-1 rounded-lg border border-zinc-100 dark:border-zinc-800 bg-white/70 dark:bg-zinc-900/70">→ {lang === 'en' ? 'Answered' : 'Đã trả lời'}</span>
@@ -593,12 +586,16 @@ export default function QuestionScreen({
 
             <div className="space-y-2">
               <h3 className="font-serif text-xl font-bold text-zinc-900 dark:text-zinc-100">
-                {lang === 'en' ? "Congratulations!" : "Chúc mừng hai bạn!"}
+                {sessionQuestions.length === 0
+                  ? (lang === 'en' ? 'No matching questions' : 'Chưa có câu phù hợp')
+                  : (lang === 'en' ? 'You have reached the end of this session' : 'Hai bạn đã xem hết lượt này')}
               </h3>
               <p className="text-sm text-zinc-500 dark:text-zinc-400 px-6 leading-relaxed">
-                {lang === 'en' 
-                  ? "You have browsed all matching questions of this relationship chapter. Every conversation builds stronger trust and love."
-                  : "Bạn đã lướt hết danh sách câu hỏi hoạt động của giai đoạn này rồi. Từng buổi chuyện trò là từng viên gạch xây đắp tin yêu bền vững."}
+                {sessionQuestions.length === 0
+                  ? (lang === 'en' ? 'Try another stage or depth on the home screen, or review your saved and skipped questions.' : 'Bạn có thể về Trang chủ để đổi bộ hoặc mức, hoặc xem lại các câu đã lưu và bỏ qua.')
+                  : (lang === 'en'
+                    ? 'You have seen every question in this session. Full catalog progress also includes duplicate questions that you can reopen from history and favorites.'
+                    : 'Bạn đã xem hết các câu trong lượt này. Tiến trình kho câu hỏi vẫn tính theo toàn bộ câu, gồm cả những câu trùng có thể mở lại từ nhật ký và mục đã lưu.')}
               </p>
             </div>
 
@@ -606,15 +603,15 @@ export default function QuestionScreen({
             <div className="grid grid-cols-2 gap-3 p-4 bg-zinc-50 dark:bg-zinc-950/50 rounded-2xl border border-zinc-200 dark:border-zinc-800">
               <div className="text-center">
                 <span className="block text-xl font-black text-zinc-800 dark:text-zinc-200">
-                  {baseQuestions.filter(q => stats.answeredIds.includes(q.id)).length}
+                  {sessionQuestions.filter(q => stats.answeredIds.includes(q.id)).length}
                 </span>
-                <span className="text-xs text-zinc-400 font-bold uppercase tracking-wider">{t('tab_answered')}</span>
+                <span className="text-xs text-zinc-400 font-bold uppercase tracking-wider">{lang === 'en' ? 'Answered in this session' : 'Đã trả lời trong lượt'}</span>
               </div>
               <div className="text-center">
                 <span className="block text-xl font-black text-red-500">
-                  {baseQuestions.filter(q => stats.favoriteIds.includes(q.id)).length}
+                  {sessionQuestions.filter(q => stats.favoriteIds.includes(q.id)).length}
                 </span>
-                <span className="text-xs text-zinc-400 font-bold uppercase tracking-wider">{lang === 'en' ? 'Favorites' : 'Yêu thích'}</span>
+                <span className="text-xs text-zinc-400 font-bold uppercase tracking-wider">{lang === 'en' ? 'Favorites in this session' : 'Yêu thích trong lượt'}</span>
               </div>
             </div>
 

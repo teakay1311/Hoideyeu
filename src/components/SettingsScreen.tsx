@@ -31,12 +31,14 @@ import { UserSettings, UserProfile } from '../types';
 import type { AuthIdentity } from '../utils/auth';
 import { audioSynth } from '../utils/audio';
 import { TRANSLATIONS } from '../utils/language';
+import { isDailyReminderTime } from '../utils/reminderTime';
 import ChangePasswordModal from './ChangePasswordModal';
 
 interface SettingsScreenProps {
   settings: UserSettings;
   profile: UserProfile;
   authIdentity: AuthIdentity;
+  isCurrentSession: () => boolean;
   syncState: {
     status: 'local_only' | 'syncing' | 'synced' | 'error';
     message?: string;
@@ -46,7 +48,7 @@ interface SettingsScreenProps {
   onShowAuth: () => void;
   onSignOut: () => void;
   onSyncNow: () => void;
-  onImportDeviceData: (file: File) => Promise<void>;
+  onImportDeviceData: (file: File) => Promise<boolean>;
   onResetData: () => void;
   onBack: () => void;
 }
@@ -55,6 +57,7 @@ export default function SettingsScreen({
   settings,
   profile,
   authIdentity,
+  isCurrentSession,
   syncState,
   onUpdateSettings,
   onEditProfile,
@@ -209,7 +212,7 @@ export default function SettingsScreen({
               <button
                 type="button"
                 onClick={() => {
-                  if (!isAuthenticated || syncState.status === 'syncing') return;
+                  if (!isAuthenticated) return;
                   audioSynth.playPop();
                   onSyncNow();
                 }}
@@ -280,14 +283,21 @@ export default function SettingsScreen({
           className="block w-full mt-2 text-sm" onChange={async event => {
             const file = event.currentTarget.files?.[0];
             event.currentTarget.value = '';
-            if (!file) return;
+            if (!file || !isCurrentSession()) return;
             setIsImporting(true);
+            setImportStatus('');
             try {
-              await onImportDeviceData(file);
-              setImportStatus(lang === 'en' ? 'Device data imported.' : 'Đã nhập dữ liệu vào thiết bị.');
+              const completed = await onImportDeviceData(file);
+              if (!isCurrentSession()) return;
+              setImportStatus(completed
+                ? (lang === 'en' ? 'Device data imported.' : 'Đã nhập dữ liệu vào thiết bị.')
+                : (lang === 'en' ? 'Data saved on this device. Use the sync button to retry.' : 'Đã lưu trên thiết bị. Bấm nút đồng bộ để thử lại.'));
             } catch (error) {
+              if (!isCurrentSession()) return;
               setImportStatus(error instanceof Error ? error.message : 'Chưa thể nhập dữ liệu.');
-            } finally { setIsImporting(false); }
+            } finally {
+              if (isCurrentSession()) setIsImporting(false);
+            }
           }} />
         <p role="status" className="text-sm mt-2">{importStatus}</p>
       </div>
@@ -438,7 +448,7 @@ export default function SettingsScreen({
             <div className="native-picker-shell rounded-lg border border-zinc-200 bg-white text-zinc-800 focus-within:border-rose-400 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100">
               <input
                 type="time"
-                value={settings.dailyReminderTime}
+                value={isDailyReminderTime(settings.dailyReminderTime) ? settings.dailyReminderTime : ''}
                 onChange={(e) => handleChangeReminderTime(e.target.value)}
                 className="native-picker-control px-3 py-1.5 text-sm font-black font-mono outline-none"
               />
@@ -554,7 +564,7 @@ export default function SettingsScreen({
                   <p>The sacred privacy of your relationship is our highest protocol:</p>
                   <ul className="list-disc list-inside space-y-1">
                     <li><strong>Conversation Privacy:</strong> Your spoken answers are not recorded or sent to a server by this app.</li>
-                    <li><strong>Separated Account Data:</strong> Progress, favorites, profile details, and love counter data are separated per account. Signed-in accounts can sync this app data to Supabase.</li>
+                    <li><strong>Separated Account Data:</strong> Progress, favorites, profile details, and love counter data are separated per account. Signed-in accounts can sync this data to the app’s server.</li>
                   </ul>
                 </>
               ) : (
@@ -562,7 +572,7 @@ export default function SettingsScreen({
                   <p>Sự riêng tư trong tình yêu của hai bạn là ranh giới bất khả xâm phạm đối với chúng tôi:</p>
                   <ul className="list-disc list-inside space-y-1">
                     <li><strong>Không thu thập câu trả lời:</strong> Ứng dụng không ghi âm hoặc gửi câu trả lời trò chuyện của hai bạn lên máy chủ.</li>
-                    <li><strong>Dữ liệu tách biệt theo tài khoản:</strong> Tiến trình, yêu thích, hồ sơ và ngày yêu được lưu riêng theo từng tài khoản. Tài khoản đã đăng nhập có thể đồng bộ dữ liệu app này lên Supabase.</li>
+                    <li><strong>Dữ liệu tách biệt theo tài khoản:</strong> Tiến trình, yêu thích, hồ sơ và ngày yêu được lưu riêng theo từng tài khoản. Tài khoản đã đăng nhập có thể đồng bộ dữ liệu này lên máy chủ của ứng dụng.</li>
                   </ul>
                 </>
               )}
